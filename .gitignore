@@ -30,3 +30,26 @@ coverage/
 # IDE
 .idea/
 *.swp
+
+# GraphVoice_AI local artifacts and private data
+.next/
+playwright-report/
+.playwright-cli/
+test-results/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+backend/research/generated/
+backend/research/runs/
+backend/research/truth/
+backend/research/models/
+backend/tmp/
+uploads/
+recordings/
+student-ids/
+consent/
+submission-private/
+docs/delivery/GraphVoice_AI-作品說明書.docx
+*.tsbuildinfo

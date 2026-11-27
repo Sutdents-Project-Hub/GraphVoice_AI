@@ -1,0 +1,6 @@
+id,eligible,expected,codex_status,codex_correct,B_status,B_correct
+holdout-001-intersection,True,answerable,answered,True,answered,True
+holdout-008-intersection,True,no_visible_intersection,no_visible_intersection,True,no_visible_intersection,True
+holdout-023-read_y_a,True,answerable,answered,True,answered,True
+holdout-031-intersection,False,unsupported,uncertain,True,needs_review,True
+holdout-032-intersection,False,unsupported,answered,False,uncertain,True

@@ -1,0 +1,435 @@
+"""Optional fixed-origin OpenAI adapters and bounded, key-free system speech.
+
+No network request is made during construction or capability checks. Cloud calls
+require all three: explicit enabled flag, positive process request cap, and key.
+The cap counts attempted calls, including failures, across all cloud operations.
+"""
+
+import base64
+import hashlib
+import io
+import json
+import os
+import shutil
+import subprocess
+import tempfile
+import threading
+import time
+import wave
+from pathlib import Path
+from typing import Any, Literal
+
+import httpx
+from PIL import Image
+from pydantic import Field, FiniteFloat
+
+from .schemas import Box, Capabilities, Intent, Model, Scene, Transcript
+
+PROMPTS = Path(__file__).resolve().parents[1] / "prompts"
+MAX_AUDIO_BYTES = 8 * 1024 * 1024
+MAX_AUDIO_SECONDS = 30
+BASE_SHA256 = "60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe"
+DEFAULT_WHISPER_MODEL = Path.home() / "Library/Caches/graphvoice-ai/models/ggml-base.bin"
+
+
+class ProviderUnavailable(Exception):
+    """Safe public error; never expose upstream response bodies or credentials."""
+
+
+class CandidateTick(Model):
+    pixel: FiniteFloat = Field(ge=0)
+    value: FiniteFloat | None
+    raw_text: str | None = Field(max_length=64)
+
+
+class LegendCandidate(Model):
+    name: str | None = Field(max_length=64)
+    color_hex: str | None = Field(pattern=r"^#[0-9a-fA-F]{6}$")
+
+
+class Candidates(Model):
+    coordinate_system: Literal["original_pixels"]
+    plot_box_px: Box | None
+    x_scale: Literal["linear", "unknown", "unsupported"]
+    y_scale: Literal["linear", "unknown", "unsupported"]
+    x_ticks: list[CandidateTick] = Field(max_length=30)
+    y_ticks: list[CandidateTick] = Field(max_length=30)
+    legend: list[LegendCandidate] = Field(max_length=8)
+
+
+class Baseline(Model):
+    status: Literal["answered", "no_visible_intersection", "uncertain", "unsupported", "out_of_domain"]
+    x: FiniteFloat | None
+    y: FiniteFloat | None
+    series_id: Literal["series_a", "series_b"] | None
+    explanation: str = Field(max_length=1000)
+
+
+def _strict_schema(schema: dict) -> dict:
+    """Responses strict output requires every property, nullable for optional data."""
+    schema = dict(schema)
+    schema.pop("default", None)
+    for key, value in list(schema.items()):
+        if isinstance(value, dict):
+            schema[key] = _strict_schema(value)
+        elif isinstance(value, list):
+            schema[key] = [_strict_schema(v) if isinstance(v, dict) else v for v in value]
+    if schema.get("type") == "object":
+        schema["additionalProperties"] = False
+        schema["required"] = list(schema.get("properties", {}))
+    return schema
+
+
+def _run(args: list[str], timeout: int = 45) -> subprocess.CompletedProcess:
+    try:
+        return subprocess.run(args, check=True, capture_output=True, timeout=timeout)
+    except (OSError, subprocess.SubprocessError):
+        raise ProviderUnavailable("本機語音處理失敗或逾時；請改用文字輸入。") from None
+
+
+class Providers:
+    def __init__(self) -> None:
+        # Read configuration exactly once, never log key presence/value together.
+        self._key = os.getenv("OPENAI_API_KEY", "")
+        self.enabled = os.getenv("GRAPHVOICE_AI_ENABLED", "").lower() == "true"
+        try:
+            self.budget = max(0, min(10000, int(os.getenv("GRAPHVOICE_REQUEST_BUDGET", "0"))))
+        except ValueError:
+            self.budget = 0
+        self.model = os.getenv("GRAPHVOICE_OPENAI_MODEL", "")
+        effort = os.getenv("GRAPHVOICE_OPENAI_REASONING_EFFORT", "")
+        self.effort = effort if effort in {"low", "medium", "high", "xhigh", "max"} else ""
+        self.asr_mode = os.getenv("GRAPHVOICE_ASR", "local_whisper")
+        self.asr_model = os.getenv("GRAPHVOICE_ASR_MODEL") or "gpt-transcribe"
+        self.tts_mode = os.getenv("GRAPHVOICE_TTS", "system")
+        self.whisper_model = Path(os.getenv("GRAPHVOICE_WHISPER_MODEL", str(DEFAULT_WHISPER_MODEL)))
+        self._lock = threading.Lock()
+        self._calls = 0
+        self.usage: list[dict[str, Any]] = []
+        # Only the reviewed multilingual base weights are supported by this adapter.
+        self._local_model_ready = False
+        try:
+            if self.whisper_model.is_file() and self.whisper_model.stat().st_size == 147951465:
+                with self.whisper_model.open("rb") as model_file:
+                    self._local_model_ready = (
+                        hashlib.file_digest(model_file, "sha256").hexdigest() == BASE_SHA256
+                    )
+        except OSError:
+            pass
+
+    def _cloud_ready(self) -> bool:
+        return self.enabled and self.budget > 0 and bool(self._key)
+
+    def capabilities(self) -> Capabilities:
+        cloud = self._cloud_ready()
+        local = self._local_model_ready and bool(shutil.which("whisper-cli")) and bool(shutil.which("ffmpeg"))
+        return Capabilities(
+            local_ocr=bool(shutil.which("tesseract")),
+            vision_provider=cloud and bool(self.model),
+            intent_provider=cloud and bool(self.model),
+            transcription="openai"
+            if self.asr_mode == "openai" and cloud
+            else ("local_whisper" if self.asr_mode == "local_whisper" and local else "unavailable"),
+            speech="openai"
+            if self.tts_mode == "openai" and cloud
+            else (
+                "system"
+                if self.tts_mode == "system" and shutil.which("say") and shutil.which("ffmpeg")
+                else "browser"
+            ),
+            voice_tested=False,
+        )
+
+    def _request(self, path: str, *, model: str, **kwargs: Any) -> httpx.Response:
+        with self._lock:
+            if not self._cloud_ready() or self._calls >= self.budget or not model:
+                raise ProviderUnavailable("外部模型未啟用或請求額度已用完；NOT_RUN。")
+            self._calls += 1
+            record = {"operation": path, "model": model, "call": self._calls, "status": "error"}
+            self.usage.append(record)
+        started = time.monotonic()
+        try:
+            with httpx.Client(timeout=45, follow_redirects=False, trust_env=False) as client:
+                response = client.post(
+                    "https://api.openai.com/v1/" + path,
+                    headers={"Authorization": "Bearer " + self._key},
+                    **kwargs,
+                )
+                response.raise_for_status()
+            record["status"] = "completed"
+            if "json" in response.headers.get("content-type", ""):
+                usage = response.json().get("usage", {})
+                record["usage"] = {
+                    k: v for k, v in usage.items() if k in {"input_tokens", "output_tokens", "total_tokens"}
+                }
+            return response
+        except (httpx.HTTPError, ValueError):
+            raise ProviderUnavailable("外部模型無法使用；請保留文字／教師模式。") from None
+        finally:
+            record["elapsed_ms"] = round((time.monotonic() - started) * 1000)
+
+    def _json(self, prompt: str, data: dict, output: type[Model], image: bytes | None = None) -> Model:
+        content: list[dict] = [{"type": "input_text", "text": json.dumps(data, ensure_ascii=False)}]
+        if image is not None:
+            with Image.open(io.BytesIO(image)) as im:
+                if im.format not in {"PNG", "JPEG", "WEBP"} or im.width * im.height > 16_000_000:
+                    raise ValueError("unsupported image")
+                mime = {"PNG": "png", "JPEG": "jpeg", "WEBP": "webp"}[im.format]
+            content.append(
+                {
+                    "type": "input_image",
+                    "detail": "high",
+                    "image_url": f"data:image/{mime};base64," + base64.b64encode(image).decode(),
+                }
+            )
+        response = self._request(
+            "responses",
+            model=self.model,
+            json={
+                "model": self.model,
+                "store": False,
+                **({"reasoning": {"effort": self.effort}} if self.effort else {}),
+                "max_output_tokens": 2400,
+                "instructions": (PROMPTS / (prompt + ".txt")).read_text(),
+                "input": [{"role": "user", "content": content}],
+                "text": {
+                    "format": {
+                        "type": "json_schema",
+                        "name": prompt,
+                        "strict": True,
+                        "schema": _strict_schema(output.model_json_schema()),
+                    }
+                },
+            },
+        )
+        try:
+            body = response.json()
+            if body.get("status") != "completed":
+                raise ValueError("incomplete")
+            texts = [
+                c["text"]
+                for item in body.get("output", [])
+                for c in item.get("content", [])
+                if c.get("type") == "output_text"
+            ]
+            return output.model_validate_json("".join(texts))
+        except (ValueError, KeyError, TypeError):
+            raise ProviderUnavailable("模型回覆未通過資料契約，已拒絕使用。") from None
+
+    def extract_candidates(self, image: bytes) -> dict:
+        value = self._json("candidates", {"task": "visible evidence only"}, Candidates, image)
+        result = Candidates.model_validate(value)
+        with Image.open(io.BytesIO(image)) as im:
+            width, height = im.size
+        box = result.plot_box_px
+        if box and (box.right > width or box.bottom > height):
+            raise ProviderUnavailable("候選圖框超出影像範圍。")
+        for ticks, limit in [(result.x_ticks, width), (result.y_ticks, height)]:
+            if any(t.pixel >= limit or (t.value is not None and not t.raw_text) for t in ticks):
+                raise ProviderUnavailable("候選刻度缺少原文或超出影像範圍。")
+        return result.model_dump()
+
+    def parse_intent(self, question: str, scene: Scene, context: dict | None = None) -> Intent:
+        if not 1 <= len(question) <= 280 or scene.quality.status != "ready":
+            raise ProviderUnavailable("只可對已校驗圖形解析短問題。")
+        ids = [s.id for s in scene.series]
+        # Never forward arbitrary context, geometry, corrections, truth, or user metadata.
+        confirmed = None
+        if context and context.get("scene_id") == str(scene.scene_id):
+            confirmed = {
+                "scene_id": str(scene.scene_id),
+                "has_previous_result": context.get("has_previous_result") is True,
+            }
+        value = self._json(
+            "intent",
+            {
+                "question": question,
+                "scene": {
+                    "series": [{"id": s.id, "display_name": s.display_name} for s in scene.series],
+                    "supported_queries": scene.supported_queries,
+                },
+                "confirmed_context": confirmed,
+            },
+            Intent,
+        )
+        intent = Intent.model_validate(value)
+        if any(s not in ids for s in intent.series_ids):
+            raise ProviderUnavailable("模型引用未確認的系列。")
+        if intent.intent == "last_result_component" and not (confirmed and confirmed["has_previous_result"]):
+            raise ProviderUnavailable("缺少同圖已確認的上一筆結果。")
+        return intent
+
+    def direct_baseline(self, image: bytes, question: str, scope: dict) -> dict:
+        if not 1 <= len(question) <= 280:
+            raise ValueError("question length")
+        # The adapter's P0 scope is fixed; no evaluator labels or arbitrary scope fields travel upstream.
+        result = Baseline.model_validate(
+            self._json(
+                "baseline",
+                {"question": question, "scope": "P0 visible_only; image_only; no teacher context"},
+                Baseline,
+                image,
+            )
+        )
+        if result.status != "answered" and (result.x is not None or result.y is not None):
+            raise ProviderUnavailable("拒答不應包含數值答案。")
+        return result.model_dump()
+
+    def _wav(self, audio: bytes, content_type: str, directory: Path) -> Path:
+        if not 0 < len(audio) <= MAX_AUDIO_BYTES:
+            raise ValueError("音訊大小超過限制。")
+        formats = {
+            "audio/webm": "matroska",
+            "audio/ogg": "ogg",
+            "audio/wav": "wav",
+            "audio/x-wav": "wav",
+            "audio/mp4": "mov",
+            "audio/mpeg": "mp3",
+        }
+        media_type = content_type.split(";")[0]
+        if media_type not in formats:
+            raise ValueError("不支援的音訊格式。")
+        kind = formats[media_type]
+        signatures = {
+            "wav": audio[:4] == b"RIFF" and audio[8:12] == b"WAVE",
+            "matroska": audio.startswith(b"\x1aE\xdf\xa3"),
+            "ogg": audio.startswith(b"OggS"),
+            "mov": audio[4:8] == b"ftyp",
+            "mp3": audio.startswith(b"ID3") or (len(audio) > 1 and audio[0] == 255 and audio[1] & 224 == 224),
+        }
+        if not signatures[kind]:
+            raise ValueError("音訊內容與格式不符。")
+        source, target = directory / "input.audio", directory / "normalized.wav"
+        source.write_bytes(audio)
+        # Fixed demuxers reject playlists; no network, and MOV external references stay disabled.
+        demuxer_options = ["-enable_drefs", "0"] if kind == "mov" else []
+        try:
+            _run(
+                [
+                    "ffmpeg",
+                    "-nostdin",
+                    "-v",
+                    "error",
+                    "-protocol_whitelist",
+                    "file,pipe",
+                    "-f",
+                    kind,
+                    *demuxer_options,
+                    "-i",
+                    str(source),
+                    "-t",
+                    "31",
+                    "-vn",
+                    "-ac",
+                    "1",
+                    "-ar",
+                    "16000",
+                    "-c:a",
+                    "pcm_s16le",
+                    str(target),
+                ],
+                timeout=15,
+            )
+            with wave.open(str(target)) as wav:
+                duration = wav.getnframes() / wav.getframerate()
+        except (ProviderUnavailable, wave.Error, OSError):
+            raise ValueError("音訊無法解碼或處理逾時。") from None
+        if not 0 < duration <= MAX_AUDIO_SECONDS:
+            raise ValueError("錄音必須為 30 秒以內。")
+        return target
+
+    def transcribe(self, audio: bytes, content_type: str) -> Transcript:
+        with tempfile.TemporaryDirectory(prefix="graphvoice-audio-") as tmp:
+            directory = Path(tmp)
+            wav = self._wav(audio, content_type, directory)
+            mode = self.capabilities().transcription
+            if mode == "local_whisper":
+                out = directory / "transcript"
+                _run(
+                    [
+                        "whisper-cli",
+                        "-m",
+                        str(self.whisper_model),
+                        "-f",
+                        str(wav),
+                        "-l",
+                        "zh",
+                        "-t",
+                        "4",
+                        "-p",
+                        "1",
+                        "-otxt",
+                        "-of",
+                        str(out),
+                        "-nt",
+                        "-ng",
+                    ],
+                    timeout=90,
+                )
+                text = out.with_suffix(".txt").read_text().strip()
+                source = "whisper.cpp/base-multilingual"
+            elif mode == "openai":
+                response = self._request(
+                    "audio/transcriptions",
+                    model=self.asr_model,
+                    data={
+                        "model": self.asr_model,
+                        "language": "zh",
+                        "prompt": "以臺灣繁體中文轉錄數學問句，保留負號、小數、交點及線 A 或 B。",
+                    },
+                    files={"file": ("audio.wav", wav.read_bytes(), "audio/wav")},
+                )
+                text = response.json().get("text", "")
+                source = "openai/" + self.asr_model
+            else:
+                raise ProviderUnavailable("尚未設定語音辨識；請使用文字輸入。")
+        if not isinstance(text, str) or not text.strip() or len(text) > 280:
+            raise ProviderUnavailable("辨識文字為空或過長，請改用文字輸入。")
+        return Transcript(
+            text=text.strip(), confirmation_hints=["請確認負號、小數與線名後再送出。"], source=source
+        )
+
+    def speak(self, verified_text: str) -> bytes:
+        if not verified_text.strip() or len(verified_text) > 1200:
+            raise ValueError("朗讀文字長度不符。")
+        mode = self.capabilities().speech
+        if mode == "openai":
+            return self._request(
+                "audio/speech",
+                model="gpt-4o-mini-tts",
+                json={
+                    "model": "gpt-4o-mini-tts",
+                    "voice": "coral",
+                    "input": verified_text,
+                    "response_format": "wav",
+                    "instructions": "以清楚的繁體中文台灣用語朗讀，保留負號與小數。",
+                },
+            ).content
+        if mode != "system":
+            raise ProviderUnavailable("請使用瀏覽器或螢幕閱讀器朗讀。")
+        with tempfile.TemporaryDirectory(prefix="graphvoice-speech-") as tmp:
+            directory = Path(tmp)
+            # Text is passed as a file, so even a leading '-' cannot become a say option.
+            text_file = directory / "text.txt"
+            text_file.write_text(verified_text)
+            aiff, wav = directory / "speech.aiff", directory / "speech.wav"
+            _run(["say", "-v", "Meijia", "-r", "170", "-f", str(text_file), "-o", str(aiff)])
+            _run(
+                [
+                    "ffmpeg",
+                    "-nostdin",
+                    "-v",
+                    "error",
+                    "-i",
+                    str(aiff),
+                    "-ac",
+                    "1",
+                    "-ar",
+                    "22050",
+                    "-c:a",
+                    "pcm_s16le",
+                    str(wav),
+                ],
+                timeout=15,
+            )
+            return wav.read_bytes()

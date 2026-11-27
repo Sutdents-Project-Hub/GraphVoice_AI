@@ -8,7 +8,7 @@
 - Local Docker Compose project：`graphvoice_ai`
 - Stage：`competition`
 - Product type：`web`
-- Bootstrap mode：`scaffold`
+- 初始 Bootstrap mode：`scaffold`。目前已建立 Next.js 與 FastAPI 本機執行版本。
 - Deployment：`unconfirmed`
 - Team collaboration：`true`
 - Technology policy：未指定時採公司技術基線
@@ -34,7 +34,7 @@
 ## 專案限制
 
 - 2026-12-01 23:59:59 報名截止；12/11 初賽、12/19 決賽；按真實完成狀態交件
-- 本次只做 scaffold 與規格；不安裝框架、實作功能、部署或推送
+- 本機 P0 依實際驗收記錄，部署與發布另行授權。
 - P0 每軸至少三個可讀刻度、兩條不同色連續非垂直直線、線性數值軸
 - Python AI/CV/數值運算採 FastAPI，避免跨語言搬移算法；前端採公司 Next.js 基準
 - AI 訓練與推論不得使用中國或中資來源模型或介接工具；逐項核對來源
@@ -50,7 +50,7 @@
 
 ## 假設
 
-- 前端 Next.js/TypeScript/pnpm；Python 3.12 與 FastAPI/pip 為計畫選型，實作時驗證相容版本並鎖定
+- 前端 Next.js/TypeScript/pnpm；Python 3.13 與 FastAPI/pip 已以本機 3.13 執行並固定依賴；初始計畫預定 3.12
 - 本地單機演示優先，無 DB、登入、CMS、worker 或 Docker 需求
 - 預訓練合規 VLM/OCR/ASR/TTS 加 CV 與確定性運算優先；不預設須自訓
 - 隊伍人數依正式報名確認；四角色是工作分組，不假設恰好四人

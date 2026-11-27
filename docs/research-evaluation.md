@@ -1,0 +1,64 @@
+# 研究資料、評測與驗收規格
+狀態：本機已執行資料生成、開發門檻、封存與消融評分；實測見末節。原始計畫 §12–14、§17 為研究依據。不得把任何規劃數字填成成果。
+
+## 假設與比較
+H1：對限定彩色兩直線原圖，B（OCR/VLM 候選 + CV 校準 + 數學引擎）相比 A（同一 VLM 直接看圖）可降低數值錯答且保有合理覆蓋率。H2：第三刻度及敏感度拒答降低錯尺度／近乎平行的無根據答案。H3：指定環境可非視覺完成主要查詢流程；若無 BLV 實測僅能稱工程驗收。C（人工核對 scene）診斷運算與意圖上限，不是 image-only competitor。
+
+## 產圖與資料結構
+- Matplotlib 固定 seed 程式渲染精確函數，設定兩種起始版型；改斜率截距、軸起點/正負值/小數、交點圖內外、近平行、線寬、色、字、grid、legend、圖框尺寸；先生成 scene family 再渲染。使用精確數學參數而非生成式圖像；所有資料重新以中性 UUID/ID 命名，PNG 清除 metadata。
+- 計畫：20 開發圖（至少 10 合格 + 3 拒答作第一天 gate，另含其他 dev）；30 封存合成圖（每圖最多 3 個有效問題）；10 合法教材測試圖（不足如實記 N；不爬取/散布受限教材）；10 封存拒答圖；另 unit scenes。包含合理拒答近乎平行、同色、重合、缺刻度、曲線、垂直線、對數、斷軸、模糊。
+- 後續路徑 backend/research/generated/{dev,holdout}/images/；manifest 公開部分只含 image_id, family_id, image_sha256, source_type, split, image_path, license_ref；真值與 eligibility/question/answer/tolerance 存 evaluator-only truth 目錄，不放前端、API、prompt 或 parser。train/val 若 P1 新增另建。
+- 按 family_id（基礎幾何/來源）、版型及樣式 group split，任何同家族換色、縮放、降質只能同側；查 hash 與 family 交集為空。教材雙人核對標註或教師核對，記允許使用證據與分歧；來源不明不納入公開 repo。測試前凍結 eligibility/gold/tolerance/config/prompt；禁止看結果改分類。
+- 真值 JSONL 欄位 image_id, family_id, eligible_p0, ineligibility_reason, question_id, question_text, intent_gold, series_id_gold, x_requested, gold_status, gold_x/gold_y, tolerance_x/y, annotation_source, verifier_status。圖中無可辨真值則 gold=uncertain/unsupported；teacher scene 額外資訊不可混入 B。
+- 評分員讀 raw predictions + truth；模型只見 pixels/questions。測試時用隔離程序、只將圖及題目餵 app，不讓 runtime 讀取 truth。模型或 Agent 在凍結測試前不要閱讀 holdout truth；評分失敗細項可在第一次 run 保存後做錯誤分析，另用新 holdout 驗證修正版。
+
+## 測試方法
+1. Unit：手算像素正負與非零原點、第三刻度錯誤、相交（6,5）、圖外、近乎平行、同線難分、read_y x/y 界、NaN/Inf、錯系列、缺欄位、數字模板、上下文 reset；敏感度例 f=.50x+2、g=.49x+2.06，1px/40px-unit 垂移後 x 從 6 變 8.5。
+2. Integration：每種支援圖從 upload 真解析到查詢；mock 服務的 failure/timeout/json invalid；ASR 負號、小數、取消；teacher 修正 audit；session isolation、delete、stale request、malicious upload；mock 只稱工程測試。
+3. 第一整合日 gate：10 dev 合格中至少 8 張無人改得到正確刻度、系列及抽線，沒有讀錯刻度卻通過，3 拒答圖均無無根據數字。失敗先降級教師模式；不在 deadline 前盲目加功能。
+4. A/B：同 VLM ID、同圖解析度/題目/輸出格式，A 可拒答，兩組同呼叫預算（例如同一次圖像理解＋一次回答機會）及實際最佳流程兩輪；B 解析一次後多題，A 合理 cache；記模型呼叫、token、首次圖像處理與逐題成本、重試、wall-clock；C 診斷另表。
+5. 消融：B minus third-check（標示故意關閉獨立校驗），B minus sensitivity gate（不取消其他安全檢查）。同封存集合、其他條件不變；不把消融結果上線。
+6. UI e2e：accessibility-ux.md A01–A08；真實非視覺測試另記環境，若無 BLV 不假稱有。
+
+## 評分與產物
+N=合格可答問題數，A=實際回答數（含正確圖內無交點這類有效分類），C=正確回答，W=A-C。coverage=A/N；answered_error=W/A（A=0 記 NA）；success=C/N；另報錯答占全部 W/N、正確拒答/out-of-scope N_out、無根據數字/N_out。拒答與服務失敗均不算回答；合法圖錯拒不算正確拒答。分 dev/holdout、synthetic/textbook/unsupported、mode、question type、family，報獨立圖數與問題數。數值 x/y 兩軸皆在各自主刻度 0.1 的容差（凍結前確認）且系列、狀態正確才算整題正確；read_y 只評 y 但系列/x 需正確。另報 MAE、標準化跨度誤差、intent accuracy、無人工圖比例、首次與逐題延遲 median/p90（小樣本標 N）、成本，拒答率。比較以分子分母/同題配對表及差異圖呈現，不聲稱統計顯著或普遍成效。C 診斷與 teacher result 不加回 B。
+原始預測 JSONL：run_id、condition、image_id、question_id、result status、raw/display values、reason_codes、scene_hash、model/config/prompt、elapsed_ms、calls/tokens、error（無 PII）。輸出 runs/<run_id>/{manifest.json,predictions.jsonl,scores.csv,summary.json,errors.csv,report.md,figures/}。記原始 run、不可覆蓋；重跑新 ID，清楚說明為何。
+工程品質目標（不是官方配分或實測）：第一門檻如上；封存合成可答題 success 目標 >=80%、coverage >=85%、answered_error <=10%，超範圍無根據數值目標 0；教材另報不硬設漂亮數字；所有數學 unit、主要 e2e、A01–A08 無阻斷。未達不刪錯題或改標準，誠實定位有限原型。
+
+## 本次封存結果
+
+在 macOS 26.4 Apple Silicon、Python 3.13.3、Tesseract 5.5.2/eng 上執行。程式配合固定 seed `20261127` 繪製兩個版型的線性圖和超範圍圖。開發集 20 圖、50 題，其中 15 圖、45 題可答。首批 10 張合格圖的刻度與三項答題均通過，緊接的 3 張超範圍圖均無座標輸出。完整開發集 45/45 題正確，5/5 題正確拒答。
+
+封存 run `holdout-20261127-v1` 在結果產生前保存來源、資料、設定與 OCR 權重雜湊，檢查 dev 與 holdout 的 family ID、PNG hash 不交疊。共 40 張程式繪製圖，30 張可答圖各三題、10 張超範圍圖各一題。評分容差為各軸主刻度 × 0.1；查值還核對同一條線及 x。
+
+| 條件 | 正確／可答 | 覆蓋率 | 錯答／已回答 | 正確拒答／範圍外 | 範圍外無根據數字 |
+|---|---:|---:|---:|---:|---:|
+| A 直接 OpenAI API | NOT_RUN | — | — | — | — |
+| B 本機完整管線 | 90/90 | 90/90 | 0/90 | 10/10 | 0 |
+| C 已知幾何診斷 | 90/90 | 90/90 | 0/90 | 不適用 | 不適用 |
+| 拿掉第三刻度校驗 | 90/90 | 90/90 | 0/90 | 8/10 | 2 |
+| 拿掉敏感度校驗 | 90/90 | 90/90 | 0/90 | 9/10 | 1 |
+
+B 的 90 個正確答案包括 87 個數值答覆與 3 個圖內無交點。30 個合格圖均建立正確刻度，y 的平均絕對誤差為 0.0081 軸單位，Y 軸跨度標準化平均誤差 0.00077。B 推論以四組工作執行，解析中位數 1.13 秒、p90 1.49 秒（N=40），單題中位數 0.20 ms、p90 0.46 ms（N=100）。這是本機批次資料，瀏覽器實際上傳、語音和聲音播放另行驗證。
+
+拿掉第三刻度校驗後，錯誤中間刻度 `holdout-031` 與跳刻度 `holdout-038` 被錯誤放行。移除敏感度後，近平行 `holdout-032` 回傳不穩定交點。C 由評分端從繪圖參數建立已知幾何，定位數值引擎的上限。它不代表人工核對過的實際教材，亦未加計到 B。
+
+實際教材範圍檢查另用 University of Waterloo CEMC 的 [Lesson 1 圖 XT1a](https://courseware.cemc.uwaterloo.ca/42/assignments/1133/4)，CC BY-NC-SA 4.0，414 × 406。原圖含方程式標籤且缺完整矩形圖框，程式回 `UNSUPPORTED_GRAPH`，問答無座標。此圖僅在本機檢查，排除於正式分母與所有外部模型輸入。OpenStax 候選含虛線，亦有 [LLM 使用限制](https://openstax.org/books/algebra-1/pages/2-2-3-graphs-of-systems-of-equations)，未納入評測。目前合格教材集 N=0。
+
+## 重建與查證
+
+從 `backend/` 執行，先完成 [依賴安裝](../backend/README.md)。命令會寫入被忽略的工作目錄。原始執行有固定版本與來源雜湊，重跑使用新 run ID。
+
+```bash
+.venv/bin/python -m scripts.generate_data --seed 20261127 --split dev --output research/generated/dev-release
+.venv/bin/python -m scripts.generate_data --seed 20261127 --split holdout --output research/generated/holdout-release
+.venv/bin/python -m scripts.freeze --seed 20261127 --manifest research/generated/holdout-release --dev research/generated/dev-release --config research/runs/reproduction-freeze.json
+.venv/bin/python -m scripts.evaluate --manifest research/generated/holdout-release --freeze research/runs/reproduction-freeze.json --run-id reproduction
+.venv/bin/python -m scripts.report --run-id reproduction
+```
+
+`scripts.predict` 子程序的輸入只有便於定位圖像的中性 ID、圖像路徑、題目。評分才開啟 evaluator-only truth。C 診斷也由評分端建立。正式 API A 須設定模型、key 與額度，並以 `--condition A --allow-cloud` 在核准後獨立執行。完整同模型、同呼叫預算的 A/B 結論仍待該實驗。封存的結果與可讀證據見 [研究封存目錄](../backend/research/evidence/)。
+
+### Codex CLI 小樣本交叉檢查
+
+另在開啟網路的現有 ChatGPT 登入中，使用 Codex CLI 0.172.0、`gpt-6.2-sol`、`medium`，在一個模型回合提供 5 張自製封存圖及各一題。無評分真值、其他資料讀取或工具操作。模型答對 3/3 題可答問題，範圍外正確拒答 1/2。近平行圖給出座標。本機 B 在相同 5 題中答對 3/3、拒答 2/2。題號、輸出、token 用量及逐題配對見 [Codex CLI 紀錄](../backend/research/evidence/holdout-20261127-v1/codex-cli/summary.json)。這是一次多圖探索性檢查，單次請求條件及樣本規模與正式 A/B 設計不同。

@@ -1,0 +1,3 @@
+# Preserve the reviewed original and frozen research artifacts byte for byte.
+docs/original-research-plan.md -text whitespace=-blank-at-eol
+backend/research/evidence/** -text whitespace=cr-at-eol,-blank-at-eol

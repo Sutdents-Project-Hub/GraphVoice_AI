@@ -1,0 +1,57 @@
+{
+  "config_sha256": "689f23c6033a6db7f8e3d7e03448c4b1142c3743e4f03d05365af27b224cac52",
+  "dataset": {
+    "manifest.json": "6cb88eebf6133c8bb88282231763fd493944420151a670a2de6f790e36d1120d",
+    "questions.jsonl": "e94e0ac43a05737d7ecb6ddacb6098730dcc96cd81856f5b4923fd91aa69ad60",
+    "truth.jsonl": "8e7b02ff107ce147b2b3ba7ad2716ecce4a84bd2c786dc2b9c9f51a6501d9802"
+  },
+  "development_dataset": null,
+  "environment": {
+    "host": "macOS-26.4-arm64-arm-64bit-Mach-O",
+    "ocr": "tesseract 5.5.2",
+    "ocr_model_sha256": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2",
+    "python": "3.13.3"
+  },
+  "frozen_at_utc": "2026-11-27T12:50:25.737354+00:00",
+  "git_base": "60324d6d2f09f0128e5e488232d1cfa094f8dd31",
+  "images": 20,
+  "parser_config": {
+    "anchor_span": 0.5,
+    "hue_separation": 16,
+    "line_residual_px": 2.1,
+    "minimum_columns": 50,
+    "minimum_line_span": 0.25,
+    "minimum_plot_px": 360,
+    "saturated_value": 85,
+    "saturation": 84,
+    "sensitivity_fraction": 0.2,
+    "tick_residual": 0.1,
+    "verify_sensitivity": true,
+    "verify_third": true
+  },
+  "seed": 20261127,
+  "source_sha256": {
+    "app/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "app/config.py": "b84f2a7dc34fc03aec23f5d624933e0b6e84c3ddf7b688c706ae9dd3c4ba6942",
+    "app/examples.py": "d3d0ec92106f787505d506c392b116b9c493fa8b217af4bed039fb39c6bbb70b",
+    "app/intent.py": "cbee336602d2601eeffffa750de51dc0d86dace7a3c766a533b86a38288cea5b",
+    "app/main.py": "e4b8282d85159a9b2bc3d9788b5c97151684545e4fad03a22ea443d992c2bfba",
+    "app/math_engine.py": "3d99d908c9e89d91825d316b651f63ad57218425c802a1019fa3b74b8bc829a7",
+    "app/providers.py": "441a2a52b29e8fbfa8986471d43267bdd479cce95a8836d1a8472ebc64ea6e2c",
+    "app/scenes.py": "db772639f29033b912284788aed3635324dff26cbfdf782a80b90335270af12c",
+    "app/schemas.py": "c2d1b7efac9996c75a8feb386bc5b0783f3c12c8c60d1c0a9217b69a6301fb58",
+    "app/vision.py": "5d79f25657663178a872980e93d2435672c4da628990cd1c73f2318f9482c293",
+    "prompts/baseline.txt": "423874b6f5fe6740452e9f8e9e293821635da4aa5bfd07a16336776077eedf2b",
+    "prompts/candidates.txt": "949c3cdaab3ef3fed5837d7f4d371a587abfac4797a0a98426ae9e8231afa66d",
+    "prompts/intent.txt": "29eb952a977be7241f8b265b846e6e6fc860f1355126c1382c11bd09e4b65d43",
+    "requirements.lock": "b44eaee99f5cff8dae05111fcc8454ad5e9b8c0a0edcb81305189e0e36e2ab98",
+    "scripts/evaluate.py": "96ec544e8633f3609f9f134d4b8ac1b53785a85b6f9f1acdb5d04b274e5b822c",
+    "scripts/freeze.py": "07c2ff524291de273e6dfec48985bc570515dfdd1e25fbf6c6a37a2972af73a3",
+    "scripts/generate_data.py": "45f4db992ecadace85f99d731733c7738d7b60c1f42192ca0c6a7673bc67c821",
+    "scripts/predict.py": "e81fcc3143d34cb256a5cdb347e23c2fe4cd05be0a281665cfa34b10f00d153e",
+    "scripts/report.py": "c15f0a22cf9b78ff4dee6fe09c18e690f4aeabc63da64ce8822aae839bdeba24"
+  },
+  "split": "dev",
+  "tolerance": "0.1 * each axis main tick; x match ≤1e-5 on read_y",
+  "worktree_is_dirty": true
+}

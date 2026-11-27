@@ -1,97 +1,56 @@
 # GraphVoice_AI｜視障學生數理圖表語音助手
 
-> 目前階段：競賽／展示｜部署：尚未確認
+把一張清楚的座標圖轉成可用鍵盤與繁體中文語音查詢的資料。工作台從像素讀出刻度、分離兩條彩線，再計算圖內交點或指定 x 的 y。每軸要通過獨立刻度核對。證據不足時，系統說明原因並提供換圖或教師核對入口。
 
-## 專案簡介
+## 本機啟動
 
-以清晰高中數學二維座標圖為輸入，透過圖像證據、獨立刻度校驗、確定性數值運算與繁中語音問答，支援非視覺自主查圖；以封存資料比較直接 VLM 與結構化管線。
+使用 **Node.js 24、pnpm 11.16.0、Python 3.13 與 Tesseract 英文模型**。本機語音另外需要 `whisper-cli`、`ffmpeg` 和經驗證的多語 Whisper base 權重。macOS 可使用系統中文朗讀。安裝與權重核對見 [後端說明](backend/README.md)。
 
+在兩個終端分別執行。主機只綁定 loopback。
 
-## 專案資訊
+```bash
+cd backend
+python3.13 -m venv .venv
+.venv/bin/python -m pip install -r requirements.lock
+.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8100 --no-access-log
+```
 
-- Repository：`GraphVoice_AI`
-- Project slug：`graphvoice-ai`
-- 產品型態：`web`
-- Bootstrap 模式：`scaffold`
-- 技術政策：使用者未指定時採公司技術基線；已指定的學生選型以 Profile 為準。
+```bash
+cd web
+pnpm install --frozen-lockfile
+pnpm dev
+```
 
+開啟 [本機工作台](http://127.0.0.1:3215)。選「相交的兩條直線」，查交點，再輸入「線 A 在 x 等於負二點五時，y 是多少？」和「另一條呢？」。選「刻度不足的座標圖」可以核對系統的拒答和換圖流程。範例會產生 PNG，走與上傳相同的辨識流程。
 
-## 命名對照
+### 可以處理的圖
 
-| 用途 | 名稱 |
-|---|---|
-| GitHub repository／本機根資料夾 | `GraphVoice_AI` |
-| Project slug | `graphvoice-ai` |
-| 本機 Docker Compose project | `graphvoice_ai` |
+- 清楚的單張 PNG／JPEG，白底、完整矩形圖框、下側與左側數字刻度，圖框至少約 360 × 360 像素。
+- 兩條顏色可分辨的連續非垂直直線。每軸需要至少三個可讀的線性刻度，支援負值、非零起點和十進位小數。查詢限於線條可見範圍。
+- 教師可依原圖手動核對圖框、刻度及線上像素位置。核對後另建場景，答案附來源與修正紀錄。
+- 朗讀由使用者主動啟動。錄音轉寫後可改逐字稿再送出問題。語音不可用時，原圖、查詢及回答文字仍可操作。
 
+## 驗證與評測
 
-- 主要 Compose 檔若存在，頂層固定為 `name: graphvoice_ai`；service 使用責任角色，原則上不設定 `container_name`。
+- 後端在 `backend/` 執行 `.venv/bin/python -m pytest`、`.venv/bin/python -m ruff check app scripts tests` 與 `.venv/bin/python -m mypy app`。
+- 前端在 `web/` 執行 `pnpm lint`、`pnpm typecheck`、`pnpm test`、`pnpm build` 與 `pnpm test:e2e`。詳見 [前端說明](web/README.md)。
+- [研究評測](docs/research-evaluation.md) 有資料重建、凍結、預測及評分指令。上傳與推論只見圖像和題目，評分真值由研究腳本讀取。
+- [作品與驗收](docs/competition.md) 保存展示、成果文件與正式交件所需的資料。
 
+## 元件與設定
 
+| 路徑 | 責任 | 技術 |
+|---|---|---|
+| `web/` | 工作台、鍵盤與語音操作、證據呈現 | Next.js、React、TypeScript |
+| `backend/` | 影像／語音輸入、OCR、視覺分析、數學、短期場景與研究工具 | FastAPI、Pydantic、Tesseract、OpenCV、NumPy、Whisper |
 
-## 目標與主要功能
-
-- 清晰雙彩色非垂直直線圖的自動解析、三刻度驗證與證據視覺化
-- 可見範圍內交點、指定 x 查 y、圖形概述與拒答
-- 繁中語音及鍵盤查詢、可停止朗讀、教師核對模式
-- 程式生成精確真值、基線與消融、非視覺工程驗收
-- AI 自動化實作與可追溯學生學習、競賽文件及展示
-
-- 只列入本階段已確認、可展示或可驗收的功能；構想與未來功能請明確標示為非本階段範圍。
-
-## 技術與元件
-
-| 路徑 | 責任 | 技術 | 狀態 |
-|---|---|---|---|
-| `web` | Web 前端 | Next.js | 已規劃；尚未建立 framework skeleton |
-| `backend` | 後端／API | FastAPI | 已規劃；尚未建立 framework skeleton |
-
-## 專案結構
-
-- 新專案使用固定 component root；每個 component 本身就是 framework root，不再建立 project-name 或 framework-name wrapper。
-- 目前只記錄已核准且實際需要的元件；不建立未使用的空資料夾。
-- 每個獨立元件直接擁有自己的 manifest、lockfile、README、環境範例與框架慣例。
-
-## 快速開始
-
-目前只有核准的專案結構與文件，尚未建立 framework manifest、安裝依賴或服務。請依 Student Project Profile 使用官方 initializer 完成需要的元件後，再記錄並驗證前置需求、安裝、啟動、port 與本機 URL。
-
-## 測試與品質
-
-只記錄實際存在且已執行成功的 lint、typecheck、test、build 或手動驗收方式。若目前沒有自動化測試，請明確記錄主要人工驗收流程與限制。
-
-## 環境變數與敏感資訊
-
-- 真實值只存放於本機或部署平台，不提交 `.env`。
-- 以 `.env.example` 記錄必要的變數名稱、用途與安全 placeholder；公開前端設定不可用來保存秘密。
-
-## 部署狀態
-
-目前狀態：尚未確認。只有在設定與流程實際驗證後，才補上平台、base directory、build/start command、port、healthcheck、資料與回滾方式。
-
-## Git 與版本控制
-
-- Repository 名稱：`GraphVoice_AI`
-- 全新專案由初始化器建立本機 `main` branch，並在安全掃描後以 `chore(init): 初始化學生專案結構` 提交本次初始化產物。
-- 既有 Git repository 保留原 branch 與歷史，不自動 commit。
-- 初始化不設定 `user.name`／`user.email`，不建立 remote，也不 push；後續 Git 操作遵守 [AGENTS.md](AGENTS.md)。
-- 後續操作先以 `git remote -v` 判斷本機或遠端模式；只要求 commit 時維持目前分支，獲准合併並驗證 `main` 後才安全關閉已完整合併的任務 branch。
+預設本機處理。可選 OpenAI 候選、意圖、轉寫和朗讀設定見 [後端環境範例](backend/.env.example) 與 [模型說明](docs/ai-models-and-training.md)。正式環境、帳號和網路發布尚未設定。真實設定存本機 `.env`。Git 與工作邊界見 [AGENTS.md](AGENTS.md)。
 
 ## 文件索引
 
-- [專案 Profile](docs/project-profile.md)
-- [系統架構與元件邊界](docs/architecture.md)
-- [專案範圍與驗收](docs/project-overview.md)
-- [競賽與展示準備](docs/competition.md)
-- [安全、身份與隱私](docs/security-and-privacy.md)
-- [資料與儲存](docs/data-and-storage.md)
-- [外部整合與 AI](docs/integrations.md)
-- [web 元件說明](web/README.md)
-- [backend 元件說明](backend/README.md)
+- [原始研究計畫](docs/original-research-plan.md) · [專案 Profile](docs/project-profile.md) · [範圍與驗收](docs/project-overview.md) · [產品規格](docs/product-spec.md)
+- [架構](docs/architecture.md) · [技術設計](docs/technical-design.md) · [API 契約](docs/api-contract.md) · [無障礙與語音](docs/accessibility-ux.md)
+- [外部整合](docs/integrations.md) · [資料生命週期](docs/data-and-storage.md) · [安全與隱私](docs/security-and-privacy.md)
+- [任務路線圖](docs/implementation-roadmap.md) · [交付清單](docs/release-checklist.md) · [學生學習與貢獻](docs/student-learning-and-integrity.md)
 
-## 維護與交接
-
-- 開發規則與變更分類請見 [AGENTS.md](AGENTS.md)。
-- 功能、架構、指令、環境變數、資料、測試、部署、競賽內容或限制改變時，在同一任務同步更新擁有該事實的 README／`docs/`／元件文件；文件同步是完成條件。
-- 優先維護既有權威文件，不為了形式建立空文件；若沒有文件需要變更，完成回報需說明理由。
-- LICENSE、資料集、模型與素材授權須依作者、學校及競賽規則確認，不由初始化工具自行決定。
+原始研究計畫 SHA-256 `af4611bbda686780fd5905233cea9afce0b6fe52a9436162f0687824c298cbab`。

@@ -1,0 +1,2 @@
+image_id,question_id,eligible,class,status,expected,answered,correct,intent_correct,absolute_x_error,absolute_y_error,normalized_y_error,reason,parse_ms,elapsed_ms
+dev-015,dev-015-intersection,False,near_parallel,answered,unsupported,True,False,True,,,,,2719.8982504196465,0.18400000408291817

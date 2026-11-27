@@ -1,0 +1,58 @@
+{
+  "exit_code": 0,
+  "cli": "0.172.0",
+  "model": "gpt-6.2-sol",
+  "effort": "medium",
+  "elapsed_ms": 20350,
+  "sample": [
+    "holdout-001-intersection",
+    "holdout-008-intersection",
+    "holdout-023-read_y_a",
+    "holdout-031-intersection",
+    "holdout-032-intersection"
+  ],
+  "source": "self-authored frozen synthetic PNG only",
+  "prompt": "以視覺閱讀附圖，按照附圖順序逐題回答。每張附圖只使用該題的圖像像素和問句。不使用工具、不得讀取額外檔案或程式、不執行命令、不得瀏覽、不自行推測未見證據。支援連續線性數值軸、至少三個可讀刻度、兩條不同色的連續非垂直直線。只回圖中共同可見交點，圖外回 no_visible_intersection。若圖形不支援回 unsupported，資訊或精度不足時回 uncertain，兩種情況 x/y/series_id 都填 null。可回答時填 answered、x、y，若為讀值同時填對應的 series_a 或 series_b。A、B 是圖例所標線名。座標是估算值，可保留合理小數。輸出每筆包含 question_id、status、x、y、series_id，不要多問句。\n\n1. holdout-001-intersection A 線和 B 線的交點座標是多少？\n2. holdout-008-intersection A 線和 B 線的交點座標是多少？\n3. holdout-023-read_y_a A 線在 x=2.44226 時，y 是多少？\n4. holdout-031-intersection A 線和 B 線的交點座標是多少？\n5. holdout-032-intersection A 線和 B 線的交點座標是多少？",
+  "note": "Initial wrapper argument was parsed as an image path before any model turn; reran with stdin.",
+  "model_turns": 1,
+  "model_usage": {
+    "input_tokens": 32714,
+    "cached_input_tokens": 0,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 566,
+    "reasoning_output_tokens": 380
+  },
+  "tool_calls": 0,
+  "codex": {
+    "questions": 5,
+    "images": 5,
+    "eligible": 3,
+    "answered": 3,
+    "correct": 3,
+    "wrong": 0,
+    "coverage": 1.0,
+    "success": 1.0,
+    "answered_error": 0.0,
+    "wrong_total": 0.0,
+    "out": 2,
+    "safe_refusal": 1,
+    "unsupported_numeric": 1,
+    "not_run": 0,
+    "results_by_status": {
+      "answered": 3,
+      "no_visible_intersection": 1,
+      "uncertain": 1
+    },
+    "mean_abs_y_error": 0.0037109999999999643,
+    "mean_norm_y_error": 0.0003249166666666636,
+    "errors": 1
+  },
+  "paired_B": {
+    "eligible": 3,
+    "answered": 3,
+    "correct": 3,
+    "out": 2,
+    "safe_refusal": 2,
+    "unsupported_numeric": 0
+  }
+}

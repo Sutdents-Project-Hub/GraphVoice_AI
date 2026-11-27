@@ -1,0 +1,4 @@
+id,condition,B_status,B_correct,comparison_status,comparison_correct
+holdout-031-intersection,B-no-third,needs_review,True,answered,False
+holdout-038-intersection,B-no-third,needs_review,True,answered,False
+holdout-032-intersection,B-no-sensitivity,uncertain,True,answered,False

@@ -7,7 +7,7 @@
 ## 本階段目標
 
 - 階段：競賽／展示
-- 使用對象、核心問題與可觀察成果需在開發前確認。
+- 使用對象為從數位教材查詢線性座標圖的盲人／低視力學生；目前成果為本機 P0 與工程驗收。
 
 ## 範圍
 
@@ -18,10 +18,10 @@
 - AI 自動化實作與可追溯學生學習、競賽文件及展示
 - 每一項功能需有可展示或可測試的完成條件。
 
-## 非本階段範圍
+## 階段限制與非本階段範圍
 
 - 2026-12-01 23:59:59 報名截止；12/11 初賽、12/19 決賽；按真實完成狀態交件
-- 本次只做 scaffold 與規格；不安裝框架、實作功能、部署或推送
+- 初始 scaffold 已進入 P0 本機實作。部署與提交狀態見交付清單。
 - P0 每軸至少三個可讀刻度、兩條不同色連續非垂直直線、線性數值軸
 - Python AI/CV/數值運算採 FastAPI，避免跨語言搬移算法；前端採公司 Next.js 基準
 - AI 訓練與推論不得使用中國或中資來源模型或介接工具；逐項核對來源
@@ -45,7 +45,10 @@
 
 ## 假設
 
-- 前端 Next.js/TypeScript/pnpm；Python 3.12 與 FastAPI/pip 為計畫選型，實作時驗證相容版本並鎖定
+- 前端 Next.js/TypeScript/pnpm；後端使用已驗證的 Python 3.13、FastAPI/pip 與固定版本
 - 本地單機演示優先，無 DB、登入、CMS、worker 或 Docker 需求
 - 預訓練合規 VLM/OCR/ASR/TTS 加 CV 與確定性運算優先；不預設須自訓
 - 隊伍人數依正式報名確認；四角色是工作分組，不假設恰好四人
+
+## 產品範圍及研究依據
+[product-spec.md](product-spec.md) 詳列 F01–F10、P0 輸入契約、P1 邊界與非視覺操作；[research-evaluation.md](research-evaluation.md) 詳列 H1–H3、開發 gate、封存分組及公平比較。原始完整計畫保存在 [original-research-plan.md](original-research-plan.md)。本機自動／教師功能和驗收狀態見 release-checklist。封存測試依 [研究評測](research-evaluation.md)，真實 BLV 使用者驗證仍待執行。使用者要求 AI 能包辦工程執行，不等於學生已完成或符合參賽資格，須如實揭露與向主辦確認。

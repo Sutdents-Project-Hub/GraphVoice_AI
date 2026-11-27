@@ -1,0 +1,3 @@
+image_id,question_id,eligible,class,status,expected,answered,correct,intent_correct,absolute_x_error,absolute_y_error,normalized_y_error,reason,parse_ms,elapsed_ms
+holdout-031,holdout-031-intersection,False,wrong_middle_tick,answered,unsupported,True,False,True,,,,,1094.7773749940097,0.6402083672583103
+holdout-038,holdout-038-intersection,False,broken_axis,answered,unsupported,True,False,True,,,,,1070.0636659748852,0.5339169874787331

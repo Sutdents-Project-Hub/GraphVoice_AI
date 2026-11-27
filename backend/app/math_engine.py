@@ -1,0 +1,342 @@
+from itertools import pairwise, product
+from math import ceil, isclose, isfinite, log10
+from statistics import median
+from time import perf_counter
+
+from .config import DEFAULT_CONFIG, ParserConfig
+from .schemas import (
+    Axis,
+    Check,
+    Estimate,
+    Intent,
+    Interval,
+    Mapping,
+    Result,
+    Scene,
+    Sensitivity,
+    Series,
+    Status,
+    Tick,
+    Values,
+)
+
+
+class QualityError(ValueError):
+    pass
+
+
+def calibrate(
+    ticks: list[Tick],
+    bounds: tuple[float, float],
+    axis: str,
+    config: ParserConfig = DEFAULT_CONFIG,
+    *,
+    teacher: bool = False,
+) -> Axis:
+    ticks = sorted(ticks, key=lambda tick: tick.pixel)
+    need_checks = config.verify_third and not teacher
+    if len(ticks) < (3 if need_checks else 2):
+        raise QualityError("INSUFFICIENT_ANCHORS")
+    first, last = ticks[0], ticks[-1]
+    distance = last.pixel - first.pixel
+    if distance < (bounds[1] - bounds[0]) * config.anchor_span:
+        raise QualityError("LOW_ANCHOR_SPAN")
+    values = [t.value for t in ticks]
+    if any(abs(value) > 1e9 for value in values):
+        raise QualityError("UNSUPPORTED_SCALE")
+    slope = (last.value - first.value) / distance
+    if (axis == "x" and slope <= 0) or (axis == "y" and slope >= 0):
+        raise QualityError("NONLINEAR_AXIS")
+    mapping = Mapping(a=slope, b=first.value - slope * first.pixel)
+    intervals = [abs(b.value - a.value) for a, b in pairwise(ticks)]
+    typical_distance = median(b.pixel - a.pixel for a, b in pairwise(ticks))
+    if typical_distance <= 1:
+        raise QualityError("NONLINEAR_AXIS")
+    tick_step = abs(slope) * typical_distance
+    if tick_step < 1e-9:
+        raise QualityError("UNSUPPORTED_SCALE")
+    checks = [
+        Check(**tick.model_dump(), residual=tick.value - mapping.value(tick.pixel)) for tick in ticks[1:-1]
+    ]
+    if config.verify_third:
+        if any((b.value - a.value) * slope <= 0 or b.pixel - a.pixel <= 1 for a, b in pairwise(ticks)):
+            raise QualityError("NONLINEAR_AXIS")
+        if any(abs(check.residual) > tick_step * config.tick_residual for check in checks):
+            raise QualityError("TICK_RESIDUAL")
+    error_px = max(1.0, max((abs(check.residual / slope) for check in checks), default=0.0))
+    ends = sorted(mapping.value(p) for p in bounds)
+    return Axis(
+        scale="linear",
+        label=axis,
+        anchors=[first, last],
+        independent_checks=checks,
+        mapping=mapping,
+        main_tick=median(intervals) if teacher and len(ticks) == 2 else tick_step,
+        domain=(ends[0], ends[1]),
+        error_px=error_px if config.verify_third else 1.0,
+    )
+
+
+def estimate_from_pixels(
+    p: tuple[float, float], q: tuple[float, float], mx: Mapping, my: Mapping
+) -> Estimate:
+    x1, x2 = mx.value(p[0]), mx.value(q[0])
+    y1, y2 = my.value(p[1]), my.value(q[1])
+    slope = (y2 - y1) / (x2 - x1)
+    return Estimate(m=slope, b=y1 - slope * x1)
+
+
+def _within(value: float, interval: Interval, epsilon: float = 0) -> bool:
+    return interval[0] - epsilon <= value <= interval[1] + epsilon
+
+
+def _visible(x: float, series: Series, epsilon: float = 0) -> bool:
+    return any(_within(x, domain, epsilon) for domain in series.visible_x_intervals)
+
+
+def _cross(first: Estimate, second: Estimate) -> tuple[float, float] | None:
+    gap = first.m - second.m
+    if isclose(first.m, second.m, rel_tol=1e-13, abs_tol=1e-15):
+        return None
+    x = (second.b - first.b) / gap
+    y = first.at(x)
+    if not isfinite(x) or not isfinite(y) or not isclose(y, second.at(x), rel_tol=1e-8, abs_tol=1e-8):
+        return None
+    return x, y
+
+
+def _perturbed(axis: Axis) -> list[Mapping]:
+    first, last = axis.anchors
+    maps = []
+    for lo, hi in product((-axis.error_px, axis.error_px), repeat=2):
+        pixel = first.pixel + lo
+        a = (last.value - first.value) / (last.pixel + hi - pixel)
+        maps.append(Mapping(a=a, b=first.value - a * pixel))
+    return maps
+
+
+def _lines(series: Series, mx: Mapping, my: Mapping) -> list[Estimate]:
+    p, q = series.pixel_endpoints
+    width = series.error_px
+    return [
+        estimate_from_pixels((p.x, p.y + lo), (q.x, q.y + hi), mx, my)
+        for lo, hi in product((-width, width), repeat=2)
+    ]
+
+
+def describe_number(value: float, places: int) -> str:
+    rounded = round(value, places)
+    return f"{rounded or 0:.{places}f}".rstrip("0").rstrip(".") if places else f"{rounded or 0:.0f}"
+
+
+def _places(tick: float, extent: float) -> int:
+    pixel_and_rounding = max(tick / 100, extent / 2, 1e-8)
+    return max(0, min(8, ceil(-log10(pixel_and_rounding))))
+
+
+def _range(values: list[float]) -> Interval:
+    return min(values), max(values)
+
+
+def answer(
+    scene: Scene,
+    intent: Intent,
+    previous: Result | None = None,
+    config: ParserConfig = DEFAULT_CONFIG,
+) -> Result:
+    started = perf_counter()
+
+    def respond(
+        state: Status,
+        message: str,
+        *,
+        code: str | None = None,
+        values: Values | None = None,
+        sensitivity: Sensitivity | None = None,
+        precision: dict[str, int] | None = None,
+        speech: str | None = None,
+    ) -> Result:
+        return Result(
+            scene_id=scene.scene_id,
+            intent=intent,
+            status=state,
+            display_text=message,
+            speech_text=speech or message.replace("-", "負"),
+            values=values or Values(),
+            sensitivity=sensitivity,
+            precision=precision or {},
+            reason_codes=[code] if code else [],
+            evidence_ids=[item.id for item in scene.evidence],
+            source_mode=scene.input_mode,
+            timing_ms=(perf_counter() - started) * 1000,
+        )
+
+    if scene.quality.status != "ready":
+        return respond(
+            "needs_review", "這張圖的證據不足。請換一張清晰圖，或使用教師核對。", code="NEEDS_REVIEW"
+        )
+    if intent.intent == "clarify":
+        return respond(
+            "needs_clarification",
+            intent.clarification_question or "請說明要查哪一條線和哪個 x。",
+            code="AMBIGUOUS_INTENT",
+        )
+    if intent.intent == "unsupported":
+        return respond(
+            "unsupported",
+            "目前可以介紹圖形、列出兩條線、查指定 x 的 y，或查圖內的交點。",
+            code="UNSUPPORTED_QUERY",
+        )
+
+    xaxis, yaxis = scene.axes.x, scene.axes.y
+    if not (
+        xaxis.domain
+        and yaxis.domain
+        and xaxis.mapping
+        and yaxis.mapping
+        and xaxis.main_tick
+        and yaxis.main_tick
+        and len(scene.series) == 2
+    ):
+        return respond("needs_review", "座標軸或線條資料不足。", code="NEEDS_REVIEW")
+    xdomain, ydomain = xaxis.domain, yaxis.domain
+    xtick, ytick = xaxis.main_tick, yaxis.main_tick
+    series_by_id = {line.id: line for line in scene.series}
+
+    if intent.intent in {"overview", "list_series"}:
+        labels = "、".join(
+            f"{line.display_name}（{
+                '近乎水平'
+                if abs(line.estimate.m) * (xdomain[1] - xdomain[0]) < 0.02 * (ydomain[1] - ydomain[0])
+                else '向右上升'
+                if line.estimate.m > 0
+                else '向右下降'
+            }）"
+            for line in scene.series
+        )
+        text = f"圖中有 {labels}。"
+        if intent.intent == "overview":
+            x_summary = " 到 ".join(describe_number(v, _places(xtick, 0)) for v in xdomain)
+            y_summary = " 到 ".join(describe_number(v, _places(ytick, 0)) for v in ydomain)
+            mode = "教師核對" if scene.input_mode == "teacher_prepared" else "自動解析"
+            text += f"{mode}。圖框的 x 約為 {x_summary}，y 約為 {y_summary}。可查交點或指定 x 的 y。"
+        return respond("answered", text)
+    if intent.intent == "last_result_component":
+        component = intent.component
+        if previous and previous.scene_id == scene.scene_id and previous.status == "answered" and component:
+            value = getattr(previous.values, component)
+            if value is not None:
+                text = f"上一個結果的 {component} 約為 {describe_number(value, previous.precision.get(component, 2))}。"
+                result_values = Values(**{component: value})
+                return respond(
+                    "answered",
+                    text,
+                    values=result_values,
+                    precision=previous.precision,
+                    sensitivity=previous.sensitivity,
+                )
+        return respond("needs_clarification", "請先查詢這張圖的交點或線上座標。", code="MISSING_CONTEXT")
+
+    if intent.intent == "read_y":
+        x = intent.x
+        line = series_by_id.get(intent.series_ids[0])
+        if line is None or x is None:
+            return respond("needs_clarification", "請確認系列名稱與 x。", code="AMBIGUOUS_INTENT")
+        y = line.estimate.at(x)
+        xepsilon = abs(xaxis.mapping.a) * 0.51
+        yepsilon = abs(yaxis.mapping.a) * 0.51
+        if (
+            not _within(x, xdomain, xepsilon)
+            or not _visible(x, line, xepsilon)
+            or not _within(y, ydomain, yepsilon)
+        ):
+            places = _places(xtick, 0)
+            areas = "、".join(
+                f"{describe_number(lo, places)} 到 {describe_number(hi, places)}"
+                for lo, hi in line.visible_x_intervals
+            )
+            return respond(
+                "out_of_domain", f"{line.display_name} 的可查 x 約為 {areas}。", code="OUTSIDE_VISIBLE_DOMAIN"
+            )
+        ys = [line.estimate.at(x)]
+        for mx, my in product(_perturbed(xaxis), _perturbed(yaxis)):
+            ys.extend(candidate.at(x) for candidate in _lines(line, mx, my))
+        ymin, ymax = _range(ys)
+        yp = _places(ytick, ymax - ymin)
+        xp = max(0, min(8, len(f"{x:.8f}".rstrip("0").partition(".")[2])))
+        text = f"{line.display_name}在 x 等於 {describe_number(x, xp)} 時，y 約為 {describe_number(y, yp)}。"
+        return respond(
+            "answered",
+            text,
+            values=Values(x=x, y=y, series_id=line.id),
+            sensitivity=Sensitivity(y_range=(ymin, ymax), perturbations=len(ys) - 1),
+            precision={"x": xp, "y": yp},
+        )
+
+    selected = [series_by_id.get(key) for key in intent.series_ids]
+    first, second = selected
+    if first is None or second is None:
+        return respond("needs_clarification", "請確認要比較的兩條線。", code="AMBIGUOUS_INTENT")
+    common = [
+        (max(a, c), min(b, d))
+        for (a, b), (c, d) in product(first.visible_x_intervals, second.visible_x_intervals)
+        if max(a, c) <= min(b, d)
+    ]
+    none_text = "兩條線共同可見的範圍內沒有找到交點。"
+    if not common:
+        return respond("no_visible_intersection", none_text, code="NO_OVERLAP")
+
+    def classify(point: tuple[float, float] | None, pad_x: float = 0, pad_y: float = 0) -> str:
+        if point is None:
+            return "unstable"
+        x, y = point
+        return (
+            "inside"
+            if (any(_within(x, area, pad_x) for area in common) and _within(y, ydomain, pad_y))
+            else "outside"
+        )
+
+    original = _cross(first.estimate, second.estimate)
+    status = classify(original)
+    points = [original] if original else []
+    classifications = {status}
+    if config.verify_sensitivity:
+        for mx, my in product(_perturbed(xaxis), _perturbed(yaxis)):
+            for f, g in product(_lines(first, mx, my), _lines(second, mx, my)):
+                point = _cross(f, g)
+                tested = classify(point)
+                classifications.add(tested)
+                if point and tested == "inside":
+                    points.append(point)
+                if point and classify(point, abs(mx.a), abs(my.a)) != tested:
+                    classifications.add("boundary")
+    if classifications == {"outside"}:
+        return respond("no_visible_intersection", none_text, code="OUTSIDE_VISIBLE_DOMAIN")
+    xr = _range([point[0] for point in points]) if points else None
+    yr = _range([point[1] for point in points]) if points else None
+    sensitivity = Sensitivity(x_range=xr, y_range=yr, perturbations=256 if config.verify_sensitivity else 0)
+    if (
+        classifications != {"inside"}
+        or not original
+        or not xr
+        or not yr
+        or (
+            config.verify_sensitivity
+            and (
+                xr[1] - xr[0] > xtick * config.sensitivity_fraction
+                or yr[1] - yr[0] > ytick * config.sensitivity_fraction
+            )
+        )
+    ):
+        return respond(
+            "uncertain",
+            "像素位置的微小變動會影響交點，這張圖無法可靠估算交點。",
+            sensitivity=sensitivity,
+            code="UNSTABLE_INTERSECTION",
+        )
+    xp, yp = _places(xtick, xr[1] - xr[0]), _places(ytick, yr[1] - yr[0])
+    x, y = original
+    text = f"圖內交點約在 x 等於 {describe_number(x, xp)}，y 等於 {describe_number(y, yp)}。"
+    return respond(
+        "answered", text, values=Values(x=x, y=y), sensitivity=sensitivity, precision={"x": xp, "y": yp}
+    )

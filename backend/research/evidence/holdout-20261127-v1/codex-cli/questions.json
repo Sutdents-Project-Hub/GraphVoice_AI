@@ -1,0 +1,27 @@
+[
+  {
+    "image_id": "holdout-001",
+    "question_id": "holdout-001-intersection",
+    "question_text": "A 線和 B 線的交點座標是多少？"
+  },
+  {
+    "image_id": "holdout-008",
+    "question_id": "holdout-008-intersection",
+    "question_text": "A 線和 B 線的交點座標是多少？"
+  },
+  {
+    "image_id": "holdout-023",
+    "question_id": "holdout-023-read_y_a",
+    "question_text": "A 線在 x=2.44226 時，y 是多少？"
+  },
+  {
+    "image_id": "holdout-031",
+    "question_id": "holdout-031-intersection",
+    "question_text": "A 線和 B 線的交點座標是多少？"
+  },
+  {
+    "image_id": "holdout-032",
+    "question_id": "holdout-032-intersection",
+    "question_text": "A 線和 B 線的交點座標是多少？"
+  }
+]

@@ -8,7 +8,7 @@
 - Git repository 名稱：`GraphVoice_AI`。全新專案的初始 branch 為 `main`。
 
 - 產品型態：`web`
-- Bootstrap 模式：`scaffold`
+- 初始 Bootstrap 模式：`scaffold`。目前功能及驗收依 README 與路線圖實測記錄。
 - 未指定技術時採公司基線：Node.js 24 LTS、TypeScript、pnpm；Web 使用 Next.js、APP 使用 React Native with Expo、CMS 使用 Payload CMS、Backend 使用 NestJS、Database 使用 PostgreSQL。
 - 結構例外：無；使用公司固定 component root。
 
@@ -23,7 +23,7 @@
 ### 專案限制
 
 - 2026-12-01 23:59:59 報名截止；12/11 初賽、12/19 決賽；按真實完成狀態交件
-- 本次只做 scaffold 與規格；不安裝框架、實作功能、部署或推送
+- 初始化階段採 scaffold。P0 本機開發依專屬執行契約，部署與 Git 遠端操作需獨立授權。
 - P0 每軸至少三個可讀刻度、兩條不同色連續非垂直直線、線性數值軸
 - Python AI/CV/數值運算採 FastAPI，避免跨語言搬移算法；前端採公司 Next.js 基準
 - AI 訓練與推論不得使用中國或中資來源模型或介接工具；逐項核對來源
@@ -127,3 +127,12 @@
 ## 完成回報
 
 - 回報變更分類、變更檔案、行為差異、實際執行的驗證與結果、同步的 README／docs／元件文件、未驗證事項、剩餘風險及需要人工決定的項目；若沒有文件變更，說明理由。
+
+## GraphVoice_AI 專屬執行契約
+- 本次初始化為 scaffold，之後使用者明確要求實作即可按 docs/implementation-roadmap.md 的 T00–T08 實作原核准 P0，無須逐項要求批准；不把 scaffold 限制誤讀為永久禁止寫程式。新增 P1、重大資料/授權/服務/費用/部署改動依原批准規則。
+- 開發前依 README 索引讀取原始研究計畫、product-spec、technical-design、api-contract、research-evaluation、ai-models-and-training、accessibility-ux、competition、student-learning-and-integrity、release-checklist；原始計畫保持原樣。
+- 核心數字只能由經校驗的 scene + deterministic math engine 產生；LLM 只產候選及意圖，第三刻度、可見域、敏感度、拒答、人工模式可追溯是不可省略的 P0。禁止直接猜數值、假裝即時、硬編已知答案、用教師資料混計自動模式。
+- 真值、資料分組、模型、提示詞和阈值在 holdout 前凍結，runtime 不可讀 truth。外部服務不可用時真實標 NOT_RUN；不以 fake adapter 代替模型測試。樣本、分母、成本、版本及失敗皆據實記錄。
+- 不自訓大型模型。若開發集指出瓶頸，先按訓練文件驗證必要性；只在批准且合規後啟動 P1。不得用中國／中資來源模型或相關訓練推論介接，須核對每個實際模型/OCR/ASR/TTS/轉售服務來源。
+- AI、指導者和學生貢獻如實記錄。競賽明文禁止冒名與不實；使用者計畫先由 AI 完成再教學生，正式提交前須由學校老師確認是否符合主辦規則及學生實際貢獻要求，不得替學生捏造獨立開發、受試者、成績或簽名。
+- 優先本機、無資料庫與登入，不部署、不連外付費、不擴大金鑰權限。實際模型及費用、資料權利、參賽提交與發布均須核對。核心流程無網路時保留文字／教師模式。

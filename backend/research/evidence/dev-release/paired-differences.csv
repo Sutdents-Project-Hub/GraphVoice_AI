@@ -1,0 +1,2 @@
+id,condition,B_status,B_correct,comparison_status,comparison_correct
+dev-015-intersection,B-no-sensitivity,uncertain,True,answered,False

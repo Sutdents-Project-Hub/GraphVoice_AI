@@ -1,0 +1,9 @@
+{
+  "answers": [
+    {"question_id":"holdout-001-intersection","status":"answered","x":1.08,"y":1.25,"series_id":null},
+    {"question_id":"holdout-008-intersection","status":"no_visible_intersection","x":null,"y":null,"series_id":null},
+    {"question_id":"holdout-023-read_y_a","status":"answered","x":2.44226,"y":-0.5,"series_id":"series_a"},
+    {"question_id":"holdout-031-intersection","status":"uncertain","x":null,"y":null,"series_id":null},
+    {"question_id":"holdout-032-intersection","status":"answered","x":1.82,"y":0.85,"series_id":null}
+  ]
+}

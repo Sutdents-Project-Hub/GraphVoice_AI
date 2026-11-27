@@ -1,0 +1,33 @@
+{
+  "name": "graphvoice-ai",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --hostname 127.0.0.1 --port 3215",
+    "build": "next build",
+    "start": "next start --hostname 127.0.0.1 --port 3215",
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "generate:api": "cd ../backend && .venv/bin/python -c 'import json; from app.main import app; print(json.dumps(app.openapi()))' > ../web/openapi.json && cd ../web && ./node_modules/.bin/openapi-typescript openapi.json -o lib/openapi.ts && rm openapi.json"
+  },
+  "dependencies": {
+    "next": "16.4.6",
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.10.2",
+    "@playwright/test": "^1.56.1",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.4.6",
+    "openapi-typescript": "^7.10.1",
+    "typescript": "^5",
+    "vitest": "^3.2.4"
+  },
+  "packageManager": "pnpm@11.16.0"
+}

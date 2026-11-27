@@ -1,0 +1,2 @@
+image_id,question_id,eligible,class,status,expected,answered,correct,intent_correct,absolute_x_error,absolute_y_error,normalized_y_error,reason,parse_ms,elapsed_ms
+holdout-032,holdout-032-intersection,False,near_parallel,answered,unsupported,True,False,True,,,,,1193.3536659926176,0.08600018918514252

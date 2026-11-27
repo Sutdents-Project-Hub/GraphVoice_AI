@@ -1,0 +1,5 @@
+{
+  "exit_code": 1,
+  "model_turns": 0,
+  "error": "CLI reported no prompt provided via stdin; corrected the argument boundary and reran."
+}
