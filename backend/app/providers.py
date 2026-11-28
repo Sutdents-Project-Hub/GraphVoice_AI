@@ -10,6 +10,7 @@ import hashlib
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -28,8 +29,27 @@ from .schemas import Box, Capabilities, Intent, Model, Scene, Transcript
 PROMPTS = Path(__file__).resolve().parents[1] / "prompts"
 MAX_AUDIO_BYTES = 8 * 1024 * 1024
 MAX_AUDIO_SECONDS = 30
+RESPONSE_MAX_OUTPUT_TOKENS = 2400
 BASE_SHA256 = "60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe"
 DEFAULT_WHISPER_MODEL = Path.home() / "Library/Caches/graphvoice-ai/models/ggml-base.bin"
+WHISPER_MATH_PROMPT_VERSION = "zh-tw-math-context-v1"
+WHISPER_MATH_PROMPT = (
+    "這是繁體中文數學課的圖表問答。問句包含 x、y、線 A、線 B、交點、相交、座標軸、負數、小數與另一條線。"
+)
+
+
+def transcription_hints(text: str) -> list[str]:
+    """Suggest review without rewriting raw ASR output or inventing confidence."""
+    hints = ["請確認負號、小數與線名後再送出。"]
+    if re.search(r"焦[點点]", text):
+        hints.append("辨識到「焦點」；若你問的是兩線相交，請核對是否應為「交點」。")
+    if re.search(r"[付附副富復复負负−-]\s*(?:[0-9０-９零〇一二三四五六七八九十])", text):
+        hints.append("辨識到可能的負數或同音字，請對照原意確認負號，避免正負顛倒。")
+    if re.search(r"[點点.]\s*[0-9０-９零〇一二三四五六七八九]", text):
+        hints.append("辨識到小數，請確認小數點位置及每一位數字。")
+    if re.search(r"(?:線|线)\s*[ABabＡＢａｂ]", text):
+        hints.append("請確認線 A／線 B 是否為你要詢問的同一條線。")
+    return hints
 
 
 class ProviderUnavailable(Exception):
@@ -100,6 +120,7 @@ class Providers:
         effort = os.getenv("GRAPHVOICE_OPENAI_REASONING_EFFORT", "")
         self.effort = effort if effort in {"low", "medium", "high", "xhigh", "max"} else ""
         self.asr_mode = os.getenv("GRAPHVOICE_ASR", "local_whisper")
+        self.whisper_math_prompt = os.getenv("GRAPHVOICE_WHISPER_MATH_PROMPT", "true").lower() == "true"
         self.asr_model = os.getenv("GRAPHVOICE_ASR_MODEL") or "gpt-transcribe"
         self.tts_mode = os.getenv("GRAPHVOICE_TTS", "system")
         self.whisper_model = Path(os.getenv("GRAPHVOICE_WHISPER_MODEL", str(DEFAULT_WHISPER_MODEL)))
@@ -145,7 +166,14 @@ class Providers:
             if not self._cloud_ready() or self._calls >= self.budget or not model:
                 raise ProviderUnavailable("外部模型未啟用或請求額度已用完；NOT_RUN。")
             self._calls += 1
-            record = {"operation": path, "model": model, "call": self._calls, "status": "error"}
+            record: dict[str, Any] = {
+                "operation": path,
+                "model": model,
+                "call": self._calls,
+                "status": "error",
+                "http_status": None,
+                "retryable": False,
+            }
             self.usage.append(record)
         started = time.monotonic()
         try:
@@ -155,6 +183,8 @@ class Providers:
                     headers={"Authorization": "Bearer " + self._key},
                     **kwargs,
                 )
+                record["http_status"] = response.status_code
+                record["retryable"] = response.status_code == 429 or 500 <= response.status_code <= 599
                 response.raise_for_status()
             record["status"] = "completed"
             if "json" in response.headers.get("content-type", ""):
@@ -163,7 +193,9 @@ class Providers:
                     k: v for k, v in usage.items() if k in {"input_tokens", "output_tokens", "total_tokens"}
                 }
             return response
-        except (httpx.HTTPError, ValueError):
+        except (httpx.HTTPError, ValueError) as error:
+            if isinstance(error, (httpx.ConnectError, httpx.ConnectTimeout)):
+                record["retryable"] = True
             raise ProviderUnavailable("外部模型無法使用；請保留文字／教師模式。") from None
         finally:
             record["elapsed_ms"] = round((time.monotonic() - started) * 1000)
@@ -189,7 +221,7 @@ class Providers:
                 "model": self.model,
                 "store": False,
                 **({"reasoning": {"effort": self.effort}} if self.effort else {}),
-                "max_output_tokens": 2400,
+                "max_output_tokens": RESPONSE_MAX_OUTPUT_TOKENS,
                 "instructions": (PROMPTS / (prompt + ".txt")).read_text(),
                 "input": [{"role": "user", "content": content}],
                 "text": {
@@ -363,6 +395,7 @@ class Providers:
                         str(out),
                         "-nt",
                         "-ng",
+                        *(["--prompt", WHISPER_MATH_PROMPT] if self.whisper_math_prompt else []),
                     ],
                     timeout=90,
                 )
@@ -385,9 +418,7 @@ class Providers:
                 raise ProviderUnavailable("尚未設定語音辨識；請使用文字輸入。")
         if not isinstance(text, str) or not text.strip() or len(text) > 280:
             raise ProviderUnavailable("辨識文字為空或過長，請改用文字輸入。")
-        return Transcript(
-            text=text.strip(), confirmation_hints=["請確認負號、小數與線名後再送出。"], source=source
-        )
+        return Transcript(text=text.strip(), confirmation_hints=transcription_hints(text), source=source)
 
     def speak(self, verified_text: str) -> bytes:
         if not verified_text.strip() or len(verified_text) > 1200:

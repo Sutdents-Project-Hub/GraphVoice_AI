@@ -1,0 +1,7 @@
+image_id,question_id,eligible,class,status,expected,answered,correct,intent_correct,absolute_x_error,absolute_y_error,normalized_y_error,reason,parse_ms,elapsed_ms
+ind-002,ind-002-read_y_a,True,independent_engine_fixture,needs_review,answerable,False,False,False,,,,NEEDS_REVIEW|X_NONLINEAR_AXIS|Y_UNREADABLE_TICKS,2978.006625082344,0.07312512025237083
+ind-002,ind-002-read_y_b,True,independent_engine_fixture,needs_review,answerable,False,False,False,,,,NEEDS_REVIEW|X_NONLINEAR_AXIS|Y_UNREADABLE_TICKS,2978.006625082344,0.02162531018257141
+ind-002,ind-002-intersection,True,independent_engine_fixture,needs_review,answerable,False,False,False,,,,NEEDS_REVIEW|X_NONLINEAR_AXIS|Y_UNREADABLE_TICKS,2978.006625082344,0.013708136975765228
+ind-005,ind-005-read_y_a,True,independent_engine_fixture,needs_review,answerable,False,False,False,,,,NEEDS_REVIEW|X_NONLINEAR_AXIS|Y_NONLINEAR_AXIS,2147.2297091968358,0.06416672840714455
+ind-005,ind-005-read_y_b,True,independent_engine_fixture,needs_review,answerable,False,False,False,,,,NEEDS_REVIEW|X_NONLINEAR_AXIS|Y_NONLINEAR_AXIS,2147.2297091968358,0.020333565771579742
+ind-005,ind-005-intersection,True,independent_engine_fixture,needs_review,answerable,False,False,False,,,,NEEDS_REVIEW|X_NONLINEAR_AXIS|Y_NONLINEAR_AXIS,2147.2297091968358,0.01295795664191246

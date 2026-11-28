@@ -33,7 +33,7 @@ from .schemas import (
 )
 
 MAX_IMAGE_BYTES = 10 * 1024 * 1024
-QUERIES = ["overview", "list_series", "read_y", "intersection"]
+QUERIES = ["overview", "list_series", "read_y", "intersection", "compare_at_x", "compare_slope", "axis_intercept"]
 IDS: tuple[SeriesID, SeriesID] = ("series_a", "series_b")
 NAMES = ("線 A", "線 B")
 
@@ -60,6 +60,7 @@ class Fitted:
     color: str
     error: float
     samples: list[list[float]]
+    legend: tuple[str, Evidence] | None = None
 
 
 def png(image: Image.Image) -> bytes:
@@ -104,7 +105,7 @@ def _spines(mask: np.ndarray[Any, Any], minimum: int) -> list[tuple[int, int, in
     ]
 
 
-def locate(rgb: np.ndarray[Any, Any], config: ParserConfig) -> Box:
+def _locate_frame(rgb: np.ndarray[Any, Any], config: ParserConfig) -> tuple[Box, str]:
     gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
     max_v = rgb.max(axis=2).astype(np.int16)
     min_v = rgb.min(axis=2).astype(np.int16)
@@ -121,12 +122,31 @@ def locate(rgb: np.ndarray[Any, Any], config: ParserConfig) -> Box:
             for lx, ta, ba in lefts:
                 for rx, tb, bb in rights:
                     if (
-                        max(abs(ta - top), abs(tb - top), abs(ba - bottom), abs(bb - bottom)) <= 8
+                        max(abs(ta - top), abs(tb - top)) <= 8
+                        # Endpoint ticks may extend beyond the actual corner.
+                        and -8 <= ba - bottom <= 12
+                        and -8 <= bb - bottom <= 12
                         and lx >= 18
                         and bottom < rgb.shape[0] - 16
                         and rx - lx >= config.minimum_plot_px
                     ):
                         choices.append(Box(left=lx, right=rx, top=top, bottom=bottom))
+    rectangles = list(choices)
+    # Collect both styles before selecting any frame. Otherwise a rectangular
+    # inset can silently hide a second, larger L-axis plot (or vice versa).
+    # A rectangle's own left/bottom pair produces the same geometry and is
+    # treated as the same frame by the shared geometry check below.
+    for bottom, left, right in horizontal:
+        for lx, top, end in vertical:
+            if (
+                abs(lx - left) <= 8
+                and -8 <= end - bottom <= 12
+                and bottom - top >= config.minimum_plot_px
+                and right - lx >= config.minimum_plot_px
+                and lx >= 18
+                and bottom < rgb.shape[0] - 16
+            ):
+                choices.append(Box(left=lx, right=right, top=top, bottom=bottom))
     if not choices:
         raise QualityError("UNSUPPORTED_GRAPH")
     legal = sorted(choices, key=lambda box: (box.right - box.left) * (box.bottom - box.top), reverse=True)
@@ -140,10 +160,15 @@ def locate(rgb: np.ndarray[Any, Any], config: ParserConfig) -> Box:
         for other in legal[1:]
     ):
         raise QualityError("MULTIPLE_PLOT_FRAMES")
+    frame_type = "rectangle" if rectangles else "l_axis"
     interior = gray[box.top + 4 : box.bottom - 3, box.left + 4 : box.right - 3]
     if np.mean(interior > 220) < 0.84:
         raise QualityError("LOW_IMAGE_CLARITY")
-    return box
+    return box, frame_type
+
+
+def locate(rgb: np.ndarray[Any, Any], config: ParserConfig) -> Box:
+    return _locate_frame(rgb, config)[0]
 
 
 @lru_cache(maxsize=1)
@@ -202,12 +227,20 @@ def _ocr(image: np.ndarray[Any, Any], psm: int, alphabet: str) -> list[dict[str,
 def _tick_marks(gray: np.ndarray[Any, Any], box: Box, axis: str) -> list[float]:
     if axis == "x":
         start = max(0, box.left - 4)
-        marks = gray[box.bottom + 2 : box.bottom + 8, start : box.right + 5]
-        projection = (marks < 156).sum(axis=0)
+        outside = gray[box.bottom + 2 : box.bottom + 8, start : box.right + 5]
+        inside = gray[box.bottom - 7 : box.bottom - 1, start : box.right + 5]
+        outward = (outside[0] < 156).astype(np.int32) * 2
+        inward = (inside[-1] < 156).astype(np.int32) * 2
     else:
         start = max(0, box.top - 4)
-        marks = gray[start : box.bottom + 5, max(0, box.left - 7) : box.left - 1]
-        projection = (marks < 156).sum(axis=1)
+        outside = gray[start : box.bottom + 5, max(0, box.left - 7) : box.left - 1]
+        inside = gray[start : box.bottom + 5, box.left + 2 : box.left + 8]
+        outward = (outside[:, -1] < 156).astype(np.int32) * 2
+        inward = (inside[:, 0] < 156).astype(np.int32) * 2
+    # Prefer a complete external tick set. Interior frame corners are not
+    # additional ticks when the numbered scale stops short of those corners.
+    external = [(a, b) for a, b in _runs(outward >= 2) if 1 <= b - a <= 7]
+    projection = outward if len(external) >= 3 else np.maximum(outward, inward)
     return [start + (a + b - 1) / 2 for a, b in _runs(projection >= 2) if 1 <= b - a <= 7]
 
 
@@ -242,7 +275,30 @@ def _local_number(
     )
     words = [item for item in _ocr(normalized, 7, "0123456789.-−") if item["text"].strip()]
     if not words:
+        words = [item for item in _ocr(normalized, 6, "0123456789.-−") if item["text"].strip()]
+    if not words:
+        enlarged = cv2.copyMakeBorder(
+            cv2.resize(trimmed, None, fx=3, fy=3, interpolation=cv2.INTER_CUBIC),
+            12, 14, 14, 14, cv2.BORDER_CONSTANT, value=255,
+        )
+        words = [item for item in _ocr(enlarged, 7, "0123456789.-−") if item["text"].strip()]
+    if not words:
         return None
+    # Tiny glyphs can flip 5/6 at one interpolation scale. Only replace a
+    # low-confidence reading when two other render scales agree; calibration
+    # still treats the resulting number as an untrusted OCR candidate.
+    if trimmed.shape[0] <= 14 and min(float(item["conf"]) for item in words) < 85:
+        alternatives = []
+        for scale in (3, 4):
+            enlarged = cv2.copyMakeBorder(
+                cv2.resize(trimmed, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC),
+                12, 14, 14, 14, cv2.BORDER_CONSTANT, value=255,
+            )
+            alternative = [item for item in _ocr(enlarged, 7, "0123456789.-−") if item["text"].strip()]
+            alternatives.append(alternative)
+        texts = ["".join(item["text"] for item in alternative) for alternative in alternatives]
+        if texts[0] == texts[1] and _parse_number(texts[0]) is not None:
+            words = alternatives[0]
     raw = "".join(item["text"] for item in words)
     value = _parse_number(raw)
     if value is None:
@@ -253,7 +309,7 @@ def _local_number(
         a, b = left_runs[0]
         glyph_rows = np.where((trimmed[:, a:b] < 145).any(axis=1))[0]
         if (
-            b - a >= 4
+            b - a >= 3
             and len(glyph_rows) <= max(3, trimmed.shape[0] * 0.20)
             and 0.24 < float(glyph_rows.mean()) / trimmed.shape[0] < 0.78
             and not raw.startswith(("-", "−"))
@@ -275,7 +331,7 @@ def _axis_ticks(
     evidence: list[Evidence],
 ) -> list[Tick]:
     marks = _tick_marks(gray, box, axis)
-    if len(marks) > 24:
+    if len(marks) > 64:
         raise QualityError("UNREADABLE_TICKS")
     lo, hi = (box.left, box.right) if axis == "x" else (box.top, box.bottom)
     marks = [p for p in marks if lo - 4 <= p <= hi + 4]
@@ -291,11 +347,35 @@ def _axis_ticks(
     for idx, pixel in enumerate(marks):
         p = round(pixel)
         if axis == "x":
-            x, y = max(0, p - band), box.bottom + 8
-            crop = gray[y : y + depth, x : p + band + 1]
+            x, y = max(0, p - band), box.bottom + 3
+            crop = gray[y : y + depth + 5, x : p + band + 1].copy()
+            # Strip only an axis-connected short tick. Inward-tick labels can
+            # begin closer to the axis than the former fixed eight-pixel gap.
+            _, _, parts, _ = cv2.connectedComponentsWithStats((crop < 174).astype(np.uint8))
+            for part, (px, py, pw, ph, _) in enumerate(parts):
+                if part and py == 0 and (
+                    ph <= 6 or (ph <= 9 and pw <= 7 and abs(x + px + pw / 2 - p) <= 4)
+                ):
+                    crop[py : py + ph, px : px + pw] = 255
+            # Axis titles may sit only a few pixels below the number row.
+            # Keep the closest text row, including decimal/minus glyphs.
+            row_groups = _runs((crop < 174).any(axis=1))
+            if row_groups:
+                end = row_groups[0][1]
+                for begin, stop in row_groups[1:]:
+                    if begin - end > 4:
+                        break
+                    end = stop
+                crop = crop[:end]
         else:
             x, y = max(0, box.left - 105), max(0, p - min(band, 16))
-            crop = gray[y : p + min(band, 16) + 1, x : box.left - 8]
+            crop = gray[y : p + min(band, 16) + 1, x : box.left - 3]
+            # Inward labels sit closer to the axis. Admit that space but
+            # remove an outward tick's short terminal stroke, not a numeral.
+            near_axis = max(0, box.left - 12 - x)
+            for a, b in _runs((crop < 174).any(axis=0)):
+                if a >= near_axis and np.count_nonzero((crop[:, a:b] < 174).any(axis=1)) <= 5:
+                    crop[:, a:b] = 255
             # Y-axis titles sit further left than the right-aligned numbers.
             # Keep the rightmost group of glyphs, including its minus/decimal.
             glyphs = _runs((crop < 174).any(axis=0))
@@ -307,6 +387,11 @@ def _axis_ticks(
                     start = a
                 crop = crop[:, start:]
                 x += start
+            rows = _runs((crop < 174).any(axis=1))
+            if rows:
+                a, b = min(rows, key=lambda run: abs((run[0] + run[1] - 1) / 2 - (p - y)))
+                crop = crop[a:b]
+                y += a
         token = _local_number(crop, x, y)
         if token is None:
             # Blank tick labels are allowed, but a nontrivial unrecognized glyph
@@ -410,7 +495,7 @@ def _fit_lines(rgb: np.ndarray[Any, Any], box: Box, cfg: ParserConfig) -> list[F
     crop = rgb[box.top + 1 : box.bottom, box.left + 1 : box.right]
     hsv = cv2.cvtColor(crop, cv2.COLOR_RGB2HSV)
     hues = hsv[:, :, 0]
-    good = (hsv[:, :, 1] >= cfg.saturation) & (hsv[:, :, 2] >= cfg.saturated_value)
+    good = _colored_pixels(hsv, cfg)
     remaining = good.copy()
     candidates = []
     minimum = max(70, int(crop.shape[1] * 0.17))
@@ -439,55 +524,123 @@ def _fit_lines(rgb: np.ndarray[Any, Any], box: Box, cfg: ParserConfig) -> list[F
     pair_distance = int(_hue_difference(np.array([candidates[0][0]]), candidates[1][0])[0])
     if pair_distance < cfg.hue_separation:
         raise QualityError("SERIES_AMBIGUOUS")
-    first, second = [_fit(mask, crop, box, hue, cfg) for hue, mask in candidates]
+    cleaned = []
+    for hue, mask in candidates:
+        # An internal legend is removable only after independent color-stroke
+        # geometry plus adjacent OCR confirms a safe short label.
+        try:
+            legend = _legend(rgb, box, hue, "legend-candidate", cfg)
+        except QualityError:
+            legend = None
+        if legend:
+            stroke = legend[1].metadata["stroke_box"]
+            x1, x2 = max(0, stroke[0] - box.left - 2), min(mask.shape[1], stroke[2] - box.left + 1)
+            y1, y2 = max(0, stroke[1] - box.top - 2), min(mask.shape[0], stroke[3] - box.top + 1)
+            if x1 < x2 and y1 < y2:
+                mask = mask.copy()
+                mask[y1:y2, x1:x2] = False
+        fit = _fit(mask, crop, box, hue, cfg)
+        fit.legend = legend
+        cleaned.append(fit)
+    first, second = cleaned
     _check_continuity(first, second, box)
     _check_continuity(second, first, box)
     return [first, second]
 
 
+def _colored_pixels(hsv: np.ndarray[Any, Any], cfg: ParserConfig) -> np.ndarray[Any, Any]:
+    saturated = (hsv[:, :, 1] >= cfg.saturation) & (hsv[:, :, 2] >= cfg.saturated_value)
+    muted = (
+        (hsv[:, :, 1] >= cfg.muted_saturation)
+        & (hsv[:, :, 2] >= cfg.muted_value)
+        & (hsv[:, :, 2] <= cfg.muted_max_value)
+    )
+    return saturated | muted
+
+
 def _legend(
     rgb: np.ndarray[Any, Any],
     box: Box,
-    fit: Fitted,
+    hue: int,
     evidence_id: str,
+    cfg: ParserConfig = DEFAULT_CONFIG,
 ) -> tuple[str, Evidence] | None:
-    # Restrict legend candidates to color strokes outside the plot, with
-    # label text beside the stroke. Color identity is derived from pixels.
+    # A label never derives from hue rank. Match a short, isolated horizontal
+    # color stroke to this series, then require adjacent black text. Long main
+    # lines and any stroke touching them remain in the fit and cannot be hidden.
     hsv = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV)
-    selected = ((_hue_difference(hsv[:, :, 0], fit.hue) <= 9) & (hsv[:, :, 1] > 90)).astype(np.uint8)
-    selected[box.top - 2 : box.bottom + 3, max(0, box.left - 2) : box.right + 3] = 0
+    selected = ((_hue_difference(hsv[:, :, 0], hue) <= 9) & _colored_pixels(hsv, cfg)).astype(np.uint8)
     _, _, stats, _ = cv2.connectedComponentsWithStats(selected)
     gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
     matches = []
     for i, (x, y, width, height, area) in enumerate(stats):
         if not i or not (10 <= width <= 100 and 1 <= height <= 12 and area >= 12):
             continue
-        left, top = int(x + width + 1), max(0, int(y - 13))
-        right, bottom = min(rgb.shape[1], left + 36), min(rgb.shape[0], int(y + height + 13))
+        if area / (width * height) < 0.55:
+            continue
+        left, top = int(x + width + 1), max(0, int(y - 15))
+        right, bottom = min(rgb.shape[1], left + 54), min(rgb.shape[0], int(y + height + 15))
         if right - left <= 4:
             continue
         patch = gray[top:bottom, left:right].copy()
-        patch[selected[top:bottom, left:right] > 0] = 255
-        if np.count_nonzero(patch < 174) < 8:
+        # Other series or a frame intersecting the label area make it ambiguous.
+        patch[hsv[top:bottom, left:right, 1] >= 40] = 255
+        # A light gray legend border is not part of its black text.
+        patch[patch >= 145] = 255
+        ink_y, _ = np.where(patch < 174)
+        if len(ink_y) < 8:
             continue
+        # Only one compact adjacent text group; exclude the next unrelated word.
+        glyphs = _runs((patch < 174).any(axis=0))
+        first = glyphs[0][0]
+        end = glyphs[0][1]
+        for start, stop in glyphs[1:]:
+            if start - end > 9:
+                break
+            end = stop
+        if first > 16 or end - first > 46:
+            continue
+        patch = patch[:, first:end]
+        rows = np.flatnonzero((patch < 174).any(axis=1))
+        if not len(rows) or not (7 <= rows[-1] - rows[0] + 1 <= 30):
+            continue
+        if abs(float((rows[0] + rows[-1]) / 2 + top) - (y + height / 2)) > 10:
+            continue
+        patch = patch[rows[0] : rows[-1] + 1]
         tile = cv2.copyMakeBorder(
-            cv2.resize(patch, None, fx=2, fy=2), 12, 12, 12, 12, cv2.BORDER_CONSTANT, value=255
+            cv2.resize(patch, None, fx=3, fy=3), 14, 14, 14, 14, cv2.BORDER_CONSTANT, value=255
         )
-        rows = [r for r in _ocr(tile, 10, "fghpqFGHPQ") if re.fullmatch("[fghpqFGHPQ]", r["text"])]
-        if len(rows) == 1 and float(rows[0]["conf"]) >= 55:
-            name = rows[0]["text"]
-            matches.append(
-                (
-                    name,
-                    Evidence(
-                        id=evidence_id,
-                        kind="legend",
-                        source="ocr",
-                        raw_text=name,
-                        bbox_px=Box(left=int(x), right=right, top=top, bottom=bottom),
-                    ),
-                )
+        words = [
+            r
+            for r in _ocr(tile, 7, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789")
+            if r["text"].strip()
+        ]
+        if len(words) != 1:
+            continue
+        name = words[0]["text"]
+        if not re.fullmatch(r"(?:[ABfghpqFGHPQ]|[LlYy][1-9])", name):
+            continue
+        if float(words[0]["conf"]) < 55:
+            continue
+        inside = box.left < x and x + width < box.right and box.top < y and y + height < box.bottom
+        matches.append(
+            (
+                name,
+                Evidence(
+                    id=evidence_id,
+                    kind="legend",
+                    source="ocr",
+                    raw_text=name,
+                    bbox_px=Box(left=int(x), right=right, top=top, bottom=bottom),
+                    metadata={
+                        "location": "inside" if inside else "outside",
+                        "hue": hue,
+                        "stroke_box": [int(x), int(y), int(x + width), int(y + height)],
+                        "confidence": float(words[0]["conf"]),
+                    },
+                ),
             )
+        )
     return matches[0] if len(matches) == 1 else None
 
 
@@ -506,12 +659,19 @@ def parse(
     failures = []
     artifacts = {"image": original}
     try:
-        box = locate(rgb, config)
-        evidence.append(Evidence(id="plot", kind="plot_box", bbox_px=box, source="cv"))
+        box, frame_type = _locate_frame(rgb, config)
+        evidence.append(
+            Evidence(id="plot", kind="plot_box", bbox_px=box, source="cv", metadata={"frame_type": frame_type})
+        )
     except QualityError as error:
         failures.append(str(error))
     if box:
         gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
+        # Colored series touching an axis are not tick protrusions. This is
+        # especially important when examining the inward side of an axis.
+        gray = gray.copy()
+        chroma = rgb.max(axis=2).astype(np.int16) - rgb.min(axis=2).astype(np.int16)
+        gray[chroma >= 35] = 255
         try:
             xaxis = calibrate(_axis_ticks(gray, box, "x", evidence), (box.left, box.right), "x", config)
         except QualityError as error:
@@ -523,12 +683,17 @@ def parse(
         try:
             fitted = _fit_lines(rgb, box, config)
             if xaxis.mapping and yaxis.mapping:
-                try:
-                    labels = [_legend(rgb, box, fit, f"legend-{i + 1}") for i, fit in enumerate(fitted)]
-                except QualityError:
-                    labels = [None, None]
+                labels = [fit.legend for fit in fitted]
                 if all(labels) and labels[0] and labels[1] and labels[0][0].lower() == labels[1][0].lower():
                     labels = [None, None]
+                if labels[0] and labels[1]:
+                    names = [label[0].lower() for label in labels if label]
+                    if set(names) in ({"a", "b"}, {"l1", "l2"}):
+                        # Explicit A/B or L1/L2 legends define the public
+                        # series identity; hue rank only supplies unnamed IDs.
+                        order = sorted(range(2), key=lambda index: names[index])
+                        fitted = [fitted[index] for index in order]
+                        labels = [labels[index] for index in order]
                 for i, fit in enumerate(fitted):
                     p, q = fit.endpoints
                     result = estimate_from_pixels((p.x, p.y), (q.x, q.y), xaxis.mapping, yaxis.mapping)
@@ -555,7 +720,7 @@ def parse(
                     )
                     label = labels[i]
                     if label:
-                        evidence.append(label[1])
+                        evidence.append(label[1].model_copy(update={"id": f"legend-{i + 1}"}))
                     series.append(
                         Series(
                             id=IDS[i],
@@ -575,6 +740,7 @@ def parse(
             failures.append(str(error))
     version, model_hash = ocr_version()
     quality = Quality(
+        config_version="p0-v2",
         status=("ready" if not failures else "needs_review" if box else "rejected"),
         reason_codes=failures,
         axis_checks={"x": len(xaxis.independent_checks), "y": len(yaxis.independent_checks)},
@@ -586,6 +752,7 @@ def parse(
         },
     )
     scene = Scene(
+        parser_version="2.0.0",
         session_id=session,
         image_sha256=hashlib.sha256(original).hexdigest(),
         title=title,

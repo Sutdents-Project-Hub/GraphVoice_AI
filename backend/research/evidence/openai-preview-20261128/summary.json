@@ -1,0 +1,43 @@
+{
+  "run_id": "openai-preview-20261128",
+  "split": "holdout",
+  "cloud_plan": {
+    "model": "gpt-6.2-sol",
+    "images": [
+      "holdout-001",
+      "holdout-006",
+      "holdout-012",
+      "holdout-017",
+      "holdout-023",
+      "holdout-028",
+      "holdout-034",
+      "holdout-040"
+    ],
+    "requests": {
+      "A": 20,
+      "B+VLM": 8
+    },
+    "maximum_attempts": {
+      "A": 40,
+      "B+VLM": 16
+    },
+    "estimated_input_tokens_per_attempt": 8192,
+    "maximum_output_tokens_per_attempt": 2400,
+    "estimated_usd_with_retries": 2.261504,
+    "price_source": "https://developers.openai.com/api/docs/models/gpt-6.2-sol"
+  },
+  "conditions": {
+    "A": {
+      "status": "NOT_RUN",
+      "reason": "dry run"
+    },
+    "B+VLM": {
+      "status": "NOT_RUN",
+      "reason": "dry run"
+    },
+    "B": {
+      "status": "NOT_RUN",
+      "reason": "dry run"
+    }
+  }
+}

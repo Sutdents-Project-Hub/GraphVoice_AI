@@ -14,6 +14,10 @@ class ParserConfig:
     hue_separation: int = 16
     saturated_value: int = 85
     saturation: int = 84
+    # A second tier admits darker muted inks, while excluding pale low-contrast strokes.
+    muted_saturation: int = 45
+    muted_value: int = 40
+    muted_max_value: int = 210
     sensitivity_fraction: float = 0.20
     verify_third: bool = True
     verify_sensitivity: bool = True

@@ -4,6 +4,7 @@ import argparse
 import csv
 import hashlib
 import json
+import math
 import os
 import statistics
 import subprocess
@@ -17,14 +18,20 @@ from uuid import UUID
 from app.config import DEFAULT_CONFIG
 from app.intent import understand
 from app.math_engine import answer, calibrate
+from app.providers import RESPONSE_MAX_OUTPUT_TOKENS, Providers
 from app.schemas import Axes, Box, Estimate, Point, Quality, Scene, Series, SeriesID, Size, Tick, Versions
 from app.vision import ocr_version
 
 from .freeze import hashes, manifest_rows, sha, source_hashes
+from .predict import ATTEMPTS_PER_REQUEST, CLOUD_CONDITIONS
 
-CONDITIONS = ("B", "C", "B-no-third", "B-no-sensitivity", "A")
+CONDITIONS = ("B", "C", "B-no-third", "B-no-sensitivity", *CLOUD_CONDITIONS)
 ANSWERED = {"answered", "no_visible_intersection"}
 REFUSED = {"uncertain", "unsupported", "needs_review", "out_of_domain"}
+PRICED_MODEL = "gpt-6.2-sol"
+INPUT_TOKEN_ESTIMATE = 8192
+INPUT_USD_PER_MILLION = 2
+OUTPUT_USD_PER_MILLION = 10
 
 
 def lines(path: Path) -> list[dict]:
@@ -57,9 +64,38 @@ def _inputs(path: Path) -> list[dict]:
         if sha(image) != row["image_sha256"]:
             raise ValueError("image hash mismatch")
         image_rows.append(
-            {"image_id": row["image_id"], "image": str(image), "questions": prompts[row["image_id"]]}
+            {
+                "image_id": row["image_id"],
+                "image": str(image),
+                "questions": prompts[row["image_id"]],
+                "source": row.get("source_type", "synthetic"),
+            }
         )
     return image_rows
+
+
+def cloud_plan(images: list[dict], conditions: list[str]) -> dict:
+    planned = {
+        label: (sum(len(row["questions"]) for row in images) if label == "A" else len(images))
+        for label in conditions
+        if label in CLOUD_CONDITIONS
+    }
+    attempts = {label: count * ATTEMPTS_PER_REQUEST for label, count in planned.items()}
+    estimate = (
+        sum(attempts.values())
+        * (INPUT_TOKEN_ESTIMATE * INPUT_USD_PER_MILLION + RESPONSE_MAX_OUTPUT_TOKENS * OUTPUT_USD_PER_MILLION)
+        / 1_000_000
+    )
+    return {
+        "model": PRICED_MODEL,
+        "images": [row["image_id"] for row in images],
+        "requests": planned,
+        "maximum_attempts": attempts,
+        "estimated_input_tokens_per_attempt": INPUT_TOKEN_ESTIMATE,
+        "maximum_output_tokens_per_attempt": RESPONSE_MAX_OUTPUT_TOKENS,
+        "estimated_usd_with_retries": estimate,
+        "price_source": "https://developers.openai.com/api/docs/models/gpt-6.2-sol",
+    }
 
 
 def _known_scene(gold: dict) -> Scene:
@@ -84,7 +120,7 @@ def _known_scene(gold: dict) -> Scene:
         raw = gold["series_truth"][label]
         interval = raw["visible_x_interval"]
         estimate = Estimate(m=raw["slope"], b=raw["intercept"])
-        points = tuple(Point(x=(x - lx.b) / lx.a, y=(estimate.at(x) - ly.b) / ly.a) for x in interval)
+        start, end = [Point(x=(x - lx.b) / lx.a, y=(estimate.at(x) - ly.b) / ly.a) for x in interval]
         series.append(
             Series(
                 id=id,
@@ -93,7 +129,7 @@ def _known_scene(gold: dict) -> Scene:
                 estimate=estimate,
                 visible_x_intervals=[tuple(interval)],
                 fit_residual_px=0,
-                pixel_endpoints=points,
+                pixel_endpoints=(start, end),
                 error_px=1,
                 point_count=2,
                 evidence_ids=[],
@@ -284,32 +320,78 @@ def score(predictions: list[dict], truth: list[dict]) -> tuple[dict, list[dict]]
             if (norms := [row["normalized_y_error"] for row in rows if row["normalized_y_error"] is not None])
             else None,
             "errors": len(errors),
-            "compute_cost_usd": 0 if predictions and predictions[0]["condition"] != "A" else None,
+            "compute_cost_usd": 0
+            if predictions and predictions[0]["condition"] not in CLOUD_CONDITIONS
+            else None,
         },
         rows,
     )
 
 
 def evaluate(
-    data: Path, frozen_path: Path, out: Path, conditions: list[str], workers: int, allow_cloud: bool
+    data: Path,
+    frozen_path: Path,
+    out: Path,
+    conditions: list[str],
+    workers: int,
+    allow_cloud: bool,
+    *,
+    limit: int | None = None,
+    dry_run: bool = False,
+    max_estimated_cost: float | None = None,
 ) -> dict:
     frozen = json.loads(frozen_path.read_text())
     if frozen["dataset"] != hashes(data) or frozen["source_sha256"] != source_hashes():
         raise ValueError("data/code changed since freeze; create a separate run and freeze")
     if frozen["environment"]["ocr_model_sha256"] != ocr_version()[1]:
         raise ValueError("OCR weights changed since freeze")
-    if "A" in conditions and allow_cloud and os.getenv("GRAPHVOICE_AI_ENABLED") != "true":
-        raise ValueError("cloud baseline also requires explicit provider configuration")
+    conditions = list(dict.fromkeys(conditions))
+    images = _inputs(data)
+    if limit is not None:
+        if limit < 1 or limit > len(images):
+            raise ValueError("limit must be between 1 and dataset size")
+        # Spread the subset across the manifest, including both ends when possible.
+        indexes = [0] if limit == 1 else [i * (len(images) - 1) // (limit - 1) for i in range(limit)]
+        images = [images[i] for i in indexes]
+    plan = cloud_plan(images, conditions)
+    if dry_run:
+        out.mkdir(parents=True, exist_ok=False)
+        preview = {
+            "run_id": out.name,
+            "split": frozen["split"],
+            "cloud_plan": plan,
+            "conditions": {label: {"status": "NOT_RUN", "reason": "dry run"} for label in conditions},
+        }
+        dump(out / "manifest.json", frozen)
+        dump(out / "summary.json", preview)
+        return preview
+    if allow_cloud and plan["requests"]:
+        provider = Providers()
+        if not provider.capabilities().vision_provider or provider.model != PRICED_MODEL:
+            raise ValueError(f"cloud execution requires an enabled {PRICED_MODEL} API configuration")
+        if provider.budget < sum(plan["maximum_attempts"].values()):
+            raise ValueError("configured request budget is below the paired maximum attempts")
+        if (
+            max_estimated_cost is None
+            or not math.isfinite(max_estimated_cost)
+            or (max_estimated_cost < plan["estimated_usd_with_retries"])
+        ):
+            raise ValueError("explicit --max-estimated-cost USD must cover the planned estimate")
     out.mkdir(parents=True, exist_ok=False)
     dump(out / "manifest.json", frozen)
     input_path = out / "inference-input.json"
-    dump(input_path, _inputs(data))
+    dump(input_path, images)
     predictions: dict[str, list[dict]] = {}
     try:
         for label in conditions:
-            if label == "C" or (label == "A" and not allow_cloud):
+            if label == "C" or (label in CLOUD_CONDITIONS and not allow_cloud):
                 continue
             output = out / (label + "-predictions.jsonl")
+            env = os.environ | {"OMP_THREAD_LIMIT": "1"}
+            worker_flags = []
+            if label in CLOUD_CONDITIONS:
+                env["GRAPHVOICE_REQUEST_BUDGET"] = str(plan["maximum_attempts"][label])
+                worker_flags = ["--allow-cloud"]
             subprocess.run(
                 [
                     sys.executable,
@@ -323,20 +405,23 @@ def evaluate(
                     label,
                     "--workers",
                     str(workers),
+                    *worker_flags,
                 ],
                 check=True,
-                env=os.environ | {"OMP_THREAD_LIMIT": "1"},
+                env=env,
             )
             predictions[label] = lines(output)
     finally:
         input_path.unlink(missing_ok=True)
-    truth = lines(data / "truth.jsonl")
+    selected = {row["image_id"] for row in images}
+    truth = [row for row in lines(data / "truth.jsonl") if row["image_id"] in selected]
     if "C" in conditions:
         predictions["C"] = teacher_diagnostic(truth)
         (out / "C-predictions.jsonl").write_text(
             "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in predictions["C"])
         )
-    summary: dict = {"run_id": out.name, "split": frozen["split"], "conditions": {}}
+    summary: dict = {"run_id": out.name, "split": frozen["split"], "conditions": {}, "cloud_plan": plan}
+    dataset_sources = {row["image_id"]: row["source"] for row in images}
     all_scores = {}
     for label in conditions:
         if label not in predictions:
@@ -345,6 +430,30 @@ def evaluate(
         stats, rows = score(predictions[label], truth)
         all_scores[label] = rows
         summary["conditions"][label] = {"status": "completed", **stats}
+        for source in sorted(set(dataset_sources.values())):
+            source_rows = [row for row in predictions[label] if dataset_sources[row["image_id"]] == source]
+            if source_rows:
+                summary["conditions"][label].setdefault("by_source", {})[source] = score(source_rows, truth)[
+                    0
+                ]
+        if label in CLOUD_CONDITIONS:
+            usage = json.loads((out / (label + "-usage.json")).read_text())
+            input_tokens = sum(row.get("usage", {}).get("input_tokens", 0) for row in usage)
+            output_tokens = sum(row.get("usage", {}).get("output_tokens", 0) for row in usage)
+            summary["conditions"][label].update(
+                {
+                    "requests_attempted": len(usage),
+                    "input_tokens_reported": input_tokens,
+                    "output_tokens_reported": output_tokens,
+                    "reported_token_cost_estimate_usd": (
+                        input_tokens * INPUT_USD_PER_MILLION + output_tokens * OUTPUT_USD_PER_MILLION
+                    )
+                    / 1_000_000,
+                }
+            )
+            if label == "B+VLM":
+                outcomes = {row["image_id"]: row["candidate_status"] for row in predictions[label]}
+                summary["conditions"][label]["candidate_outcomes_by_image"] = dict(Counter(outcomes.values()))
         csv_file(out / (label + "-scores.csv"), rows)
         csv_file(out / (label + "-errors.csv"), [row for row in rows if not row["correct"]])
     if "B" in all_scores:
@@ -383,6 +492,11 @@ if __name__ == "__main__":
     parser.add_argument("--run-id", required=True)
     parser.add_argument("--runs", type=Path, default=Path("research/runs"))
     parser.add_argument("--workers", type=int, default=4)
+    parser.add_argument("--limit", type=int, help="same deterministic image subset for every condition")
+    parser.add_argument(
+        "--dry-run", action="store_true", help="verify freeze and plan costs without inference"
+    )
+    parser.add_argument("--max-estimated-cost", type=float, help="authorized planning limit in USD")
     parser.add_argument(
         "--allow-cloud", action="store_true", help="requires current explicit API budget approval"
     )
@@ -398,6 +512,9 @@ if __name__ == "__main__":
                 args.condition or list(CONDITIONS),
                 args.workers,
                 args.allow_cloud,
+                limit=args.limit,
+                dry_run=args.dry_run,
+                max_estimated_cost=args.max_estimated_cost,
             ),
             ensure_ascii=False,
         )

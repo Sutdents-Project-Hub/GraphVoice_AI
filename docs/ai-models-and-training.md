@@ -39,4 +39,4 @@ Agent 可以自主生成合成圖、真值、資料切分、批次推論、評�
 | 可選雲端 | OpenAI Responses 提供視覺候選、白名單意圖及直接作答基線。官方 `gpt-6.2-sol` 支援影像與 Structured Outputs；建議候選先用 `low`，探索性基線記錄 `medium`。OpenAI ASR 預設候選 `gpt-transcribe`，TTS 候選 `gpt-4o-mini-tts`。本機測試未發出 OpenAI API 請求，正式網路評測 A 為 NOT_RUN。[模型](https://developers.openai.com/api/docs/models/gpt-6.2-sol) · [語音轉寫](https://developers.openai.com/api/docs/guides/speech-to-text) |
 | AI 工程工具 | Codex 用於程式、測試、評測、除錯及文件。實際人機貢獻見 [學習與誠信](student-learning-and-integrity.md)。 |
 
-開發集 15 張合格圖的刻度及問答通過，封存集合可答題 90/90，兩項消融也觀察到預期的錯答風險。針對目前版型沒有發現足以啟動 P1 訓練的圖像瓶頸。ASR 改善應先收集獲准、具代表性的發音樣本，再比較語音模型。此版沿用既有模型權重。
+第一版開發集 15 張合格圖通過刻度及問答，封存集合可答題 90/90。兩項消融各出現錯答。新版沿用既有權重，在 20 句 Meijia 合成語音上配對比較提示詞，錯誤關鍵檢查由 20/62 降至 4/62。逐字稿仍須核對，例如「負三」仍可能轉成「負30」。真人發音與輔具操作仍需以獲准、具代表性的樣本另行驗證。[最新模型實測](research-evaluation.md)

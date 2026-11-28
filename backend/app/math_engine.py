@@ -2,11 +2,14 @@ from itertools import pairwise, product
 from math import ceil, isclose, isfinite, log10
 from statistics import median
 from time import perf_counter
+from typing import Literal
 
 from .config import DEFAULT_CONFIG, ParserConfig
 from .schemas import (
     Axis,
     Check,
+    Comparison,
+    ComparisonSeries,
     Estimate,
     Intent,
     Interval,
@@ -138,6 +141,27 @@ def _range(values: list[float]) -> Interval:
     return min(values), max(values)
 
 
+def _samples(series: Series, xaxis: Axis, yaxis: Axis) -> list[Estimate]:
+    return [series.estimate] + [
+        line
+        for mx, my in product(_perturbed(xaxis), _perturbed(yaxis))
+        for line in _lines(series, mx, my)
+    ]
+
+
+def _magnitude_range(interval: Interval) -> Interval:
+    low, high = interval
+    return (0 if low <= 0 <= high else min(abs(low), abs(high)), max(abs(low), abs(high)))
+
+
+def _perturbed_visible(x: float, series: Series, original: Mapping, perturbed: Mapping) -> bool:
+    intervals = [
+        sorted(perturbed.value((value - original.b) / original.a) for value in interval)
+        for interval in series.visible_x_intervals
+    ]
+    return any(low <= x <= high for low, high in intervals)
+
+
 def answer(
     scene: Scene,
     intent: Intent,
@@ -155,6 +179,7 @@ def answer(
         sensitivity: Sensitivity | None = None,
         precision: dict[str, int] | None = None,
         speech: str | None = None,
+        comparison: Comparison | None = None,
     ) -> Result:
         return Result(
             scene_id=scene.scene_id,
@@ -164,6 +189,7 @@ def answer(
             speech_text=speech or message.replace("-", "負"),
             values=values or Values(),
             sensitivity=sensitivity,
+            comparison=comparison,
             precision=precision or {},
             reason_codes=[code] if code else [],
             evidence_ids=[item.id for item in scene.evidence],
@@ -184,7 +210,7 @@ def answer(
     if intent.intent == "unsupported":
         return respond(
             "unsupported",
-            "目前可以介紹圖形、列出兩條線、查指定 x 的 y，或查圖內的交點。",
+            "目前可以介紹圖形、查指定 x 的 y、比較兩線高低或斜率，以及查圖內交點與軸交點。",
             code="UNSUPPORTED_QUERY",
         )
 
@@ -273,10 +299,156 @@ def answer(
             precision={"x": xp, "y": yp},
         )
 
+    if intent.intent == "axis_intercept":
+        line = series_by_id.get(intent.series_ids[0])
+        axis = intent.component
+        if line is None or axis is None:
+            return respond("needs_clarification", "請指定一條線與 x 軸或 y 軸。", code="AMBIGUOUS_INTENT")
+        intercept_line = line
+        none_text = f"圖內可見範圍未見{line.display_name}與 {axis} 軸相交。"
+        if not _within(0, ydomain if axis == "x" else xdomain):
+            return respond("no_visible_intersection", none_text, code="OUTSIDE_VISIBLE_DOMAIN")
+
+        def axis_point(estimate: Estimate) -> tuple[float, float] | None:
+            if axis == "y":
+                return 0, estimate.b
+            if isclose(estimate.m, 0, abs_tol=1e-15):
+                return None
+            x = -estimate.b / estimate.m
+            return (x, 0) if isfinite(x) else None
+
+        def axis_classify(estimate: Estimate, pad_x: float = 0, pad_y: float = 0) -> str:
+            point = axis_point(estimate)
+            if point is None:
+                return "unstable" if isclose(estimate.b, 0, abs_tol=1e-15) else "outside"
+            x, y = point
+            return (
+                "inside"
+                if _within(x, xdomain, pad_x) and _visible(x, intercept_line, pad_x) and _within(y, ydomain, pad_y)
+                else "outside"
+            )
+
+        candidates = _samples(line, xaxis, yaxis)
+        classifications = {axis_classify(candidate) for candidate in candidates}
+        for candidate in candidates:
+            if axis_classify(candidate, abs(xaxis.mapping.a), abs(yaxis.mapping.a)) != axis_classify(candidate):
+                classifications.add("boundary")
+        if classifications == {"outside"}:
+            return respond("no_visible_intersection", none_text, code="OUTSIDE_VISIBLE_DOMAIN")
+        points = [point for candidate in candidates if (point := axis_point(candidate)) is not None]
+        xr = _range([point[0] for point in points]) if points else None
+        yr = _range([point[1] for point in points]) if points else None
+        sensitivity = Sensitivity(x_range=xr, y_range=yr, perturbations=len(candidates) - 1)
+        original = axis_point(line.estimate)
+        if (
+            classifications != {"inside"} or not original or not xr or not yr
+            or xr[1] - xr[0] > xtick * config.sensitivity_fraction
+            or yr[1] - yr[0] > ytick * config.sensitivity_fraction
+        ):
+            return respond(
+                "uncertain", "像素位置的微小變動會影響軸交點，無法可靠估算。",
+                sensitivity=sensitivity, code="UNSTABLE_AXIS_INTERCEPT",
+            )
+        xp, yp = _places(xtick, xr[1] - xr[0]), _places(ytick, yr[1] - yr[0])
+        x, y = original
+        text = (f"{line.display_name}與 {axis} 軸的圖內交點約在 x 等於 {describe_number(x, xp)}，"
+                f"y 等於 {describe_number(y, yp)}。")
+        return respond(
+            "answered", text, values=Values(x=x, y=y, series_id=line.id),
+            sensitivity=sensitivity, precision={"x": xp, "y": yp},
+        )
+
     selected = [series_by_id.get(key) for key in intent.series_ids]
     first, second = selected
     if first is None or second is None:
         return respond("needs_clarification", "請確認要比較的兩條線。", code="AMBIGUOUS_INTENT")
+    if intent.intent in {"compare_at_x", "compare_slope"}:
+        x = intent.x
+        at_x = intent.intent == "compare_at_x"
+        if at_x and (
+            x is None or not _within(x, xdomain) or not _visible(x, first) or not _visible(x, second)
+        ):
+            return respond(
+                "out_of_domain", "指定的 x 不在兩條線共同可查的可見範圍。", code="OUTSIDE_VISIBLE_DOMAIN"
+            )
+        records = []
+        comparison_ranges = []
+        comparison_values = []
+        comparison_places = []
+        for line in (first, second):
+            if at_x and x is not None and not all(
+                _perturbed_visible(x, line, xaxis.mapping, mapping) for mapping in _perturbed(xaxis)
+            ):
+                return respond(
+                    "uncertain", "指定位置接近可見線段邊界，像素誤差會影響是否可查。", code="UNSTABLE_COMPARISON"
+                )
+            candidates = _samples(line, xaxis, yaxis)
+            samples = [candidate.at(x) if at_x and x is not None else candidate.m for candidate in candidates]
+            low, high = _range(samples)
+            span = high - low
+            # A comparison never releases individual values that fail their own domain/error gate.
+            scale = 1 if at_x else xdomain[1] - xdomain[0]
+            if (
+                not all(isfinite(value) for value in samples)
+                or span * scale > ytick * config.sensitivity_fraction
+                or (at_x and (not _within(low, ydomain) or not _within(high, ydomain)))
+            ):
+                return respond(
+                    "uncertain", "圖像誤差或可見範圍不足，無法可靠比較這兩條線。", code="UNSTABLE_COMPARISON"
+                )
+            value = line.estimate.at(x) if at_x and x is not None else line.estimate.m
+            near_horizontal = 0.02 * (ydomain[1] - ydomain[0]) / (xdomain[1] - xdomain[0])
+            direction: Literal["rising", "falling", "horizontal", "uncertain"] = (
+                "horizontal" if max(abs(low), abs(high)) < near_horizontal
+                else "rising" if low > 0 else "falling" if high < 0 else "uncertain"
+            )
+            records.append(ComparisonSeries(
+                series_id=line.id, value=value, range=(low, high), direction=None if at_x else direction,
+            ))
+            magnitude = not at_x and intent.slope_mode == "steepness"
+            comparison_ranges.append(_magnitude_range((low, high)) if magnitude else (low, high))
+            comparison_values.append(abs(value) if magnitude else value)
+            comparison_places.append(_places(ytick if at_x else ytick / scale, span))
+        left, right = comparison_ranges
+        higher_index = 0 if left[0] > right[1] else 1 if right[0] > left[1] else None
+        difference = None
+        difference_range = None
+        if higher_index is not None:
+            lower_index = 1 - higher_index
+            hi, lo = comparison_ranges[higher_index], comparison_ranges[lower_index]
+            difference = comparison_values[higher_index] - comparison_values[lower_index]
+            difference_range = (hi[0] - lo[1], hi[1] - lo[0])
+        comparison = Comparison(
+            metric="y" if at_x else "slope", slope_mode=None if at_x else intent.slope_mode,
+            x=x if at_x else None, series=(records[0], records[1]),
+            higher=(first, second)[higher_index].id if higher_index is not None else None,
+            difference=difference, difference_range=difference_range,
+        )
+        if at_x:
+            assert x is not None
+            xp = max(0, min(8, len(f"{x:.8f}".rstrip("0").partition(".")[2])))
+            text = f"x 等於 {describe_number(x, xp)} 時，"
+            text += "，".join(
+                f"{line.display_name}的 y 約為 {describe_number(record.value, digits)}"
+                for line, record, digits in zip((first, second), records, comparison_places, strict=True)
+            ) + "。"
+        else:
+            direction_labels = {"rising": "向右上升", "falling": "向右下降", "horizontal": "近乎水平", "uncertain": "方向不確定"}
+            text = "；".join(
+                f"{line.display_name}斜率約為 {describe_number(record.value, digits)}，{direction_labels[record.direction or 'uncertain']}"
+                for line, record, digits in zip((first, second), records, comparison_places, strict=True)
+            ) + "。"
+        if higher_index is None:
+            text += "兩線非常接近，無法可靠判斷高低。" if at_x else "兩線斜率的擾動範圍重疊，無法可靠判斷比較結果。"
+            return respond("uncertain", text, comparison=comparison, code="OVERLAPPING_COMPARISON")
+        higher = (first, second)[higher_index]
+        relation = "較高" if at_x else "較陡" if intent.slope_mode == "steepness" else "斜率較大"
+        assert difference is not None and difference_range is not None
+        dp = _places(ytick if at_x else ytick / (xdomain[1] - xdomain[0]),
+                     difference_range[1] - difference_range[0])
+        text += f"{higher.display_name}{relation}，差約 {describe_number(difference, dp)}。"
+        return respond("answered", text, comparison=comparison)
+
     common = [
         (max(a, c), min(b, d))
         for (a, b), (c, d) in product(first.visible_x_intervals, second.visible_x_intervals)

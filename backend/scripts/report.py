@@ -33,6 +33,13 @@ def report(run: Path) -> None:
             f"{stats['safe_refusal']}/{stats['out']} | {stats['unsupported_numeric']} |"
         )
     rows += ["", "C 使用繪圖真值場景，只做診斷。逐題判分、條件差異與實測耗時見同目錄。", ""]
+    cloud = data.get("cloud_plan", {})
+    if cloud.get("requests"):
+        rows.append(
+            f"雲端配對規劃型號 `{cloud['model']}`。含重試的試算 "
+            f"USD {cloud['estimated_usd_with_retries']:.3f}，實際計費依提供者帳務紀錄。"
+        )
+        rows.append("")
     (run / "report.md").write_text("\n".join(rows))
     figure, ax = plt.subplots(figsize=(7.4, 3.9), layout="constrained")
     x = np.arange(len(completed))
@@ -49,7 +56,7 @@ def report(run: Path) -> None:
         xticklabels=list(completed),
         ylim=(0, 1.08),
         ylabel="Fraction",
-        title="GraphVoice_AI • frozen synthetic evaluation",
+        title="GraphVoice_AI • frozen chart evaluation",
     )
     ax.legend(loc="lower left", fontsize=8)
     ax.grid(axis="y", alpha=0.17)

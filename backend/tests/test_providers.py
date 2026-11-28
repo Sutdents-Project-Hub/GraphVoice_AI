@@ -189,3 +189,92 @@ def test_invalid_json_fails_closed(monkeypatch):
     with pytest.raises(ProviderUnavailable, match="資料契約"):
         p._json("candidates", {}, Candidates)
     assert len(p.usage) == 1  # No hidden retries or unbudgeted repair calls.
+
+
+@pytest.mark.parametrize("enabled", [False, True])
+def test_local_math_prompt_preserves_raw_text_and_adds_review_hints(monkeypatch, enabled):
+    from app import providers as module
+
+    p = provider(monkeypatch, GRAPHVOICE_WHISPER_MATH_PROMPT=str(enabled).lower())
+    p.asr_mode = "local_whisper"
+    p._local_model_ready = True
+    raw = "兩條線的焦點，付1.5，線A"
+    monkeypatch.setattr(module.shutil, "which", lambda name: "/test/" + name)
+    monkeypatch.setattr(p, "_wav", lambda audio, mime, directory: directory / "normalized.wav")
+
+    def run(args, timeout):
+        assert timeout == 90
+        assert ("--prompt" in args) is enabled
+        if enabled:
+            assert args[args.index("--prompt") + 1] == module.WHISPER_MATH_PROMPT
+        output = Path(args[args.index("-of") + 1]).with_suffix(".txt")
+        output.write_text(raw)
+
+    monkeypatch.setattr(module, "_run", run)
+    result = p.transcribe(b"synthetic-offline-placeholder", "audio/wav")
+    assert result.text == raw
+    assert any("焦點" in hint for hint in result.confirmation_hints)
+    assert any("正負顛倒" in hint for hint in result.confirmation_hints)
+    assert any("小數點位置" in hint for hint in result.confirmation_hints)
+    assert any("同一條線" in hint for hint in result.confirmation_hints)
+
+
+def test_asr_prompt_env_is_snapshot_and_plain_text_has_only_general_hint(monkeypatch):
+    from app.providers import transcription_hints
+
+    p = provider(monkeypatch, GRAPHVOICE_WHISPER_MATH_PROMPT="false")
+    monkeypatch.setenv("GRAPHVOICE_WHISPER_MATH_PROMPT", "true")
+    assert p.whisper_math_prompt is False
+    assert transcription_hints("請概述這張圖") == ["請確認負號、小數與線名後再送出。"]
+
+
+@pytest.mark.parametrize(
+    "status,retryable", [(400, False), (401, False), (429, True), (500, True), (503, True)]
+)
+def test_retry_classification_is_metadata_only_without_runtime_retry(monkeypatch, status, retryable):
+    p = cloud(monkeypatch, "2")
+    calls = []
+
+    def post(self, url, **kwargs):
+        calls.append(url)
+        return httpx.Response(status, text="never retain this body", request=httpx.Request("POST", url))
+
+    monkeypatch.setattr(httpx.Client, "post", post)
+    with pytest.raises(ProviderUnavailable):
+        p._request("responses", model=p.model)
+    assert len(calls) == 1
+    assert p.usage[0]["http_status"] == status
+    assert p.usage[0]["retryable"] is retryable
+    assert "never retain" not in json.dumps(p.usage)
+
+
+@pytest.mark.parametrize(
+    "kind,retryable", [(httpx.ConnectError, True), (httpx.ConnectTimeout, True), (httpx.ReadTimeout, False)]
+)
+def test_connection_failure_retry_metadata(monkeypatch, kind, retryable):
+    p = cloud(monkeypatch)
+
+    def post(self, url, **kwargs):
+        raise kind("do not expose network detail")
+
+    monkeypatch.setattr(httpx.Client, "post", post)
+    with pytest.raises(ProviderUnavailable):
+        p._request("responses", model=p.model)
+    assert p.usage[0]["http_status"] is None
+    assert p.usage[0]["retryable"] is retryable
+    assert "network detail" not in json.dumps(p.usage)
+
+
+def test_asr_evaluator_exact_values_and_equivalent_followups():
+    from scripts.evaluate_asr import PHRASES, score
+
+    checks = PHRASES[8][1]
+    assert all(score("x 等於負3時，線A的y是多少", checks).values())
+    assert not all(score("x 等於負30，線A的y是多少", checks).values())
+    checks = PHRASES[2][1]
+    assert all(score("x等於負1.50，線A的y是多少", checks).values())
+    assert not all(score("x等於負1.507，線A的y是多少", checks).values())
+    assert not all(score("x等於付1.5，線A的y是多少", checks).values())
+    assert not all(score("x等於負1.5，線A的買是多少", checks).values())
+    assert all(score("另一條線呢", PHRASES[11][1]).values())
+    assert "input_x" not in PHRASES[17][1]  # y-component follow-up does not utter x.

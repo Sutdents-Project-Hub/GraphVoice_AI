@@ -24,7 +24,12 @@ def hashes(directory: Path) -> dict[str, str]:
 
 
 def source_hashes() -> dict[str, str]:
-    paths = [*ROOT.glob("app/*.py"), *ROOT.glob("prompts/*.txt"), *ROOT.glob("scripts/*.py")]
+    paths = [
+        *ROOT.glob("app/*.py"),
+        *ROOT.glob("prompts/*.txt"),
+        *ROOT.glob("scripts/*.py"),
+        *ROOT.glob("scripts/*.swift"),
+    ]
     return {str(path.relative_to(ROOT)): sha(path) for path in sorted([*paths, ROOT / "requirements.lock"])}
 
 

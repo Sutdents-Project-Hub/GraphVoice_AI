@@ -5,6 +5,8 @@ export type SceneResponse = components["schemas"]["SceneResponse"];
 export type Scene = components["schemas"]["Scene"];
 export type ExampleInfo = components["schemas"]["ExampleInfo"];
 export type Result = components["schemas"]["Result"];
+export type Comparison = components["schemas"]["Comparison"];
+export type EvaluationSummary = components["schemas"]["EvaluationSummary"];
 export type TeacherInput = components["schemas"]["TeacherInput"];
 
 const API_BASE = (process.env.NEXT_PUBLIC_API_BASE_URL || "http://127.0.0.1:8100").replace(/\/$/, "");
@@ -77,6 +79,11 @@ export async function getExamples(signal?: AbortSignal): Promise<ExampleInfo[]> 
 
 export async function getCapabilities(signal?: AbortSignal): Promise<components["schemas"]["Capabilities"]> {
   const response = await request<Response>("/v1/capabilities", { signal });
+  return response.json();
+}
+
+export async function getEvaluationSummary(signal?: AbortSignal): Promise<EvaluationSummary> {
+  const response = await request<Response>("/v1/evaluation-summary", { signal });
   return response.json();
 }
 

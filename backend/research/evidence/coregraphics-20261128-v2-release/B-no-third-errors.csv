@@ -1,0 +1,8 @@
+image_id,question_id,eligible,class,status,expected,answered,correct,intent_correct,absolute_x_error,absolute_y_error,normalized_y_error,reason,parse_ms,elapsed_ms
+ind-002,ind-002-read_y_a,True,independent_engine_fixture,needs_review,answerable,False,False,False,,,,NEEDS_REVIEW|X_NONLINEAR_AXIS|Y_UNREADABLE_TICKS,3319.539083633572,0.11045904830098152
+ind-002,ind-002-read_y_b,True,independent_engine_fixture,needs_review,answerable,False,False,False,,,,NEEDS_REVIEW|X_NONLINEAR_AXIS|Y_UNREADABLE_TICKS,3319.539083633572,0.023458153009414673
+ind-002,ind-002-intersection,True,independent_engine_fixture,needs_review,answerable,False,False,False,,,,NEEDS_REVIEW|X_NONLINEAR_AXIS|Y_UNREADABLE_TICKS,3319.539083633572,0.0149579718708992
+ind-005,ind-005-read_y_a,True,independent_engine_fixture,needs_review,answerable,False,False,False,,,,NEEDS_REVIEW|Y_NONLINEAR_AXIS,1880.2235834300518,0.13724993914365768
+ind-005,ind-005-read_y_b,True,independent_engine_fixture,needs_review,answerable,False,False,False,,,,NEEDS_REVIEW|Y_NONLINEAR_AXIS,1880.2235834300518,0.04087481647729874
+ind-005,ind-005-intersection,True,independent_engine_fixture,needs_review,answerable,False,False,False,,,,NEEDS_REVIEW|Y_NONLINEAR_AXIS,1880.2235834300518,0.030291732400655746
+ind-006,ind-006-intersection,True,independent_engine_fixture,uncertain,answerable,False,False,True,,,,UNSTABLE_INTERSECTION,2180.9694580733776,0.48175035044550896

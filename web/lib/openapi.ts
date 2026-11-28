@@ -38,6 +38,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/evaluation-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Evaluation Summary */
+        get: operations["evaluation_summary_v1_evaluation_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/examples": {
         parameters: {
             query?: never;
@@ -276,6 +293,23 @@ export interface components {
              */
             voice_tested: boolean;
         };
+        /** ChartEvaluation */
+        ChartEvaluation: {
+            /** Run Id */
+            run_id: string;
+            /** Split */
+            split: string;
+            /** Images */
+            images: number;
+            /** Config Sha256 */
+            config_sha256: string;
+            /** Summary Sha256 */
+            summary_sha256: string;
+            /** Manifest Sha256 */
+            manifest_sha256: string;
+            /** Conditions */
+            conditions: components["schemas"]["EvaluationCondition"][];
+        };
         /** Check */
         Check: {
             /** Pixel */
@@ -286,6 +320,49 @@ export interface components {
             evidence_id: string;
             /** Residual */
             residual: number;
+        };
+        /** Comparison */
+        Comparison: {
+            /**
+             * Metric
+             * @enum {string}
+             */
+            metric: "y" | "slope";
+            /** Slope Mode */
+            slope_mode?: ("steepness" | "increase") | null;
+            /** X */
+            x?: number | null;
+            /** Series */
+            series: [
+                components["schemas"]["ComparisonSeries"],
+                components["schemas"]["ComparisonSeries"]
+            ];
+            /** Higher */
+            higher?: ("series_a" | "series_b") | null;
+            /** Difference */
+            difference?: number | null;
+            /** Difference Range */
+            difference_range?: [
+                number,
+                number
+            ] | null;
+        };
+        /** ComparisonSeries */
+        ComparisonSeries: {
+            /**
+             * Series Id
+             * @enum {string}
+             */
+            series_id: "series_a" | "series_b";
+            /** Value */
+            value: number;
+            /** Range */
+            range: [
+                number,
+                number
+            ];
+            /** Direction */
+            direction?: ("rising" | "falling" | "horizontal" | "uncertain") | null;
         };
         /** Correction */
         Correction: {
@@ -309,6 +386,63 @@ export interface components {
             m: number;
             /** B */
             b: number;
+        };
+        /** EvaluatedModelSource */
+        EvaluatedModelSource: {
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "ocr" | "asr" | "vision_api";
+            /** Source Url */
+            source_url: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "measured" | "NOT_RUN";
+            /** Sha256 */
+            sha256?: string | null;
+        };
+        /** EvaluationCondition */
+        EvaluationCondition: {
+            /** Id */
+            id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "completed" | "NOT_RUN";
+            /** Images */
+            images?: number | null;
+            /** Questions */
+            questions?: number | null;
+            /** Eligible */
+            eligible?: number | null;
+            /** Answered */
+            answered?: number | null;
+            /** Correct */
+            correct?: number | null;
+            /** Wrong */
+            wrong?: number | null;
+            /** Out */
+            out?: number | null;
+            /** Safe Refusal */
+            safe_refusal?: number | null;
+            /** Unsupported Numeric */
+            unsupported_numeric?: number | null;
+            /** Reason */
+            reason?: string | null;
+        };
+        /** EvaluationSummary */
+        EvaluationSummary: {
+            /** Runs */
+            runs: components["schemas"]["ChartEvaluation"][];
+            /** Model Sources */
+            model_sources: components["schemas"]["EvaluatedModelSource"][];
+            asr?: components["schemas"]["SpeechEvaluation"] | null;
         };
         /** Evidence */
         Evidence: {
@@ -354,13 +488,19 @@ export interface components {
              * Intent
              * @enum {string}
              */
-            intent: "overview" | "list_series" | "read_y" | "intersection" | "clarify" | "unsupported" | "last_result_component";
+            intent: "overview" | "list_series" | "read_y" | "intersection" | "clarify" | "unsupported" | "last_result_component" | "compare_at_x" | "compare_slope" | "axis_intercept";
             /** Series Ids */
             series_ids?: ("series_a" | "series_b")[];
             /** X */
             x?: number | null;
             /** Component */
             component?: ("x" | "y") | null;
+            /**
+             * Slope Mode
+             * @default steepness
+             * @enum {string}
+             */
+            slope_mode: "steepness" | "increase";
             /**
              * Domain
              * @default visible_only
@@ -471,6 +611,7 @@ export interface components {
             status: "answered" | "no_visible_intersection" | "uncertain" | "unsupported" | "needs_clarification" | "needs_review" | "out_of_domain" | "error";
             values?: components["schemas"]["Values"];
             sensitivity?: components["schemas"]["Sensitivity"] | null;
+            comparison?: components["schemas"]["Comparison"] | null;
             /** Display Text */
             display_text: string;
             /** Speech Text */
@@ -627,6 +768,21 @@ export interface components {
             /** Height */
             height: number;
         };
+        /** SpeechEvaluation */
+        SpeechEvaluation: {
+            /** Run Id */
+            run_id: string;
+            /** Phrase Count */
+            phrase_count: number;
+            /** Checks */
+            checks: number;
+            /** No Prompt Errors */
+            no_prompt_errors: number;
+            /** Math Prompt Errors */
+            math_prompt_errors: number;
+            /** Manifest Sha256 */
+            manifest_sha256: string;
+        };
         /** SpeechRequest */
         SpeechRequest: {
             /**
@@ -760,6 +916,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Capabilities"];
+                };
+            };
+        };
+    };
+    evaluation_summary_v1_evaluation_summary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvaluationSummary"];
                 };
             };
         };

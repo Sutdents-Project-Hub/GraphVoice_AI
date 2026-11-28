@@ -1,0 +1,9 @@
+id,condition,B_status,B_correct,comparison_status,comparison_correct
+ind-002-read_y_a,C,needs_review,False,answered,True
+ind-002-read_y_b,C,needs_review,False,answered,True
+ind-002-intersection,C,needs_review,False,answered,True
+ind-005-read_y_a,C,needs_review,False,answered,True
+ind-005-read_y_b,C,needs_review,False,answered,True
+ind-005-intersection,C,needs_review,False,answered,True
+ind-006-intersection,C,uncertain,False,answered,True
+ind-006-intersection,B-no-sensitivity,uncertain,False,answered,True

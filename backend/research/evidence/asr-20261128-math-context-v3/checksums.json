@@ -1,0 +1,9 @@
+{
+  "decision.md": "eaa48c0406fc00f4ba61ed26ec08ab5a59efbac4d8e35b5d41d5881ed378c3f8",
+  "evaluate_asr.py": "c68cfa4863f49f32567c4db19b9585d12d645f200d6ca939c163cfd9df924eff",
+  "manifest.json": "c579d8c02113388ce77103d61ae4922f5d30775f8ed3d640adcef13254389115",
+  "manifest.sha256": "4cfb7ce4db733ba8571743cec839a4ec44b51ccf8154b63aaf903cd86504c71c",
+  "predictions.jsonl": "ad97e7572ff34712fe7bc3584131a6578a764270fe85892f3348c5928a55ef06",
+  "report.md": "962bf40145511e897fbcd7bdc7b5e00003a39d74a925ee0f400359dc527e1b9c",
+  "summary.json": "acdf403e9f57b9bdaab4117aea4ba7f707f7191ee675c9d2d609652394b199d7"
+}

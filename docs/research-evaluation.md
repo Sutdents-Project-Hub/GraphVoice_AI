@@ -57,8 +57,93 @@ B 的 90 個正確答案包括 87 個數值答覆與 3 個圖內無交點。30 �
 .venv/bin/python -m scripts.report --run-id reproduction
 ```
 
-`scripts.predict` 子程序的輸入只有便於定位圖像的中性 ID、圖像路徑、題目。評分才開啟 evaluator-only truth。C 診斷也由評分端建立。正式 API A 須設定模型、key 與額度，並以 `--condition A --allow-cloud` 在核准後獨立執行。完整同模型、同呼叫預算的 A/B 結論仍待該實驗。封存的結果與可讀證據見 [研究封存目錄](../backend/research/evidence/)。
+`scripts.predict` 子程序的輸入只有圖像 ID、路徑、來源分類和題目。評分才開啟 evaluator-only truth，C 診斷也由評分端建立。封存的結果與可讀證據見 [研究封存目錄](../backend/research/evidence/)。
 
 ### Codex CLI 小樣本交叉檢查
 
 另在開啟網路的現有 ChatGPT 登入中，使用 Codex CLI 0.172.0、`gpt-6.2-sol`、`medium`，在一個模型回合提供 5 張自製封存圖及各一題。無評分真值、其他資料讀取或工具操作。模型答對 3/3 題可答問題，範圍外正確拒答 1/2。近平行圖給出座標。本機 B 在相同 5 題中答對 3/3、拒答 2/2。題號、輸出、token 用量及逐題配對見 [Codex CLI 紀錄](../backend/research/evidence/holdout-20261127-v1/codex-cli/summary.json)。這是一次多圖探索性檢查，單次請求條件及樣本規模與正式 A/B 設計不同。
+
+## 2026-11-28 競賽優化評測
+
+### 第一版回歸
+
+固定 seed 重新渲染 40 張 v1 圖表，三份資料雜湊與舊封存相同。納入多圖框修正與新增數學查詢後，完整回歸仍為 90/90 題正確、10/10 題安全拒答、無超範圍數字。原有封存仍可獨立查證。 [新版回歸](../backend/research/evidence/v1-replay-20261128-p1/summary.json)
+
+### 多樣式圖表封存 v2
+
+用 seed `20261128` 產生 28 張開發圖和 52 張封存圖。包含矩形與 L 型開放軸、內向／外向／雙向刻度、四色配對、字型與字級變化、內外圖例、不同尺寸及 JPEG。每張合格圖三題，含穩定圖內無交點題。每張超範圍圖一題。版型、配色、尺寸與其他變化有組合關係，這是泛化壓力測試。正式評測前檢查 family 與圖像雜湊，開發集與封存集交集均為零。一次早期凍結在推論前發現重複圖像並阻擋。後續一輪凍結清單的 seed 填寫有誤，已用正確 seed 對同一批圖重新凍結及執行，核對計數一致。 [正式封存](../backend/research/evidence/holdout-20261128-v2-release/report.md)
+
+| 條件 | 答對／可答 | 錯答／已回答 | 安全拒答／超範圍 | 超範圍座標 |
+|---|---:|---:|---:|---:|
+| B 本機完整管線 | 66/120 | 0/66 | 11/12 | 1 |
+| C 已知幾何診斷 | 120/120 | 0/120 | — | — |
+| 拿掉第三刻度驗證 | 85/120 | 2/87 | 9/12 | 3 |
+| 拿掉敏感度驗證 | 66/120 | 0/66 | 10/12 | 2 |
+
+B 的 22/40 張合格圖建立正確刻度，在已答的數值題中 y 平均絕對誤差 0.01023 軸單位。覆蓋不足主要與線條中斷或擬合疑義、刻度 OCR 無法確立線性有關。錯誤放行的 `v2-holdout-051` 有外層 L 軸及內層矩形，舊路徑只選到內層。修正後同時尋找兩類候選，若偵測到明顯不同的主圖框則要求核對。圖框修正以新案例和 v1 回歸驗證。放寬獨立刻度門檻雖提高覆蓋，額外帶來錯答與超範圍座標。
+
+```bash
+.venv/bin/python -m scripts.generate_data_v2 --seed 20261128 --split dev \
+  --output research/generated/dev-v2-reproduction
+.venv/bin/python -m scripts.generate_data_v2 --seed 20261128 --split holdout \
+  --output research/generated/holdout-v2-reproduction
+.venv/bin/python -m scripts.freeze --seed 20261128 \
+  --manifest research/generated/holdout-v2-reproduction --dev research/generated/dev-v2-reproduction \
+  --config research/runs/holdout-v2-reproduction-freeze.json
+.venv/bin/python -m scripts.evaluate --manifest research/generated/holdout-v2-reproduction \
+  --freeze research/runs/holdout-v2-reproduction-freeze.json --run-id holdout-v2-reproduction
+```
+
+用目前程式重跑 v2 會使用修正後的程式碼。上述表格對應修正前的獨立凍結 run，保留失敗記錄和當時程式雜湊。
+
+### 多圖框修正後的 v3 補驗
+
+修正同時檢查兩種主圖框後，先驗證三種專門重建的多主框配置，涵蓋外層 L 含內層矩形、外層矩形含內層 L 和並排。再用 seed `20261129`、`--suite v3` 生成新 52 張圖。確認其圖像及幾何 family 和 v2 開發集及封存集均無交集，凍結後才推論。B 回答 80/120 題且全部正確，12/12 超範圍題安全拒答，無範圍外座標。27/40 張合格圖建立正確刻度，y 平均絕對誤差 0.01224 軸單位，四工作程序解析中位數約 1.75 秒、p90 約 2.96 秒。v2 和 v3 樣本不同，兩份成績應分別解讀。單一偵測瓶頸不足以支撐額外訓練，目前沿用原模型權重。 [v3 補驗](../backend/research/evidence/holdout-20261128-v3-safety/report.md)
+
+加入 P1 課堂查詢後，以同一份 v3 資料重跑，答對、拒答、超範圍座標及正確軸刻度計數與封存結果一致。 [P1 回歸](../backend/research/evidence/v3-replay-20261128-p1/summary.json)
+
+```bash
+.venv/bin/python -m scripts.generate_data_v2 --suite v3 --seed 20261129 --split holdout \
+  --output research/generated/holdout-v3-reproduction
+.venv/bin/python -m scripts.freeze --seed 20261129 \
+  --manifest research/generated/holdout-v3-reproduction --dev research/generated/dev-v2-reproduction \
+  --config research/runs/holdout-v3-reproduction-freeze.json
+.venv/bin/python -m scripts.evaluate --manifest research/generated/holdout-v3-reproduction \
+  --freeze research/runs/holdout-v3-reproduction-freeze.json --run-id holdout-v3-reproduction --condition B
+```
+
+### 逐字稿提示詞
+
+同一份 20 句 Meijia 合成錄音配對執行 40 次本機 Whisper base，兩個條件各以 62 項預先宣告的數字、負號、軸、線名、交點或追問檢查評分。無提示的錯誤為 20/62（32.26%），繁中數學提示為 4/62（6.45%），逐句完全通過由 7/20 提升至 17/20。仍有「負三」變成「負30」等錯誤。應用預設啟用提示，語音逐字稿保留原文並需確認。真人語音和盲／低視能可用性尚待驗證。 [最終配對證據](../backend/research/evidence/asr-20261128-math-context-v3/report.md)
+
+```bash
+.venv/bin/python -m scripts.evaluate_asr --output research/runs/asr-reproduction
+```
+
+### 獨立繪圖引擎
+
+8 張圖使用 macOS Swift／CoreGraphics 渲染，獨立於 Matplotlib。圖樣與數學真值均由專案生成，用於檢查替代繪圖引擎與不同像素排版。B 在 24 題中答對 17 題，已回答 17 題均正確，6/8 張圖取得正確軸刻度，y 平均絕對誤差 0.00368 軸單位。已知幾何的 C 診斷為 24/24。合格教材集仍為 N=0。 [獨立引擎報告](../backend/research/evidence/coregraphics-20261128-v2-release/report.md)
+
+```bash
+.venv/bin/python -m scripts.generate_independent_fixtures --seed 20261128 \
+  --output research/generated/independent-reproduction
+.venv/bin/python -m scripts.freeze --seed 20261128 \
+  --manifest research/generated/independent-reproduction \
+  --config research/runs/independent-reproduction-freeze.json
+.venv/bin/python -m scripts.evaluate --manifest research/generated/independent-reproduction \
+  --freeze research/runs/independent-reproduction-freeze.json --run-id independent-reproduction
+```
+
+### 雲端對照乾跑
+
+A 為每題直接 VLM 作答，B 為本機 OCR、CV 與確定性數學，`B+VLM` 為每張圖補一次模型候選證據。候選與本機對應位置可以核對，B 與 `B+VLM` 使用相同本機接受門檻。配對比較按同一張圖及題號。在無額度授權下，本次 A、`B+VLM` 維持 `NOT_RUN`。H1 的正式同模型對照仍待回合完成。
+
+使用上方 `reproduction-freeze.json` 及資料可試算；`--limit` 對所有條件選取同一組分散於清單各處的影像。乾跑不初始化模型提供者，且不產生預測。實際乾跑選 8 張圖、20 題。A 20 次及 `B+VLM` 8 次請求，計入一次瞬時重試後最多 56 次嘗試。以每次 8,192 個輸入估計 token 及 2,400 個輸出 token 上限試算為約 USD 2.26。請求數有執行上限，輸入 token 及費用由模型計價與實際用量決定。 [實際乾跑](../backend/research/evidence/openai-preview-20261128/summary.json) · [官方模型費率](https://developers.openai.com/api/docs/models/gpt-6.2-sol)
+
+```bash
+.venv/bin/python -m scripts.evaluate --manifest research/generated/holdout-release \
+  --freeze research/runs/reproduction-freeze.json --run-id openai-dry-run \
+  --condition A --condition B+VLM --condition B --limit 8 --dry-run
+```
+
+獲得費用與資料授權後可使用新的 `--run-id`，改用 `--allow-cloud --max-estimated-cost <核准美元試算上限>`，並以環境變數設定正式 OpenAI Key、模型 `gpt-6.2-sol`、共同推理 effort 和涵蓋重試的 `GRAPHVOICE_REQUEST_BUDGET`。429、暫時伺服器或連線錯誤最多重試一次。報告保存請求嘗試、回傳 token 及試算，外部服務帳務仍須由擁有者確認。

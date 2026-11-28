@@ -1,0 +1,34 @@
+{
+  "phrase_count": 20,
+  "manifest_sha256": "c579d8c02113388ce77103d61ae4922f5d30775f8ed3d640adcef13254389115",
+  "no_prompt": {
+    "completed": 20,
+    "passed_phrases": 7,
+    "failed_checks": 20,
+    "total_checks": 62,
+    "key_error_rate": 0.3225806451612903,
+    "character_error_rate": 0.3869565217391304
+  },
+  "math_prompt": {
+    "completed": 20,
+    "passed_phrases": 17,
+    "failed_checks": 4,
+    "total_checks": 62,
+    "key_error_rate": 0.06451612903225806,
+    "character_error_rate": 0.21739130434782608
+  },
+  "improved": [
+    "synth-01",
+    "synth-03",
+    "synth-04",
+    "synth-07",
+    "synth-08",
+    "synth-15",
+    "synth-17",
+    "synth-18",
+    "synth-19",
+    "synth-20"
+  ],
+  "regressed": [],
+  "enable_by_predeclared_policy": true
+}

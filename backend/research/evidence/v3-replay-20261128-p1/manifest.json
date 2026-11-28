@@ -1,0 +1,70 @@
+{
+  "config_sha256": "a9f5aac2077cd789396473747b7581f90bdc5ad574e2a260380638c13f36bfe2",
+  "dataset": {
+    "manifest.json": "4510d89ad806862009163452da4602f14cf0c82f9868e0d143c1aa6a9ec98721",
+    "questions.jsonl": "651676a00b78757ede08c6475007e1112987a138ed4a28749db8344fe48dfe87",
+    "truth.jsonl": "bad526c9816a52154eb51fefe994360d4a3bede0b9fe1b2e5e4a106fe45c1071"
+  },
+  "development_dataset": {
+    "manifest.json": "3115aa7de2e85e2cd6cd19b0325b8273f1ec832bfd5d49f7d5067dd37c9f501c",
+    "questions.jsonl": "c45b741de35336f55029261797b1d64446b9da87f067c51184a5646c0f150b71",
+    "truth.jsonl": "05b02959756cc67cf255d9499e5036508e776d6e95cfbce5a4f3d5f599dc7a79"
+  },
+  "environment": {
+    "host": "macOS-26.4-arm64-arm-64bit-Mach-O",
+    "ocr": "tesseract 5.5.2",
+    "ocr_model_sha256": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2",
+    "python": "3.13.3"
+  },
+  "frozen_at_utc": "2026-11-28T01:41:02.497279+00:00",
+  "git_base": "97bc8c56dbbaabd74174a82b2c67dbe3fd6674e0",
+  "images": 52,
+  "parser_config": {
+    "anchor_span": 0.5,
+    "hue_separation": 16,
+    "line_residual_px": 2.1,
+    "minimum_columns": 50,
+    "minimum_line_span": 0.25,
+    "minimum_plot_px": 360,
+    "muted_max_value": 210,
+    "muted_saturation": 45,
+    "muted_value": 40,
+    "saturated_value": 85,
+    "saturation": 84,
+    "sensitivity_fraction": 0.2,
+    "tick_residual": 0.1,
+    "verify_sensitivity": true,
+    "verify_third": true
+  },
+  "seed": 20261129,
+  "source_sha256": {
+    "app/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "app/config.py": "be84861a3d80b438409c137a73dc3b1d53f007c5fa661896a10fcc876a2de7a5",
+    "app/evaluation_summary.py": "0008f9a93f320e679ab01c0c413ae88670a814a9ec8d47a67c3a9094ae03cc63",
+    "app/examples.py": "d3d0ec92106f787505d506c392b116b9c493fa8b217af4bed039fb39c6bbb70b",
+    "app/intent.py": "ad1cb2411b078284dcf6254867c8e175a2e9001a954eb0985bc2089babe0d099",
+    "app/main.py": "76767406b83a4056b04a80c01f3bb99dd2a6e7404d5b29e23d1de3774c2d2e24",
+    "app/math_engine.py": "b185fb25881c0fd14a13a8c9226ed7999c75b826c4e4e3e2b23b56c9dab918a0",
+    "app/providers.py": "996841b26ed33049082610fd850ec694436830efb9ef640d102ebd032a7cb4c3",
+    "app/scenes.py": "db772639f29033b912284788aed3635324dff26cbfdf782a80b90335270af12c",
+    "app/schemas.py": "5d1b60b81d034c2bfd4864dc6cae51d83e3ed9a88a2ee7d2f36c0a2a90e8cd0c",
+    "app/vision.py": "1c961413adbbbc98c0101121a370160a385375a8ff1cba6e4f8f7234275bfa59",
+    "prompts/baseline.txt": "423874b6f5fe6740452e9f8e9e293821635da4aa5bfd07a16336776077eedf2b",
+    "prompts/candidates.txt": "949c3cdaab3ef3fed5837d7f4d371a587abfac4797a0a98426ae9e8231afa66d",
+    "prompts/intent.txt": "83bb6de3d0d81ef9573af2ebb6fe68e24552e5ade893c13d4902d8adaf3a968e",
+    "requirements.lock": "b44eaee99f5cff8dae05111fcc8454ad5e9b8c0a0edcb81305189e0e36e2ab98",
+    "scripts/build_scene_illustration.py": "82359cbff9ce6eb3499a1cc8551c7c1d303e0207b2f52aa8522d9bbad6d805df",
+    "scripts/evaluate.py": "53a3625182da66391bde1ee9b3d0c876dfcdb61a2fe64b4131bbeb4981e89a61",
+    "scripts/evaluate_asr.py": "c68cfa4863f49f32567c4db19b9585d12d645f200d6ca939c163cfd9df924eff",
+    "scripts/freeze.py": "af8b9d6d9f2651788990b2ed0bba2a40d18989205e7cba4a350d97997118d6be",
+    "scripts/generate_data.py": "5fd0a45c2e11a6352146987fd7ca8ea72ec5ff071f4f6baba0af116866ee9a02",
+    "scripts/generate_data_v2.py": "6ce95e341936dee85426391144581e24616d9bdcb11ac2a330081dcb16e8fb75",
+    "scripts/generate_independent_fixtures.py": "6790034651171960b33c1adbe04514951ea8adeb2f5b063b00ce0b929ab64605",
+    "scripts/predict.py": "63d46a2447b18f386bcc2eedf66aea872d2ea7c8722ce355eabbc41052c7f719",
+    "scripts/render_independent_coregraphics.swift": "37e7fe7502a2df2bcecc3fa5ebdcceb50c12e91ac9f6d5da0593cd38e0835dfb",
+    "scripts/report.py": "f25e6bb9ca7664268f6024f3b7ae288a195bee30cd60522b5fac7f0250453d05"
+  },
+  "split": "holdout-v3",
+  "tolerance": "0.1 * each axis main tick; x match ≤1e-5 on read_y",
+  "worktree_is_dirty": true
+}

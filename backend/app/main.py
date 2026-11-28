@@ -15,6 +15,7 @@ from fastapi.responses import JSONResponse, Response
 from starlette.datastructures import Headers, MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from .evaluation_summary import EvaluationSummary, load_summary
 from .examples import EXAMPLES, example_png, examples
 from .intent import beyond_scope, clarify, understand
 from .math_engine import QualityError, answer
@@ -204,6 +205,11 @@ def capabilities() -> Capabilities:
     return providers.capabilities()
 
 
+@app.get("/v1/evaluation-summary")
+def evaluation_summary() -> EvaluationSummary:
+    return load_summary()
+
+
 @app.get("/v1/examples")
 def list_examples() -> list[ExampleInfo]:
     return examples()
@@ -331,6 +337,9 @@ def ask(
                 "intersection",
                 "last_result_component",
                 "read_y",
+                "compare_at_x",
+                "compare_slope",
+                "axis_intercept",
             }:
                 intent = candidate
         except ProviderUnavailable:

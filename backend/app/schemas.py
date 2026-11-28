@@ -159,7 +159,8 @@ class Scene(Model):
 
 
 IntentName = Literal[
-    "overview", "list_series", "read_y", "intersection", "clarify", "unsupported", "last_result_component"
+    "overview", "list_series", "read_y", "intersection", "clarify", "unsupported", "last_result_component",
+    "compare_at_x", "compare_slope", "axis_intercept",
 ]
 
 
@@ -168,6 +169,7 @@ class Intent(Model):
     series_ids: list[SeriesID] = Field(default_factory=list, max_length=2)
     x: FiniteFloat | None = None
     component: Literal["x", "y"] | None = None
+    slope_mode: Literal["steepness", "increase"] = "steepness"
     domain: Literal["visible_only"] = "visible_only"
     needs_clarification: bool = False
     clarification_question: str | None = Field(default=None, max_length=160)
@@ -176,8 +178,12 @@ class Intent(Model):
     def fields_match_intent(self) -> "Intent":
         if self.intent == "read_y" and (self.x is None or len(self.series_ids) != 1):
             raise ValueError("read_y requires one series and x")
-        if self.intent == "intersection" and len(set(self.series_ids)) != 2:
-            raise ValueError("intersection requires two distinct series")
+        if self.intent in {"intersection", "compare_at_x", "compare_slope"} and len(set(self.series_ids)) != 2:
+            raise ValueError("comparison/intersection requires two distinct series")
+        if self.intent == "compare_at_x" and self.x is None:
+            raise ValueError("compare_at_x requires x")
+        if self.intent == "axis_intercept" and (len(self.series_ids) != 1 or self.component is None):
+            raise ValueError("axis_intercept requires one series and axis component")
         if self.intent == "last_result_component" and self.component is None:
             raise ValueError("component required")
         return self
@@ -207,6 +213,23 @@ class Sensitivity(Model):
     perturbations: int
 
 
+class ComparisonSeries(Model):
+    series_id: SeriesID
+    value: FiniteFloat
+    range: Interval
+    direction: Literal["rising", "falling", "horizontal", "uncertain"] | None = None
+
+
+class Comparison(Model):
+    metric: Literal["y", "slope"]
+    slope_mode: Literal["steepness", "increase"] | None = None
+    x: FiniteFloat | None = None
+    series: tuple[ComparisonSeries, ComparisonSeries]
+    higher: SeriesID | None = None
+    difference: FiniteFloat | None = None
+    difference_range: Interval | None = None
+
+
 class Result(Model):
     result_id: UUID = Field(default_factory=uuid4)
     scene_id: UUID
@@ -214,6 +237,7 @@ class Result(Model):
     status: Status
     values: Values = Field(default_factory=Values)
     sensitivity: Sensitivity | None = None
+    comparison: Comparison | None = None
     display_text: str
     speech_text: str
     precision: dict[str, int] = Field(default_factory=dict)

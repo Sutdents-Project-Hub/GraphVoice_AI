@@ -11,13 +11,16 @@ Correction: field_path, old_value, new_value, reason, confirmed_at；不填未�
 所有欄位的 examples 均 synthetic/design_example，不得在實際 parser 內當預設。
 
 ## Intent / Result
-Intent: intent=overview|list_series|read_y|intersection|clarify|unsupported|last_result_component, series_ids:array, x:number|null, component=x|y|null, domain=visible_only, needs_clarification:bool, clarification_question:string|null. read_y 要一系列與有限 x；intersection 兩個不同系列；last_result_component 要同 scene 最新已確認結果。只有 schema 通過才調用數學函式。
+Intent 包含 `overview`、`list_series`、`read_y`、`intersection`、`last_result_component`、`compare_at_x`、`compare_slope`、`axis_intercept`、`clarify` 與 `unsupported`。欄位 `series_ids`、`x`、`component`、`slope_mode`、`domain=visible_only`、`needs_clarification` 和 `clarification_question` 由 schema 驗證。單線查值須帶系列及有限 x，交點、比較高低和比較斜率須指定兩條不同線，指定 x 比較還須帶 x。軸交點須有一條線及 `component=x|y`。斜率比較的 `slope_mode` 可用 `steepness` 比較絕對陡度或 `increase` 比較斜率大小。
 Result: result_id, scene_id, intent, status=answered|no_visible_intersection|uncertain|unsupported|needs_clarification|needs_review|out_of_domain|error, values:{x:number|null,y:number|null,series_id:string|null}, sensitivity:{x_range,y_range}|null, display_text, speech_text, precision, reason_codes[], evidence_ids[], source_mode, timing_ms, version. no_visible_intersection 是有效分類，不附虛構座標；未回答時 values 均 null；拒答與服務 error 在評測區分。UI 直接呈現 display_text；speech_text 由同一個數值模板生成。任何疑義不要把模型自信數字當證據。
+
+比較題透過可選的 `comparison` 回傳 `metric=y|slope`、各線 `series_id`、數值、擾動範圍及方向。若比較結論穩定，提供 `higher`、`difference` 和 `difference_range`。區間重疊時這三欄為 `null`。若連單線的數值都無法可靠驗證，整個 `comparison` 為 `null`。軸交點仍沿用 `values.x/y` 和 `sensitivity`，只在穩定可見時有座標。
 
 ## API 路由
 | 方法 | 路徑 | 責任 |
 |---|---|---|
 | GET | /healthz | 服務存活，無秘密；不等於模型連通 |
+| GET | /v1/evaluation-summary | 唯讀讀取核准封存的評測分母、條件、摘要與凍結雜湊、ASR 配對結果及模型來源 |
 | POST | /v1/scenes | multipart image；回傳 scene 摘要、quality、request_id；解析同步或可追蹤作業狀態，不阻塞 UI |
 | GET | /v1/scenes/{scene_id} | 取摘要與已驗證資料 |
 | GET | /v1/scenes/{scene_id}/evidence/{id} | 取本 session 影像證據 |
@@ -33,8 +36,11 @@ reason codes 至少 UNSUPPORTED_GRAPH, UNREADABLE_TICKS, INSUFFICIENT_ANCHORS, N
 
 - 本機後端 `http://127.0.0.1:8100`。以 `GET /openapi.json` 的 Pydantic 契約生成前端型別。場景及語音端點須帶每個工作台分頁的 UUID `X-GraphVoice-Session`。過期或其他 session 的場景回 404。
 - `GET /v1/capabilities` 回可用 OCR、候選、意圖、ASR 與 TTS。它表示設定和本機依賴可用。外部模型的健康狀態須以該服務真實呼叫驗證。
+- `GET /v1/evaluation-summary` 回傳 `runs`、`model_sources` 與可選的 `asr`，只讀固定白名單中的 `summary.json`、`manifest.json` 並選取公開欄位。未執行的條件標 `NOT_RUN` 且計數為 `null`。缺檔或不符結構的封存略過。摘要介面不含場景、逐字稿、逐題預測及評分真值。
 - `GET /v1/examples` 回範例清單，`GET /v1/examples/{id}` 回 PNG。前端接著用 `POST /v1/scenes` 上傳同一張圖並解讀。所有場景操作回 `SceneResponse` 或公開的 error envelope。
 - 證據 ID `image` 為重編碼原圖，`mask-1`、`mask-2` 為辨識色罩，結果附可點查的 evidence IDs。證據、場景及語音回應使用 `Cache-Control: no-store`。
+- 自動模式的 `plot_box` 證據以 `metadata.frame_type` 標示 `rectangle` 或 `l_axis`。已確認的圖例以 `legend` 證據記錄，配對來自短色段的像素色相及鄰接文字 OCR。
 - 教師校正接收 `TeacherInput`，包含圖框、各軸 2–12 個刻度、每線兩個像素點、修正原因與確認。以新的場景識別碼和 `parent_scene_id` 回傳，沿用原圖的到期時間。刪除任何衍生場景會刪除同一圖族的場景、圖像和問題結果。
 - 問答由前端帶上一個結果 ID，後端只取同場景、同 session 的已保存結果。TTS 接收 `scene_id` 和 `result_id`，讀該筆驗證過的文字並回 WAV。ASR 的 multipart 欄位為 `audio`。
+- 轉寫回傳 `text` 原文、`source` 和 `confirmation_hints`。本機語音提示可能請使用者核對同音詞、負號與數字，使用者可自行更正後才作為問題送出。
 - 可選雲端候選和意圖僅在工作台明確同意且後端已設定時啟動，使用 `X-GraphVoice-Use-Provider: true`。雲端候選與本機刻度、ROI 分別留痕，接受自動模式的判斷仍使用本機量測。
