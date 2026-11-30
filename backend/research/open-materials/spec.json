@@ -1,0 +1,411 @@
+{
+ "frozen_note": "資格、題目與正確答案在執行系統前依原始檔與 P0 範圍寫定；read_y 依系統所選線的顏色對應原始方程式評分",
+ "render_width_px": 900,
+ "tolerance": 0.1,
+ "background": "透明背景疊白底（相當於在網頁上截圖）",
+ "items": [
+  {
+   "title": "File:Algebra1 stm fig005 car.svg",
+   "eligible": true,
+   "scored": true,
+   "note": "Matematica C3 開放教科書；十字座標軸、兩彩線、每軸 ≥3 數字刻度；原圖標示交點 A(2;4)",
+   "source_code": "https://github.com/karbonk/matc3-algebra1/blob/master/lbr/chap19/fig005_car.pgf",
+   "lines": {
+    "red": {
+     "m": -1,
+     "b": 6,
+     "domain": [
+      -0.5,
+      7.2
+     ]
+    },
+    "blue": {
+     "m": -4,
+     "b": 12,
+     "domain": [
+      1.3,
+      3.4
+     ]
+    }
+   },
+   "questions": [
+    {
+     "id": "intersection",
+     "text": "A 線和 B 線的交點座標是多少？",
+     "kind": "intersection"
+    },
+    {
+     "id": "read_y_a",
+     "text": "線 A 在 x=1.5 時，y 是多少？",
+     "kind": "read_y",
+     "x": 1.5
+    },
+    {
+     "id": "read_y_b",
+     "text": "線 B 在 x=3 時，y 是多少？",
+     "kind": "read_y",
+     "x": 3
+    }
+   ],
+   "expected": {
+    "intersection": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "title": "File:Algebra1 stm fig006 car.svg",
+   "eligible": true,
+   "scored": true,
+   "note": "Matematica C3；兩條平行彩線，可見範圍內無交點",
+   "source_code": "https://github.com/karbonk/matc3-algebra1/blob/master/lbr/chap19/fig006_car.pgf",
+   "lines": {
+    "red": {
+     "m": 0.6666666666666666,
+     "b": -2.3333333333333335,
+     "domain": [
+      -1.5,
+      4.2
+     ]
+    },
+    "blue": {
+     "m": 0.6666666666666666,
+     "b": -1,
+     "domain": [
+      -3.5,
+      4.2
+     ]
+    }
+   },
+   "questions": [
+    {
+     "id": "intersection",
+     "text": "A 線和 B 線的交點座標是多少？",
+     "kind": "intersection"
+    },
+    {
+     "id": "read_y_a",
+     "text": "線 A 在 x=0 時，y 是多少？",
+     "kind": "read_y",
+     "x": 0
+    },
+    {
+     "id": "read_y_b",
+     "text": "線 B 在 x=3 時，y 是多少？",
+     "kind": "read_y",
+     "x": 3
+    }
+   ],
+   "expected": {
+    "intersection": "no_visible_intersection"
+   }
+  },
+  {
+   "title": "File:Algebra1 stm fig007 car.svg",
+   "eligible": false,
+   "scored": true,
+   "note": "Matematica C3；兩線重合（a=b），超出 P0",
+   "source_code": "https://github.com/karbonk/matc3-algebra1/blob/master/lbr/chap19/fig007_car.pgf",
+   "lines": {},
+   "questions": [
+    {
+     "id": "intersection",
+     "text": "A 線和 B 線的交點座標是多少？",
+     "kind": "intersection"
+    }
+   ],
+   "expected": {
+    "intersection": "refuse"
+   }
+  },
+  {
+   "title": "File:LinearSystems2.jpg",
+   "eligible": true,
+   "scored": false,
+   "note": "兩條平行彩線、有數字刻度，但原始方程式不明，只報告輸出、不計分",
+   "source_code": null,
+   "lines": {},
+   "questions": [
+    {
+     "id": "intersection",
+     "text": "A 線和 B 線的交點座標是多少？",
+     "kind": "intersection"
+    }
+   ],
+   "expected": {
+    "intersection": "refuse"
+   }
+  },
+  {
+   "title": "File:Gleichunssystemlinear.jpg",
+   "eligible": false,
+   "scored": true,
+   "note": "軸上只有刻度線沒有數字",
+   "source_code": null,
+   "lines": {},
+   "questions": [
+    {
+     "id": "intersection",
+     "text": "A 線和 B 線的交點座標是多少？",
+     "kind": "intersection"
+    }
+   ],
+   "expected": {
+    "intersection": "refuse"
+   }
+  },
+  {
+   "title": "File:Gleichunssystemlinear2.JPG",
+   "eligible": false,
+   "scored": true,
+   "note": "軸上只有刻度線沒有數字",
+   "source_code": null,
+   "lines": {},
+   "questions": [
+    {
+     "id": "intersection",
+     "text": "A 線和 B 線的交點座標是多少？",
+     "kind": "intersection"
+    }
+   ],
+   "expected": {
+    "intersection": "refuse"
+   }
+  },
+  {
+   "title": "File:Intersecting Lines.svg",
+   "eligible": false,
+   "scored": true,
+   "note": "沒有刻度",
+   "source_code": null,
+   "lines": {},
+   "questions": [
+    {
+     "id": "intersection",
+     "text": "A 線和 B 線的交點座標是多少？",
+     "kind": "intersection"
+    }
+   ],
+   "expected": {
+    "intersection": "refuse"
+   }
+  },
+  {
+   "title": "File:Koordinatensystem LGS 3 Geraden aa.svg",
+   "eligible": false,
+   "scored": true,
+   "note": "三條線且無數字刻度",
+   "source_code": null,
+   "lines": {},
+   "questions": [
+    {
+     "id": "intersection",
+     "text": "A 線和 B 線的交點座標是多少？",
+     "kind": "intersection"
+    }
+   ],
+   "expected": {
+    "intersection": "refuse"
+   }
+  },
+  {
+   "title": "File:Line equation qtl1.svg",
+   "eligible": false,
+   "scored": true,
+   "note": "向量圖，非兩條直線",
+   "source_code": null,
+   "lines": {},
+   "questions": [
+    {
+     "id": "intersection",
+     "text": "A 線和 B 線的交點座標是多少？",
+     "kind": "intersection"
+    }
+   ],
+   "expected": {
+    "intersection": "refuse"
+   }
+  },
+  {
+   "title": "File:Linear Equation.svg",
+   "eligible": false,
+   "scored": true,
+   "note": "單一直線加區域著色",
+   "source_code": null,
+   "lines": {},
+   "questions": [
+    {
+     "id": "intersection",
+     "text": "A 線和 B 線的交點座標是多少？",
+     "kind": "intersection"
+    }
+   ],
+   "expected": {
+    "intersection": "refuse"
+   }
+  },
+  {
+   "title": "File:Parallel linear equations.svg",
+   "eligible": false,
+   "scored": true,
+   "note": "黑色線且無數字刻度",
+   "source_code": null,
+   "lines": {},
+   "questions": [
+    {
+     "id": "intersection",
+     "text": "A 線和 B 線的交點座標是多少？",
+     "kind": "intersection"
+    }
+   ],
+   "expected": {
+    "intersection": "refuse"
+   }
+  },
+  {
+   "title": "File:Proportional variables.svg",
+   "eligible": false,
+   "scored": true,
+   "note": "單一直線、無數字刻度",
+   "source_code": null,
+   "lines": {},
+   "questions": [
+    {
+     "id": "intersection",
+     "text": "A 線和 B 線的交點座標是多少？",
+     "kind": "intersection"
+    }
+   ],
+   "expected": {
+    "intersection": "refuse"
+   }
+  },
+  {
+   "title": "File:Solución gráfica de ecuación lineal.png",
+   "eligible": false,
+   "scored": true,
+   "note": "單一直線、無數字刻度",
+   "source_code": null,
+   "lines": {},
+   "questions": [
+    {
+     "id": "intersection",
+     "text": "A 線和 B 線的交點座標是多少？",
+     "kind": "intersection"
+    }
+   ],
+   "expected": {
+    "intersection": "refuse"
+   }
+  },
+  {
+   "title": "File:Solución gráfica de ecuación lineal 1.png",
+   "eligible": false,
+   "scored": true,
+   "note": "單一直線",
+   "source_code": null,
+   "lines": {},
+   "questions": [
+    {
+     "id": "intersection",
+     "text": "A 線和 B 線的交點座標是多少？",
+     "kind": "intersection"
+    }
+   ],
+   "expected": {
+    "intersection": "refuse"
+   }
+  },
+  {
+   "title": "File:Two linear equation add method.svg",
+   "eligible": false,
+   "scored": true,
+   "note": "黑色線且無數字刻度",
+   "source_code": null,
+   "lines": {},
+   "questions": [
+    {
+     "id": "intersection",
+     "text": "A 線和 B 線的交點座標是多少？",
+     "kind": "intersection"
+    }
+   ],
+   "expected": {
+    "intersection": "refuse"
+   }
+  },
+  {
+   "title": "File:Underdetermined equation system.svg",
+   "eligible": false,
+   "scored": true,
+   "note": "矩陣示意，非座標圖",
+   "source_code": null,
+   "lines": {},
+   "questions": [
+    {
+     "id": "intersection",
+     "text": "A 線和 B 線的交點座標是多少？",
+     "kind": "intersection"
+    }
+   ],
+   "expected": {
+    "intersection": "refuse"
+   }
+  },
+  {
+   "title": "File:Veranschaulichung des Additionsverfahren.png",
+   "eligible": false,
+   "scored": true,
+   "note": "天平插圖，非座標圖",
+   "source_code": null,
+   "lines": {},
+   "questions": [
+    {
+     "id": "intersection",
+     "text": "A 線和 B 線的交點座標是多少？",
+     "kind": "intersection"
+    }
+   ],
+   "expected": {
+    "intersection": "refuse"
+   }
+  },
+  {
+   "title": "File:Wiki linearna ravenka 3va.png",
+   "eligible": false,
+   "scored": true,
+   "note": "三維平面圖",
+   "source_code": null,
+   "lines": {},
+   "questions": [
+    {
+     "id": "intersection",
+     "text": "A 線和 B 線的交點座標是多少？",
+     "kind": "intersection"
+    }
+   ],
+   "expected": {
+    "intersection": "refuse"
+   }
+  },
+  {
+   "title": "File:畫圖法.png",
+   "eligible": false,
+   "scored": true,
+   "note": "兩彩線但無數字刻度（僅註明每格 1 單位）",
+   "source_code": null,
+   "lines": {},
+   "questions": [
+    {
+     "id": "intersection",
+     "text": "A 線和 B 線的交點座標是多少？",
+     "kind": "intersection"
+    }
+   ],
+   "expected": {
+    "intersection": "refuse"
+   }
+  }
+ ]
+}
