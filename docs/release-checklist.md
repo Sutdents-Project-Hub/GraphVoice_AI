@@ -11,7 +11,7 @@
 - [x] Whisper 數學提示在 20 句 Meijia 合成音訊的配對測試，關鍵檢查錯誤由 20/62 降至 4/62。逐字稿仍需確認。[語音測試](research-evaluation.md#逐字稿提示詞)
 - [x] 直接 VLM 條件 A：2026-11-30 經 Codex CLI（`gpt-6.2-sol`、`high`）在 v3 封存集執行。可答 120/120，超範圍 12 題有 4 題仍給座標；B 為 80/120 與 0/12。H1 在可答題未獲支持。[直接 VLM 對照](research-evaluation.md#2026-11-30-直接-vlm-對照條件-a)
 - [x] 圖例遮擋覆蓋率改進只用開發集調整（87/144→117/144）。v1 回歸 90/90、v3 回歸 92/120、全新 v4 封存 70/120，錯答與超範圍座標皆 0；v4 低於 80% 工程目標。[覆蓋率與 v4](research-evaluation.md#2026-11-30-覆蓋率改進與-v4-封存)
-- [x] 本機容器：`docker compose up --build -d` 啟動 `backend`、`web` 並通過健康檢查。容器內 pytest 73 項通過、2 項因缺 macOS 字型與 ffmpeg 而跳過；Playwright 9/9 對容器通過；斷網容器回歸 v1 90/90、v3 89/120、v4 73/120，錯答與超範圍座標皆 0（Tesseract 5.5.0）。[容器回歸](../backend/research/evidence/container-replay-20261130/report.md)
+- [x] 本機容器：`docker compose up --build -d` 啟動 `backend`、`web` 並通過健康檢查。容器內 pytest 82 項通過、2 項因缺 macOS 字型與 ffmpeg 而跳過；Playwright 9/9 對容器通過（十字軸版本重建後再驗）；斷網容器回歸 v1 90/90、v3 89/120、v4 73/120，錯答與超範圍座標皆 0（Tesseract 5.5.0）。[容器回歸](../backend/research/evidence/container-replay-20261130/report.md)
 - [x] 十字座標軸：只用 v5 合成開發集調整（15/96→48/96），全新 v5 封存 68/120（十字軸 50/96），v1／v3／v4 回歸逐題與修改前一致，四批皆 0 錯答、0 超範圍座標。[十字軸與開放教材](research-evaluation.md#2026-11-30-十字座標軸與第三方開放授權圖)
 - [x] 第三方開放授權圖 19 張（Wikimedia Commons，含 Matematica C3 開放教科書）：超範圍 16/16 安全拒答、0 個無根據數字；符合範圍的 2 張教科書圖 6 題目前全部轉核對。
 - [ ] API 版正式同模型 A/B（含 `B+VLM`）。API 版 A 為 NOT_RUN。
