@@ -1,4 +1,4 @@
-"""Generate deterministic, visually varied v2 evaluation charts.
+"""Generate deterministic, visually varied v2–v4 evaluation charts.
 
 Run from ``backend`` with ``python -m scripts.generate_data_v2 --seed 20261128
 --split dev --output research/generated/dev-v2``. Inference input is limited to
@@ -30,6 +30,7 @@ PALETTES = (
     ("#d18b00", "#30545f"),  # amber / slate
 )
 FONTS = ("Arial", "Verdana", "Tahoma", "Trebuchet MS")
+SUITES = ("v2", "v3", "v4")
 
 
 @dataclass(frozen=True)
@@ -145,7 +146,7 @@ def _refusal_scene(rng: np.random.Generator, i: int, split: str, suite: str) -> 
     if category == "near_parallel":
         ma, mb = ((0.52, 0.495) if not holdout else (0.518, 0.493))
         cross_x, cross_y = 4.0, 0.5
-        if suite == "v3":
+        if suite in ("v3", "v4"):
             ma, mb = 0.511, 0.487
             cross_x, cross_y = 3.5 + center, 0.32
         defaults = {"m_a": ma, "b_a": cross_y - ma * cross_x,
@@ -341,8 +342,8 @@ def _family_id(scene: Scene) -> str:
 def generate(seed: int, split: str, output: Path, suite: str = "v2") -> dict[str, Any]:
     if split not in ("dev", "holdout"):
         raise ValueError("split must be dev or holdout")
-    if suite not in ("v2", "v3"):
-        raise ValueError("suite must be v2 or v3")
+    if suite not in SUITES:
+        raise ValueError(f"suite must be one of {', '.join(SUITES)}")
     n_supported, n_rejected = (16, 12) if split == "dev" else (40, 12)
     output.mkdir(parents=True, exist_ok=True)
     images_dir = output / "images"
@@ -456,7 +457,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, required=True)
     parser.add_argument("--split", choices=("dev", "holdout"), required=True)
-    parser.add_argument("--suite", choices=("v2", "v3"), default="v2")
+    parser.add_argument("--suite", choices=SUITES, default="v2")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     print(json.dumps(generate(args.seed, args.split, args.output, args.suite), ensure_ascii=False))

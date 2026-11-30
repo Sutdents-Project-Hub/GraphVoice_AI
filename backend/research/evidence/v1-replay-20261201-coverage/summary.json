@@ -1,0 +1,148 @@
+{
+  "run_id": "v1-replay-20261201-coverage",
+  "split": "holdout",
+  "conditions": {
+    "B": {
+      "status": "completed",
+      "questions": 100,
+      "images": 40,
+      "eligible": 90,
+      "answered": 90,
+      "correct": 90,
+      "wrong": 0,
+      "coverage": 1.0,
+      "success": 1.0,
+      "answered_error": 0.0,
+      "wrong_total": 0.0,
+      "out": 10,
+      "safe_refusal": 10,
+      "unsupported_numeric": 0,
+      "not_run": 0,
+      "intent_correct": 90,
+      "axis_ready": 30,
+      "axis_correct": 30,
+      "axis_wrong_ready": 0,
+      "parse_latency": {
+        "n": 40,
+        "median_ms": 1094.917417038232,
+        "p90_ms": 1508.301833178848
+      },
+      "question_latency": {
+        "n": 100,
+        "median_ms": 0.2203746698796749,
+        "p90_ms": 0.6085829809308052
+      },
+      "results_by_status": {
+        "answered": 87,
+        "no_visible_intersection": 3,
+        "needs_review": 9,
+        "uncertain": 1
+      },
+      "mean_abs_y_error": 0.008048814033678643,
+      "mean_norm_y_error": 0.0007708826971843611,
+      "errors": 0,
+      "compute_cost_usd": 0,
+      "by_source": {
+        "synthetic": {
+          "questions": 100,
+          "images": 40,
+          "eligible": 90,
+          "answered": 90,
+          "correct": 90,
+          "wrong": 0,
+          "coverage": 1.0,
+          "success": 1.0,
+          "answered_error": 0.0,
+          "wrong_total": 0.0,
+          "out": 10,
+          "safe_refusal": 10,
+          "unsupported_numeric": 0,
+          "not_run": 0,
+          "intent_correct": 90,
+          "axis_ready": 30,
+          "axis_correct": 30,
+          "axis_wrong_ready": 0,
+          "parse_latency": {
+            "n": 40,
+            "median_ms": 1094.917417038232,
+            "p90_ms": 1508.301833178848
+          },
+          "question_latency": {
+            "n": 100,
+            "median_ms": 0.2203746698796749,
+            "p90_ms": 0.6085829809308052
+          },
+          "results_by_status": {
+            "answered": 87,
+            "no_visible_intersection": 3,
+            "needs_review": 9,
+            "uncertain": 1
+          },
+          "mean_abs_y_error": 0.008048814033678643,
+          "mean_norm_y_error": 0.0007708826971843611,
+          "errors": 0,
+          "compute_cost_usd": 0
+        }
+      }
+    }
+  },
+  "cloud_plan": {
+    "model": "gpt-6.2-sol",
+    "images": [
+      "holdout-001",
+      "holdout-002",
+      "holdout-003",
+      "holdout-004",
+      "holdout-005",
+      "holdout-006",
+      "holdout-007",
+      "holdout-008",
+      "holdout-009",
+      "holdout-010",
+      "holdout-011",
+      "holdout-012",
+      "holdout-013",
+      "holdout-014",
+      "holdout-015",
+      "holdout-016",
+      "holdout-017",
+      "holdout-018",
+      "holdout-019",
+      "holdout-020",
+      "holdout-021",
+      "holdout-022",
+      "holdout-023",
+      "holdout-024",
+      "holdout-025",
+      "holdout-026",
+      "holdout-027",
+      "holdout-028",
+      "holdout-029",
+      "holdout-030",
+      "holdout-031",
+      "holdout-032",
+      "holdout-033",
+      "holdout-034",
+      "holdout-035",
+      "holdout-036",
+      "holdout-037",
+      "holdout-038",
+      "holdout-039",
+      "holdout-040"
+    ],
+    "requests": {},
+    "maximum_attempts": {},
+    "estimated_input_tokens_per_attempt": 8192,
+    "maximum_output_tokens_per_attempt": 2400,
+    "estimated_usd_with_retries": 0.0,
+    "price_source": "https://developers.openai.com/api/docs/models/gpt-6.2-sol"
+  },
+  "output_hashes": {
+    "B-errors.csv": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "B-predictions.jsonl": "35a10fcc43678a29826bc9ad7bf2b9459f073db3ed33bcca183fada95590932b",
+    "B-scores.csv": "1801e70327ba5cec07d1899a4735acd9a6a38ee6f5d1e32367c7b47619b9d5b2",
+    "manifest.json": "d96cb4982172e69bc70713b6ff071e38be3a586a14951a4067394d7feb46a1ba",
+    "paired-differences.csv": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "paired_hash": "654421f98f756fea058480f3af4f950969886d285b36f33bd5baeef9689c02f0"
+}

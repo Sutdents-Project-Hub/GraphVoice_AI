@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { commonVisibleXDomain, formatQuestionNumber, pickImagePoint, projectValueToPixel, stepValue } from "../lib/workbench";
+import { commonVisibleXDomain, formatQuestionNumber, pickImagePoint, projectValueToPixel, stepValue, visibleRangesLabel } from "../lib/workbench";
 
 describe("工作台圖面座標工具", () => {
   it("將縮放後圖片內點擊位置換算成原圖像素", () => {
@@ -27,5 +27,12 @@ describe("工作台圖面座標工具", () => {
     expect(formatQuestionNumber(1000)).toBe("1000");
     expect(formatQuestionNumber(-1.5)).toBe("-1.5");
     expect(formatQuestionNumber(1 / 3)).toBe("0.33333333");
+  });
+
+  it("圖例遮住線段時朗讀全部可見範圍並說明中間不可查", () => {
+    expect(visibleRangesLabel([[-4, 5]])).toBe("-4 至 5");
+    expect(visibleRangesLabel([[-4, 1.25], [3.5, 8]])).toBe("-4 至 1.25、3.5 至 8（共 2 段，中間被遮住的部分不可查）");
+    expect(visibleRangesLabel([])).toBe("尚未確認");
+    expect(visibleRangesLabel([["a", 1]])).toBe("尚未確認");
   });
 });

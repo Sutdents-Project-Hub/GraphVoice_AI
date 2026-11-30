@@ -5,7 +5,7 @@ import itertools
 import re
 import shutil
 import subprocess
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -61,6 +61,7 @@ class Fitted:
     error: float
     samples: list[list[float]]
     legend: tuple[str, Evidence] | None = None
+    visible_spans: list[tuple[int, int]] = field(default_factory=list)
 
 
 def png(image: Image.Image) -> bytes:
@@ -473,22 +474,85 @@ def _fit(
     return Fitted(mask, hue, endpoints, residual, len(keys), color, pixel_error, samples)
 
 
-def _check_continuity(fit: Fitted, other: Fitted, box: Box) -> None:
+def _legend_frame(rgb: np.ndarray[Any, Any], box: Box, first: Fitted, second: Fitted) -> Box | None:
+    if not first.legend or not second.legend or first.legend[0].lower() == second.legend[0].lower():
+        return None
+    labels = [first.legend[1].metadata, second.legend[1].metadata]
+    if any(label["location"] != "inside" for label in labels):
+        return None
+    a, b = sorted((label["stroke_box"] for label in labels), key=lambda stroke: stroke[1])
+    width = max(a[2] - a[0], b[2] - b[0])
+    spacing = b[1] - a[1]
+    if spacing < 8 or abs(b[0] - a[0]) > max(3, width * 0.15):
+        return None
+    left, top = max(box.left + 1, min(a[0], b[0]) - width), max(box.top + 1, a[1] - spacing)
+    right, bottom = min(box.right, max(a[2], b[2]) + 2 * width), min(box.bottom, b[3] + spacing)
+    crop = rgb[top:bottom, left:right]
+    gray = cv2.cvtColor(crop, cv2.COLOR_RGB2GRAY)
+    # Search for a closed neutral border around the independently read swatches.
+    # A white patch, colored stroke or grid line by itself cannot explain a gap.
+    neutral = ((gray >= 115) & (gray <= 215) & (crop.max(axis=2) - crop.min(axis=2) <= 32)).astype(np.uint8)
+    horizontal = [(p + top, start + left, end + left) for p, start, end in _spines(neutral, width)]
+    vertical = [(p + left, start + top, end + top) for p, start, end in _spines(neutral.T.copy(), spacing)]
+    frames = []
+    for y1, h1_start, h1_end in horizontal:
+        for y2, h2_start, h2_end in horizontal:
+            if not y1 < a[1] < b[3] < y2 or y2 - y1 > (box.bottom - box.top) * 0.25:
+                continue
+            for x1, v1_start, v1_end in vertical:
+                if x1 >= min(a[0], b[0]) or max(abs(x1 - h1_start), abs(x1 - h2_start)) > 5:
+                    continue
+                for x2, v2_start, v2_end in vertical:
+                    if x2 <= max(a[2], b[2]) or x2 - x1 > (box.right - box.left) * 0.25:
+                        continue
+                    if max(abs(x2 - h1_end), abs(x2 - h2_end),
+                           abs(y1 - v1_start), abs(y1 - v2_start),
+                           abs(y2 - v1_end), abs(y2 - v2_end)) <= 5:
+                        frames.append(Box(left=x1, top=y1, right=x2, bottom=y2))
+    return frames[0] if len(frames) == 1 else None
+
+
+def _check_continuity(
+    fit: Fitted, other: Fitted, box: Box, legend_frame: Box | None
+) -> list[tuple[int, int]]:
     columns = fit.mask.any(axis=0)
     limits = np.flatnonzero(columns)
-    mask = other.mask
     first, last = fit.endpoints
-    for a, b in _runs(~columns[limits[0] : limits[-1] + 1]):
+    offset = box.left + 1
+    origin = int(limits[0])
+    start = origin + offset
+    spans = []
+
+    def y_at(x: int) -> float:
+        return first.y + (last.y - first.y) * (x - first.x) / (last.x - first.x)
+
+    def other_covers(col: int) -> bool:
+        center = round(y_at(col + offset) - box.top - 1)
+        return bool(other.mask[max(0, center - 4) : center + 5, col].any())
+
+    for a, b in _runs(~columns[origin : limits[-1] + 1]):
         if b - a <= 2:
             continue
-        if b - a > 28:
+        if b - a <= 28 and all(other_covers(col) for col in range(a + origin, b + origin)):
+            continue
+        gap_left, gap_right = a + origin + offset, b - 1 + origin + offset
+        edge_pad = 3  # The fitted center and the rasterized border need not hit the same pixel.
+        if (
+            legend_frame is None
+            or gap_left < legend_frame.left - edge_pad
+            or gap_right > legend_frame.right + edge_pad
+            or any(
+                not legend_frame.top - edge_pad <= y_at(x) <= legend_frame.bottom + edge_pad
+                for x in (gap_left, gap_right)
+            )
+        ):
             raise QualityError("DISCONTINUOUS_SERIES")
-        for col in range(a + limits[0], b + limits[0]):
-            x = col + box.left + 1
-            y = first.y + (last.y - first.y) * (x - first.x) / (last.x - first.x)
-            center = round(y - box.top - 1)
-            if not mask[max(0, center - 4) : center + 5, col].any():
-                raise QualityError("DISCONTINUOUS_SERIES")
+        # The fit still uses only observed pixels. Leave the covered columns
+        # outside every visible interval, even if both sides are collinear.
+        spans.append((start, gap_left - 1))
+        start = gap_right + 1
+    spans.append((start, int(limits[-1]) + offset))
+    return spans
 
 
 def _fit_lines(rgb: np.ndarray[Any, Any], box: Box, cfg: ParserConfig) -> list[Fitted]:
@@ -543,8 +607,9 @@ def _fit_lines(rgb: np.ndarray[Any, Any], box: Box, cfg: ParserConfig) -> list[F
         fit.legend = legend
         cleaned.append(fit)
     first, second = cleaned
-    _check_continuity(first, second, box)
-    _check_continuity(second, first, box)
+    legend_frame = _legend_frame(rgb, box, first, second)
+    first.visible_spans = _check_continuity(first, second, box, legend_frame)
+    second.visible_spans = _check_continuity(second, first, box, legend_frame)
     return [first, second]
 
 
@@ -728,7 +793,10 @@ def parse(
                             name_status="confirmed" if label else "temporary",
                             color_hex=fit.color,
                             estimate=result,
-                            visible_x_intervals=[(xaxis.mapping.value(p.x), xaxis.mapping.value(q.x))],
+                            visible_x_intervals=[
+                                (xaxis.mapping.value(lo), xaxis.mapping.value(hi))
+                                for lo, hi in fit.visible_spans
+                            ],
                             pixel_endpoints=fit.endpoints,
                             fit_residual_px=fit.residual,
                             error_px=fit.error,
@@ -752,7 +820,7 @@ def parse(
         },
     )
     scene = Scene(
-        parser_version="2.0.0",
+        parser_version="2.1.0",
         session_id=session,
         image_sha256=hashlib.sha256(original).hexdigest(),
         title=title,

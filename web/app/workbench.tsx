@@ -23,7 +23,7 @@ import {
   type SceneResponse,
   type TeacherInput,
 } from "@/lib/api";
-import { commonVisibleXDomain, formatQuestionNumber, pickImagePoint, projectValueToPixel, stepValue } from "@/lib/workbench";
+import { commonVisibleXDomain, formatQuestionNumber, pickImagePoint, projectValueToPixel, stepValue, visibleRangesLabel } from "@/lib/workbench";
 
 type ExampleItem = ExampleInfo;
 type TickDraft = { pixel: string; value: string };
@@ -139,7 +139,7 @@ function describeScene(scene: Record<string, unknown>): string {
         : slope > 0
           ? "估計由左至右上升"
           : "估計由左至右下降";
-    return `${name}：${direction}。可見 x 範圍 ${rangeLabel(asArray(line.visible_x_intervals)[0])}。`;
+    return `${name}：${direction}。可見 x 範圍 ${visibleRangesLabel(line.visible_x_intervals)}。`;
   });
   return [
     `圖名：${text(scene.title, "未命名圖表")}。`,
@@ -1196,7 +1196,7 @@ function SceneSummary({ scene, onTeacher, teacherOpen }: { scene: Record<string,
     <div className="summary-title"><div><p className="eyebrow">解析概述</p><h4>{text(scene.title, "座標圖")}</h4></div><span className={`quality-mark ${text(record(scene.quality).status)}`}><i aria-hidden="true" />{qualityLabel(scene)}</span></div>
     <p className="summary-description">{describeScene(scene)}</p>
     <div className="axis-grid"><AxisSummary label="x 軸" axis={x} /><AxisSummary label="y 軸" axis={y} /></div>
-    <div className="series-list"><h5>辨識到的線條 <span>{series.length} 條</span></h5>{series.length ? series.map((line, index) => <div className="series-row" key={text(line.id, String(index))}><span className="series-swatch" style={{ "--line-color": text(line.color_hex, "#167A70") } as React.CSSProperties} aria-hidden="true"/><div><strong>{text(line.display_name, `線 ${index === 0 ? "A" : "B"}`)}</strong><small>{text(line.name_status) === "confirmed" ? "名稱已確認" : "暫用名稱"} · x 可見範圍 {rangeLabel(asArray(line.visible_x_intervals)[0])}</small></div><span className="family-tag">直線</span></div>) : <p className="empty-inline">目前沒有通過檢查的線條資料。</p>}</div>
+    <div className="series-list"><h5>辨識到的線條 <span>{series.length} 條</span></h5>{series.length ? series.map((line, index) => <div className="series-row" key={text(line.id, String(index))}><span className="series-swatch" style={{ "--line-color": text(line.color_hex, "#167A70") } as React.CSSProperties} aria-hidden="true"/><div><strong>{text(line.display_name, `線 ${index === 0 ? "A" : "B"}`)}</strong><small>{text(line.name_status) === "confirmed" ? "名稱已確認" : "暫用名稱"} · x 可見範圍 {visibleRangesLabel(line.visible_x_intervals)}</small></div><span className="family-tag">直線</span></div>) : <p className="empty-inline">目前沒有通過檢查的線條資料。</p>}</div>
     <div className="supported"><h5>可詢問的內容</h5><div className="chip-list">{queries.length ? queries.map((query) => <span key={query}>{queryLabel(query)}</span>) : <span>後端尚未提供支援題型。</span>}</div></div>
     <button type="button" className="teacher-link" aria-expanded={teacherOpen} onClick={onTeacher}><span className="teacher-icon" aria-hidden="true">✎</span><span><strong>{teacherOpen ? "收合教師核對" : "開啟教師核對模式"}</strong><small>需由教師確認圖框、刻度與直線端點</small></span><span aria-hidden="true">→</span></button>
   </div>;

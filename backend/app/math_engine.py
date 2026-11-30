@@ -284,6 +284,12 @@ def answer(
             return respond(
                 "out_of_domain", f"{line.display_name} 的可查 x 約為 {areas}。", code="OUTSIDE_VISIBLE_DOMAIN"
             )
+        if config.verify_sensitivity and len(line.visible_x_intervals) > 1 and not all(
+            _perturbed_visible(x, line, xaxis.mapping, mapping) for mapping in _perturbed(xaxis)
+        ):
+            return respond(
+                "uncertain", "指定位置接近可見線段邊界，像素誤差會影響是否可查。", code="OUTSIDE_VISIBLE_DOMAIN"
+            )
         ys = [line.estimate.at(x)]
         for mx, my in product(_perturbed(xaxis), _perturbed(yaxis)):
             ys.extend(candidate.at(x) for candidate in _lines(line, mx, my))
@@ -455,18 +461,26 @@ def answer(
         if max(a, c) <= min(b, d)
     ]
     none_text = "兩條線共同可見的範圍內沒有找到交點。"
-    if not common:
+    has_hidden_span = any(len(line.visible_x_intervals) > 1 for line in (first, second))
+    if not common and not has_hidden_span:
         return respond("no_visible_intersection", none_text, code="NO_OVERLAP")
+    extents = [
+        (min(lo for lo, _ in intervals), max(hi for _, hi in intervals))
+        for line in (first, second)
+        if (intervals := line.visible_x_intervals)
+    ]
 
     def classify(point: tuple[float, float] | None, pad_x: float = 0, pad_y: float = 0) -> str:
         if point is None:
             return "unstable"
         x, y = point
-        return (
-            "inside"
-            if (any(_within(x, area, pad_x) for area in common) and _within(y, ydomain, pad_y))
-            else "outside"
-        )
+        if not _within(y, ydomain, pad_y):
+            return "outside"
+        if any(_within(x, area, pad_x) for area in common):
+            return "inside"
+        if has_hidden_span and len(extents) == 2 and all(_within(x, area) for area in extents):
+            return "occluded"
+        return "outside"
 
     original = _cross(first.estimate, second.estimate)
     status = classify(original)
@@ -484,6 +498,8 @@ def answer(
                     classifications.add("boundary")
     if classifications == {"outside"}:
         return respond("no_visible_intersection", none_text, code="OUTSIDE_VISIBLE_DOMAIN")
+    if "occluded" in classifications:
+        return respond("uncertain", "交點可能落在線段遮擋處，無法從圖中確認。", code="UNSTABLE_INTERSECTION")
     xr = _range([point[0] for point in points]) if points else None
     yr = _range([point[1] for point in points]) if points else None
     sensitivity = Sensitivity(x_range=xr, y_range=yr, perturbations=256 if config.verify_sensitivity else 0)

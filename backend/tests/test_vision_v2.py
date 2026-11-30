@@ -12,13 +12,15 @@ import pytest
 from PIL import Image, ImageDraw
 
 from app.config import DEFAULT_CONFIG
-from app.math_engine import QualityError
+from app.math_engine import QualityError, answer
+from app.schemas import Intent
 from app.vision import locate, parse
 
 
 def chart(
     frame="l_axis", direction="out", labels=("A", "B"), inside=False,
     colors=("#e4572e", "#1769aa"), wrong_tick=False, same_color=False, alpha=1.0, compact=False,
+    occlusion=None,
 ):
     fig, ax = plt.subplots(figsize=(6.4, 4.8) if compact else (8.4, 6.3), dpi=100 if compact else 120)
     fig.subplots_adjust(left=0.15, bottom=0.15, right=0.80, top=0.92)
@@ -41,14 +43,24 @@ def chart(
         ax.spines["right"].set_visible(False)
         ax.spines["left"].set_position("zero")
         ax.spines["bottom"].set_position("zero")
-    ax.plot([-6, 6], [-3, 3], color=colors[0], lw=2.5, label=labels[0], alpha=alpha)
+    ax.plot(
+        [-6, 6], [5.55, -2.85] if occlusion else [-3, 3],
+        color=colors[0], lw=2.5, label=labels[0], alpha=alpha,
+    )
     ax.plot(
         [-6, 6], [4, -2], color=colors[0] if same_color else colors[1],
         lw=2.5, label=labels[1], alpha=alpha,
     )
     if wrong_tick:
         ax.set_xticklabels(["-6", "-4", "-2", "1", "2", "4", "6"])
-    if inside:
+    if occlusion:
+        ax.legend(
+            loc="upper left", frameon=True, framealpha=1.0, fontsize=12,
+            edgecolor="#aaaaaa" if occlusion != "unframed" else "none", facecolor="white",
+        )
+        if occlusion == "extra_gap":
+            ax.axvspan(0.25, 0.75, color="white", zorder=4)
+    elif inside:
         ax.legend(loc="upper left", frameon=False, fontsize=12)
     else:
         ax.legend(loc="center left", bbox_to_anchor=(1.03, 0.5), frameon=False, fontsize=12)
@@ -72,7 +84,7 @@ def chart(
 def test_styles_keep_independent_calibration_and_pixel_color_identity(frame, direction, labels, inside, colors):
     scene = parse(chart(frame, direction, labels, inside, colors), "independent render", uuid4()).scene
     assert scene.quality.status == "ready", scene.quality.reason_codes
-    assert scene.parser_version == "2.0.0"
+    assert scene.parser_version == "2.1.0"
     assert next(e for e in scene.evidence if e.id == "plot").metadata["frame_type"] == frame
     assert all(len(axis.independent_checks) >= 1 for axis in (scene.axes.x, scene.axes.y))
     # The muted f has higher hue than g. Labels must follow actual stroke colors.
@@ -101,6 +113,29 @@ def test_expanded_styles_do_not_bypass_refusal(kwargs):
 def test_ambiguous_internal_legend_is_not_removed_to_force_a_line_fit():
     scene = parse(chart(labels=("unknown", "B"), inside=True), "untrusted label", uuid4()).scene
     assert scene.quality.status != "ready"
+    assert not scene.supported_queries
+
+
+def test_confirmed_legend_preserves_visible_line_segments():
+    scene = parse(chart(occlusion="boxed"), "legend covers the first line", uuid4()).scene
+    assert scene.quality.status == "ready", scene.quality.reason_codes
+    assert all(len(axis.independent_checks) >= 1 for axis in (scene.axes.x, scene.axes.y))
+    first, second = scene.series
+    assert (first.display_name, second.display_name) == ("A", "B")
+    (_, left_end), (right_start, _) = first.visible_x_intervals
+    assert len(second.visible_x_intervals) == 1
+    visible = answer(scene, Intent(intent="read_y", series_ids=["series_a"], x=3))
+    assert visible.status == "answered"
+    assert visible.values.y == pytest.approx(-0.75, abs=0.04)
+    hidden = answer(scene, Intent(intent="read_y", series_ids=["series_a"], x=(left_end + right_start) / 2))
+    assert hidden.status == "out_of_domain" and hidden.values.y is None and hidden.values.x is None
+
+
+@pytest.mark.parametrize("occlusion", ["unframed", "extra_gap"])
+def test_unexplained_gap_still_requires_review(occlusion):
+    scene = parse(chart(occlusion=occlusion), "unverified gap", uuid4()).scene
+    assert scene.quality.status == "needs_review"
+    assert "DISCONTINUOUS_SERIES" in scene.quality.reason_codes
     assert not scene.supported_queries
 
 

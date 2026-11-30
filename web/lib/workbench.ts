@@ -58,3 +58,17 @@ export function stepValue(domain: NumericInterval, step: number, totalSteps: num
   if (!Number.isInteger(step) || !Number.isInteger(totalSteps) || totalSteps < 1 || step < 0 || step > totalSteps) return undefined;
   return domain[0] + ((domain[1] - domain[0]) * step) / totalSteps;
 }
+
+export function visibleRangesLabel(value: unknown): string {
+  const formatter = new Intl.NumberFormat("zh-Hant-TW", { maximumFractionDigits: 3 });
+  const ranges = (Array.isArray(value) ? value : []).flatMap((interval): string[] => {
+    if (!Array.isArray(interval) || interval.length !== 2) return [];
+    const [min, max] = interval;
+    return typeof min === "number" && typeof max === "number" && Number.isFinite(min) && Number.isFinite(max)
+      ? [`${formatter.format(min)} 至 ${formatter.format(max)}`]
+      : [];
+  });
+  if (!ranges.length) return "尚未確認";
+  if (ranges.length === 1) return ranges[0];
+  return `${ranges.join("、")}（共 ${ranges.length} 段，中間被遮住的部分不可查）`;
+}

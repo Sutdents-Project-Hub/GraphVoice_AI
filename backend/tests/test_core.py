@@ -104,6 +104,20 @@ def test_crossing_scope_and_sensitivity_are_distinct():
     assert estimate_from_pixels((80, 360), (480, 160), mx, my).m == pytest.approx(0.5)
 
 
+def test_disjoint_visible_intervals_protect_hidden_crossing_and_boundary_reads():
+    scene = known_scene(Estimate(m=0.5, b=2), Estimate(m=-0.5, b=8))
+    first, second = scene.series
+    first = first.model_copy(update={"visible_x_intervals": [(0, 5), (7, 10)]})
+    scene = scene.model_copy(update={"series": [first, second]})
+    crossing = answer(scene, understand("交點在哪？", scene, None))
+    assert crossing.status == "uncertain"
+    assert crossing.values.x is None and crossing.values.y is None and crossing.sensitivity is None
+    boundary = answer(scene, Intent(intent="read_y", series_ids=["series_a"], x=5))
+    assert boundary.status == "uncertain" and boundary.values.y is None
+    inside = answer(scene, Intent(intent="read_y", series_ids=["series_a"], x=4))
+    assert inside.status == "answered" and inside.values.y == 4
+
+
 def test_api_upload_query_evidence_correction_delete_and_isolation():
     with TestClient(app) as client:
         session = {"X-GraphVoice-Session": str(uuid4())}
