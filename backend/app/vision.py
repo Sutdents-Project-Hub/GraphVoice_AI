@@ -106,11 +106,49 @@ def _spines(mask: np.ndarray[Any, Any], minimum: int) -> list[tuple[int, int, in
     ]
 
 
-def _locate_frame(rgb: np.ndarray[Any, Any], config: ParserConfig) -> tuple[Box, str]:
+@dataclass(frozen=True)
+class CrossAxes:
+    x: int
+    y: int
+
+
+def _bridge_cross_gaps(mask: np.ndarray[Any, Any], chromatic: np.ndarray[Any, Any]) -> np.ndarray[Any, Any]:
+    # A colored stroke can cover a short piece of a spine. Join only gaps
+    # backed by color, and only for axis detection, never for the data lines.
+    closed = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((1, 15), np.uint8))
+    return mask | (closed & chromatic)
+
+
+def _cross_frames(
+    gray: np.ndarray[Any, Any], chroma: np.ndarray[Any, Any], minimum: int,
+) -> list[tuple[Box, CrossAxes]]:
+    dark = ((gray < 133) & (chroma < 35)).astype(np.uint8)
+    chromatic = (chroma >= 35).astype(np.uint8)
+    horizontal_ink = _bridge_cross_gaps(dark, chromatic)
+    vertical_ink = _bridge_cross_gaps(dark.T.copy(), chromatic.T.copy())
+    horizontal = _spines(horizontal_ink, minimum)
+    vertical = _spines(vertical_ink, minimum)
+    intersections = horizontal_ink & vertical_ink.T
+    frames = []
+    for y, left, right in horizontal:
+        for x, top, bottom in vertical:
+            # Both strokes must extend well past their intersection. A corner,
+            # or two strokes that nearly meet, cannot establish an interior origin.
+            if (
+                min(x - left, right - x) >= max(24, (right - left) * 0.10)
+                and min(y - top, bottom - y) >= max(24, (bottom - top) * 0.10)
+                and intersections[y - 1 : y + 2, x - 1 : x + 2].any()
+            ):
+                frames.append((Box(left=left, top=top, right=right, bottom=bottom), CrossAxes(x, y)))
+    return frames
+
+
+def _locate_frame(rgb: np.ndarray[Any, Any], config: ParserConfig) -> tuple[Box, str, CrossAxes | None]:
     gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
     max_v = rgb.max(axis=2).astype(np.int16)
     min_v = rgb.min(axis=2).astype(np.int16)
-    mask = ((gray < 157) & (max_v - min_v < 50)).astype(np.uint8)
+    chroma = max_v - min_v
+    mask = ((gray < 157) & (chroma < 50)).astype(np.uint8)
     horizontal = _spines(mask, config.minimum_plot_px)
     vertical = _spines(mask.T.copy(), config.minimum_plot_px)
     choices = []
@@ -148,24 +186,33 @@ def _locate_frame(rgb: np.ndarray[Any, Any], config: ParserConfig) -> tuple[Box,
                 and bottom < rgb.shape[0] - 16
             ):
                 choices.append(Box(left=lx, right=right, top=top, bottom=bottom))
-    if not choices:
-        raise QualityError("UNSUPPORTED_GRAPH")
-    legal = sorted(choices, key=lambda box: (box.right - box.left) * (box.bottom - box.top), reverse=True)
-    box = legal[0]
-    if any(
-        abs(other.left - box.left)
-        + abs(other.right - box.right)
-        + abs(other.top - box.top)
-        + abs(other.bottom - box.bottom)
-        > 30
-        for other in legal[1:]
-    ):
+    crosses = _cross_frames(gray, chroma, config.minimum_plot_px)
+    if len(crosses) > 1 or (crosses and choices):
         raise QualityError("MULTIPLE_PLOT_FRAMES")
-    frame_type = "rectangle" if rectangles else "l_axis"
+    cross = None
+    if crosses:
+        extent, cross = crosses[0]
+        box = _cross_box(np.where(chroma < 35, gray, 255), extent, cross)
+        frame_type = "cross"
+    elif not choices:
+        raise QualityError("UNSUPPORTED_GRAPH")
+    else:
+        legal = sorted(choices, key=lambda box: (box.right - box.left) * (box.bottom - box.top), reverse=True)
+        box = legal[0]
+        if any(
+            abs(other.left - box.left)
+            + abs(other.right - box.right)
+            + abs(other.top - box.top)
+            + abs(other.bottom - box.bottom)
+            > 30
+            for other in legal[1:]
+        ):
+            raise QualityError("MULTIPLE_PLOT_FRAMES")
+        frame_type = "rectangle" if rectangles else "l_axis"
     interior = gray[box.top + 4 : box.bottom - 3, box.left + 4 : box.right - 3]
     if np.mean(interior > 220) < 0.84:
         raise QualityError("LOW_IMAGE_CLARITY")
-    return box, frame_type
+    return box, frame_type, cross
 
 
 def locate(rgb: np.ndarray[Any, Any], config: ParserConfig) -> Box:
@@ -243,6 +290,39 @@ def _tick_marks(gray: np.ndarray[Any, Any], box: Box, axis: str) -> list[float]:
     external = [(a, b) for a, b in _runs(outward >= 2) if 1 <= b - a <= 7]
     projection = outward if len(external) >= 3 else np.maximum(outward, inward)
     return [start + (a + b - 1) / 2 for a, b in _runs(projection >= 2) if 1 <= b - a <= 7]
+
+
+def _cross_marks(gray: np.ndarray[Any, Any], box: Box, cross: CrossAxes, axis: str) -> list[float]:
+    # Detect a narrow, dark stroke crossing the axis from both sides. The
+    # perpendicular spine creates a run too, but cannot count as a tick mark.
+    start, end, coordinate, origin = (
+        (box.left, box.right, cross.y, cross.x) if axis == "x"
+        else (box.top, box.bottom, cross.x, cross.y)
+    )
+    aligned = gray if axis == "x" else gray.T
+    ink = aligned[coordinate - 3 : coordinate + 4, start : end + 1] < 156
+    return [
+        start + (a + b - 1) / 2
+        for a, b in _runs(ink.all(axis=0))
+        if 1 <= b - a <= 7 and abs(start + (a + b - 1) / 2 - origin) > 8
+    ]
+
+
+def _cross_box(gray: np.ndarray[Any, Any], extent: Box, cross: CrossAxes) -> Box:
+    bounds = []
+    for axis, lo, hi in (("x", extent.left, extent.right), ("y", extent.top, extent.bottom)):
+        marks = _cross_marks(gray, extent, cross, axis)
+        if len(marks) < 3 or len(marks) > 64:
+            raise QualityError("UNSUPPORTED_GRAPH")
+        # An axis endpoint can end on or between ticks. A distant endpoint
+        # leaves the scale and extent of the data region ambiguous.
+        pitch = float(np.median(np.diff(marks)))
+        if pitch < 16 or max(marks[0] - lo, hi - marks[-1]) > pitch + 4:
+            raise QualityError("UNSUPPORTED_GRAPH")
+        bounds.append((round(marks[0]) if marks[0] - lo <= 4 else lo,
+                       round(marks[-1]) if hi - marks[-1] <= 4 else hi))
+    (left, right), (top, bottom) = bounds
+    return Box(left=left, top=top, right=right, bottom=bottom)
 
 
 def _parse_number(raw: str) -> float | None:
@@ -325,13 +405,54 @@ def _local_number(
     )
 
 
+def _cross_label_crop(
+    gray: np.ndarray[Any, Any], cross: CrossAxes, axis: str, p: int, band: int,
+) -> tuple[np.ndarray[Any, Any], int, int]:
+    if axis == "x":
+        band = min(band, 42)
+        x, y = max(0, p - band), cross.y + 5
+        crop = gray[y : y + 31, x : p + band + 1]
+    else:
+        x, y = max(0, cross.x - 54), max(0, p - min(band, 13))
+        crop = gray[y : p + min(band, 13) + 1, x : cross.x - 5]
+    if crop.size == 0:
+        return crop, x, y
+    _, labels, stats, centers = cv2.connectedComponentsWithStats((crop < 174).astype(np.uint8))
+    # Select the number row belonging to this tick. At an interior axis the
+    # perpendicular axis's next numeral can be inside the same initial crop.
+    digits = [i for i, (_, _, w, h, area) in enumerate(stats) if i and w >= 2 and h >= 7 and area >= 12]
+    if not digits:
+        return crop, x, y
+    if axis == "x":
+        anchor = min(digits, key=lambda i: (int(stats[i][1]) // 3, abs(centers[i][0] + x - p)))
+    else:
+        anchor = max(digits, key=lambda i: int(stats[i][0] + stats[i][2]))
+    top, height = int(stats[anchor][1]), int(stats[anchor][3])
+    bottom = top + height
+    keep = [anchor]
+    for i, (_, t, w, h, area) in enumerate(stats):
+        if i and i != anchor and area >= 3 and w >= 2 and top - 3 <= t and t + h <= bottom + 3:
+            keep.append(i)
+    isolated = np.where(np.isin(labels, keep), crop, 255).astype(np.uint8)
+    if axis == "y":
+        glyphs = _runs((isolated < 174).any(axis=0))
+        start = glyphs[-1][0]
+        for a, b in reversed(glyphs[:-1]):
+            if start - b > 8:
+                break
+            start = a
+        isolated, x = isolated[:, start:], x + start
+    return isolated, x, y
+
+
 def _axis_ticks(
     gray: np.ndarray[Any, Any],
     box: Box,
     axis: str,
     evidence: list[Evidence],
+    cross: CrossAxes | None = None,
 ) -> list[Tick]:
-    marks = _tick_marks(gray, box, axis)
+    marks = _cross_marks(gray, box, cross, axis) if cross else _tick_marks(gray, box, axis)
     if len(marks) > 64:
         raise QualityError("UNREADABLE_TICKS")
     lo, hi = (box.left, box.right) if axis == "x" else (box.top, box.bottom)
@@ -347,7 +468,9 @@ def _axis_ticks(
     ticks = []
     for idx, pixel in enumerate(marks):
         p = round(pixel)
-        if axis == "x":
+        if cross:
+            crop, x, y = _cross_label_crop(gray, cross, axis, p, band)
+        elif axis == "x":
             x, y = max(0, p - band), box.bottom + 3
             crop = gray[y : y + depth + 5, x : p + band + 1].copy()
             # Strip only an axis-connected short tick. Inward-tick labels can
@@ -420,6 +543,51 @@ def _axis_ticks(
         )
         ticks.append(Tick(pixel=pixel, value=value, evidence_id=eid))
     return ticks
+
+
+def _cross_calibration(axis: Axis, position: int, config: ParserConfig) -> None:
+    ticks = [*axis.anchors, *axis.independent_checks]
+    if (
+        len(ticks) < 3 or axis.mapping is None or axis.main_tick is None
+        or min(t.value for t in ticks) >= 0 or max(t.value for t in ticks) <= 0
+        or abs(axis.mapping.value(position)) > min(axis.main_tick * config.tick_residual, abs(axis.mapping.a) * 3)
+    ):
+        raise QualityError("ORIGIN_MISMATCH")
+
+
+def _verify_origin_label(
+    gray: np.ndarray[Any, Any], box: Box, cross: CrossAxes, evidence: list[Evidence],
+) -> None:
+    x_marks = _cross_marks(gray, box, cross, "x")
+    y_marks = _cross_marks(gray, box, cross, "y")
+    x_distance = min(abs(mark - cross.x) for mark in x_marks)
+    y_distance = min(abs(mark - cross.y) for mark in y_marks)
+    left = cross.x - min(35, round(x_distance * 0.75))
+    right = cross.x + min(28, round(x_distance * 0.55))
+    top = cross.y - max(4, min(13, round(y_distance * 0.40)))
+    bottom = cross.y + min(34, round(y_distance * 0.85))
+    crop = gray[top:bottom, left:right].copy()
+    # A missing label is valid. If the chart prints a shared origin label,
+    # confirm it independently of the nonzero ticks used for the calibration.
+    # Remove only the width of each observed spine. A wider band would also
+    # erase narrow glyphs printed directly across the spine (such as a 1).
+    x_band = slice(cross.x - 4, cross.x + 5)
+    y_band = slice(cross.y - 4, cross.y + 5)
+    vertical = (gray[box.top:box.bottom, x_band] < 174).mean(axis=0) > 0.55
+    horizontal = (gray[y_band, box.left:box.right] < 174).mean(axis=1) > 0.55
+    crop[:, np.flatnonzero(vertical) + cross.x - left - 4] = 255
+    crop[np.flatnonzero(horizontal) + cross.y - top - 4, :] = 255
+    for item in evidence:
+        if item.kind == "ocr_tick" and item.bbox_px:
+            label = item.bbox_px
+            l, r = max(left, label.left), min(right, label.right)
+            t, b = max(top, label.top), min(bottom, label.bottom)
+            if l < r and t < b:
+                crop[t - top : b - top, l - left : r - left] = 255
+    if np.count_nonzero(crop < 145) >= 7:
+        number = _local_number(crop, left, top)
+        if number is None or number[1] != 0:
+            raise QualityError("ORIGIN_MISMATCH")
 
 
 def _hue_difference(hues: np.ndarray[Any, Any], hue: int) -> np.ndarray[Any, Any]:
@@ -723,11 +891,13 @@ def parse(
     series: list[Series] = []
     failures = []
     artifacts = {"image": original}
+    cross = None
     try:
-        box, frame_type = _locate_frame(rgb, config)
-        evidence.append(
-            Evidence(id="plot", kind="plot_box", bbox_px=box, source="cv", metadata={"frame_type": frame_type})
-        )
+        box, frame_type, cross = _locate_frame(rgb, config)
+        metadata: dict[str, Any] = {"frame_type": frame_type}
+        if cross:
+            metadata["crossing_px"] = [cross.x, cross.y]
+        evidence.append(Evidence(id="plot", kind="plot_box", bbox_px=box, source="cv", metadata=metadata))
     except QualityError as error:
         failures.append(str(error))
     if box:
@@ -738,16 +908,27 @@ def parse(
         chroma = rgb.max(axis=2).astype(np.int16) - rgb.min(axis=2).astype(np.int16)
         gray[chroma >= 35] = 255
         try:
-            xaxis = calibrate(_axis_ticks(gray, box, "x", evidence), (box.left, box.right), "x", config)
+            candidate = calibrate(_axis_ticks(gray, box, "x", evidence, cross), (box.left, box.right), "x", config)
+            if cross:
+                _cross_calibration(candidate, cross.x, config)
+            xaxis = candidate
         except QualityError as error:
             failures.append(f"X_{error}")
         try:
-            yaxis = calibrate(_axis_ticks(gray, box, "y", evidence), (box.top, box.bottom), "y", config)
+            candidate = calibrate(_axis_ticks(gray, box, "y", evidence, cross), (box.top, box.bottom), "y", config)
+            if cross:
+                _cross_calibration(candidate, cross.y, config)
+            yaxis = candidate
         except QualityError as error:
             failures.append(f"Y_{error}")
+        if cross and not failures:
+            try:
+                _verify_origin_label(gray, box, cross, evidence)
+            except QualityError as error:
+                failures.append(str(error))
         try:
             fitted = _fit_lines(rgb, box, config)
-            if xaxis.mapping and yaxis.mapping:
+            if xaxis.mapping and yaxis.mapping and (not cross or not failures):
                 labels = [fit.legend for fit in fitted]
                 if all(labels) and labels[0] and labels[1] and labels[0][0].lower() == labels[1][0].lower():
                     labels = [None, None]
@@ -820,7 +1001,7 @@ def parse(
         },
     )
     scene = Scene(
-        parser_version="2.1.0",
+        parser_version="2.2.0",
         session_id=session,
         image_sha256=hashlib.sha256(original).hexdigest(),
         title=title,

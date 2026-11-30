@@ -1,4 +1,4 @@
-"""Generate deterministic, visually varied v2–v4 evaluation charts.
+"""Generate deterministic, visually varied v2–v5 evaluation charts.
 
 Run from ``backend`` with ``python -m scripts.generate_data_v2 --seed 20261128
 --split dev --output research/generated/dev-v2``. Inference input is limited to
@@ -11,7 +11,7 @@ import argparse
 import hashlib
 import json
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -30,7 +30,7 @@ PALETTES = (
     ("#d18b00", "#30545f"),  # amber / slate
 )
 FONTS = ("Arial", "Verdana", "Tahoma", "Trebuchet MS")
-SUITES = ("v2", "v3", "v4")
+SUITES = ("v2", "v3", "v4", "v5")
 
 
 @dataclass(frozen=True)
@@ -45,7 +45,7 @@ class Scene:
     step_y: float
     width: int
     height: int
-    frame: str = "rectangle"  # rectangle | l_axis
+    frame: str = "rectangle"  # rectangle | l_axis | cross
     grid: bool = True
     tick_direction: str = "inout"
     legend: str = "outside"  # outside | inside_ul | inside_ur
@@ -56,6 +56,10 @@ class Scene:
     image_format: str = "png"
     category: str = "supported"
     ablation_tag: str | None = None
+    arrows: bool = False
+    dashed_grid: bool = False
+    show_origin: bool = False
+    end_labels: bool = False
 
 
 def _num(value: float) -> float:
@@ -146,7 +150,7 @@ def _refusal_scene(rng: np.random.Generator, i: int, split: str, suite: str) -> 
     if category == "near_parallel":
         ma, mb = ((0.52, 0.495) if not holdout else (0.518, 0.493))
         cross_x, cross_y = 4.0, 0.5
-        if suite in ("v3", "v4"):
+        if suite in ("v3", "v4", "v5"):
             ma, mb = 0.511, 0.487
             cross_x, cross_y = 3.5 + center, 0.32
         defaults = {"m_a": ma, "b_a": cross_y - ma * cross_x,
@@ -189,6 +193,19 @@ def _visible_interval(m: float, b: float, xlim: tuple[float, float], ylim: tuple
     return [_num(lo), _num(hi)] if lo < hi else None
 
 
+def _cross_style(scene: Scene, index: int) -> Scene:
+    # Keep logarithmic axes and the multiple-plot control in their v3 layouts.
+    if scene.category in {"logarithmic_axis", "multiple_frames"}:
+        return scene
+    if scene.category in {"supported", "no_visible_intersection"} and index % 5 == 1:
+        return scene
+    return replace(
+        scene, frame="cross", tick_direction="inout", legend="outside",
+        grid=index % 3 != 0, dashed_grid=index % 3 == 2, arrows=index % 4 != 0,
+        show_origin=index % 2 == 0, end_labels=index % 4 in (0, 1),
+    )
+
+
 def _render(scene: Scene, path: Path) -> dict[str, Any]:
     color_a, color_b = PALETTES[scene.palette]
     fig = plt.figure(figsize=(scene.width / 100, scene.height / 100), dpi=100, facecolor="white")
@@ -219,6 +236,30 @@ def _render(scene: Scene, path: Path) -> dict[str, Any]:
         spine.set_visible(scene.frame == "rectangle" or side in ("left", "bottom"))
         spine.set_color("black")
         spine.set_linewidth(1.35)
+    if scene.frame == "cross":
+        ax.set_xlabel("")
+        ax.set_ylabel("")
+        ax.spines["left"].set_position("zero")
+        ax.spines["bottom"].set_position("zero")
+        for spine in ax.spines.values():
+            spine.set_zorder(1.9)
+        ax.tick_params(direction="inout", length=6)
+        # Leave room for the perpendicular spine and for the nearby axis titles.
+        ax.set_xticklabels([f"{v:g}" if abs(v) > 1e-8 else "" for v in xticks], fontproperties=font)
+        ax.set_yticklabels([f"{v:g}" if abs(v) > 1e-8 else "" for v in yticks], fontproperties=font)
+        if scene.show_origin:
+            ax.annotate("0", (0, 0), xytext=(-7, -7), textcoords="offset points",
+                        ha="right", va="top", fontproperties=font)
+        if scene.grid:
+            ax.grid(True, color="#d8d8d8", linewidth=0.65, linestyle="--" if scene.dashed_grid else "-")
+        for marker, point, offset, title in (
+            (">", (scene.xlim[1], 0), (8, 0), "x"),
+            ("^", (0, scene.ylim[1]), (0, 4), "y"),
+        ):
+            if scene.arrows:
+                ax.plot(*point, marker=marker, markersize=5.5, color="black", clip_on=False, zorder=1.9)
+            ax.annotate(title, point, xytext=offset, textcoords="offset points",
+                        ha="left", va="bottom", fontproperties=font)
 
     xs = np.linspace(scene.xlim[0], scene.xlim[1], 900)
     ya = scene.m_a * xs + scene.b_a
@@ -228,17 +269,17 @@ def _render(scene: Scene, path: Path) -> dict[str, Any]:
     if scene.category == "coincident":
         yb = ya.copy()
     pixel_line_width = scene.line_width * 72 / 100
-    ax.plot(xs, ya, color=color_a, linewidth=pixel_line_width, solid_capstyle="round", label="A")
+    line_a = ax.plot(xs, ya, color=color_a, linewidth=pixel_line_width, solid_capstyle="round", label="A")[0]
     if scene.category == "vertical":
-        ax.axvline(0.5, color=color_b, linewidth=pixel_line_width, label="B")
+        line_b = ax.axvline(0.5, color=color_b, linewidth=pixel_line_width, label="B")
     else:
-        ax.plot(xs, yb, color=color_b, linewidth=pixel_line_width, solid_capstyle="round", label="B")
+        line_b = ax.plot(xs, yb, color=color_b, linewidth=pixel_line_width, solid_capstyle="round", label="B")[0]
     if scene.category == "wrong_middle_tick":
         labels = [f"{v:g}" for v in xticks]
         labels[len(labels) // 2] = f"{xticks[len(labels) // 2] + scene.step_x * 0.75:g}"
         ax.set_xticklabels(labels, fontproperties=font)
     if scene.category == "same_color":
-        ax.lines[1].set_color(color_a)
+        line_b.set_color(color_a)
     if scene.category == "missing_ticks":
         ax.set_xticks([])
         ax.set_yticks([])
@@ -248,8 +289,8 @@ def _render(scene: Scene, path: Path) -> dict[str, Any]:
         ax.set_xscale("log")
         ax.set_xlim(0.2, 8.0)
     if scene.category == "low_clarity":
-        ax.lines[0].set_alpha(0.15)
-        ax.lines[1].set_alpha(0.15)
+        line_a.set_alpha(0.15)
+        line_b.set_alpha(0.15)
     if scene.category == "line_occlusion":
         ax.axvspan(-0.15, 0.15, color="white", zorder=4)
     inset = None
@@ -267,8 +308,23 @@ def _render(scene: Scene, path: Path) -> dict[str, Any]:
             spine.set_color("black")
             spine.set_linewidth(1.2)
 
+    if scene.end_labels and scene.category in {"supported", "no_visible_intersection"}:
+        for label, color, m, b in (("a", color_a, scene.m_a, scene.b_a), ("b", color_b, scene.m_b, scene.b_b)):
+            visible = _visible_interval(m, b, scene.xlim, scene.ylim)
+            assert visible is not None
+            x = visible[0]
+            y = m * x + b
+            if abs(x - scene.xlim[0]) < 1e-5:
+                offset, ha, va = (-7, 0), "right", "center"
+            else:
+                offset, ha, va = ((4, 4), "center", "bottom") if y > 0 else ((4, -4), "center", "top")
+            ax.annotate(label, (x, y), xytext=offset, textcoords="offset points",
+                        ha=ha, va=va, color=color, fontproperties=font, annotation_clip=False)
+
     if scene.legend == "outside":
-        ax.legend(loc="center left", bbox_to_anchor=(1.02, 0.5), frameon=False,
+        # Keep the key away from the x arrow and axis title on the cross layout.
+        legend_y = 0.78 if scene.frame == "cross" else 0.5
+        ax.legend(loc="center left", bbox_to_anchor=(1.02, legend_y), frameon=False,
                   prop=font, handlelength=2.2, handleheight=0.65)
     else:
         loc = "upper left" if scene.legend == "inside_ul" else "upper right"
@@ -354,6 +410,8 @@ def generate(seed: int, split: str, output: Path, suite: str = "v2") -> dict[str
     truths: list[dict[str, Any]] = []
     scenes = [_family_scene(split, i, rng) for i in range(n_supported)]
     scenes += [_refusal_scene(rng, i, split, suite) for i in range(n_rejected)]
+    if suite == "v5":
+        scenes = [_cross_style(scene, i) for i, scene in enumerate(scenes)]
 
     for i, scene in enumerate(scenes):
         image_id = f"{suite}-{split}-{i + 1:03d}"

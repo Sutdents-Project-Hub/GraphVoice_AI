@@ -16,6 +16,7 @@ CHART_ARCHIVES = (
     "holdout-20261128-v3-safety",
     "coregraphics-20261128-v2-release",
     "holdout-20261201-v4",
+    "holdout-20261204-v5",
 )
 ASR_ARCHIVE = "asr-20261128-math-context-v3"
 # Supplementary condition runs evaluated later on an already frozen archive: (evidence dir, chart run id).

@@ -20,7 +20,7 @@ from app.vision import locate, parse
 def chart(
     frame="l_axis", direction="out", labels=("A", "B"), inside=False,
     colors=("#e4572e", "#1769aa"), wrong_tick=False, same_color=False, alpha=1.0, compact=False,
-    occlusion=None,
+    occlusion=None, cross_origin=None, cross_x_ticks=None, cross_bad_tick=False, missing_spine=None,
 ):
     fig, ax = plt.subplots(figsize=(6.4, 4.8) if compact else (8.4, 6.3), dpi=100 if compact else 120)
     fig.subplots_adjust(left=0.15, bottom=0.15, right=0.80, top=0.92)
@@ -43,6 +43,25 @@ def chart(
         ax.spines["right"].set_visible(False)
         ax.spines["left"].set_position("zero")
         ax.spines["bottom"].set_position("zero")
+        ax.spines["left"].set_zorder(1.9)
+        ax.spines["bottom"].set_zorder(1.9)
+        if missing_spine:
+            ax.spines[missing_spine].set_visible(False)
+        ax.grid(True, color="0.85", linestyle="--")
+        cross_x_ticks = cross_x_ticks or ticks
+        tick_labels = [str(tick) if tick else "" for tick in cross_x_ticks]
+        if cross_bad_tick:
+            tick_labels[1] = "-5"
+        ax.set_xticks(cross_x_ticks, tick_labels)
+        ax.set_yticks(ticks, [str(tick) if tick else "" for tick in ticks])
+        if cross_origin is not None:
+            ax.annotate(cross_origin, (0, 0), xytext=(-7, -6), textcoords="offset points",
+                        ha="right", va="top", fontsize=12)
+        ax.plot(6, 0, marker=">", color="black", clip_on=False)
+        ax.plot(0, 6, marker="^", color="black", clip_on=False)
+        ax.annotate("a", (-6, -3), xytext=(-10, 0), textcoords="offset points",
+                    ha="right", color=colors[0], annotation_clip=False)
+        fig.text(0.02, 0.35, "x-axis", color=colors[1], fontsize=17)
     ax.plot(
         [-6, 6], [5.55, -2.85] if occlusion else [-3, 3],
         color=colors[0], lw=2.5, label=labels[0], alpha=alpha,
@@ -84,7 +103,7 @@ def chart(
 def test_styles_keep_independent_calibration_and_pixel_color_identity(frame, direction, labels, inside, colors):
     scene = parse(chart(frame, direction, labels, inside, colors), "independent render", uuid4()).scene
     assert scene.quality.status == "ready", scene.quality.reason_codes
-    assert scene.parser_version == "2.1.0"
+    assert scene.parser_version == "2.2.0"
     assert next(e for e in scene.evidence if e.id == "plot").metadata["frame_type"] == frame
     assert all(len(axis.independent_checks) >= 1 for axis in (scene.axes.x, scene.axes.y))
     # The muted f has higher hue than g. Labels must follow actual stroke colors.
@@ -153,9 +172,40 @@ def test_small_plot_short_ticks_and_nearby_axis_titles():
     assert scene.axes.y.domain and scene.axes.y.domain == pytest.approx((-6, 6), abs=0.05)
 
 
-def test_cross_axes_remain_explicitly_unsupported():
-    with pytest.raises(QualityError, match="UNSUPPORTED_GRAPH"):
-        locate(np.asarray(chart(frame="cross")), DEFAULT_CONFIG)
+@pytest.mark.parametrize("origin", [None, "0"])
+def test_cross_axes_use_observed_ticks_and_visible_strokes(origin):
+    scene = parse(chart(frame="cross", direction="inout", cross_origin=origin), "interior axes", uuid4()).scene
+    assert scene.quality.status == "ready", scene.quality.reason_codes
+    plot = next(item for item in scene.evidence if item.id == "plot")
+    assert plot.metadata["frame_type"] == "cross"
+    x, y = plot.metadata["crossing_px"]
+    for axis, pixel in ((scene.axes.x, x), (scene.axes.y, y)):
+        assert axis.mapping and axis.independent_checks
+        assert axis.anchors[0].value * axis.anchors[1].value < 0
+        assert axis.mapping.value(pixel) == pytest.approx(0, abs=0.04)
+    cross = answer(scene, Intent(intent="intersection", series_ids=["series_a", "series_b"]))
+    assert cross.status == "answered"
+    assert (cross.values.x, cross.values.y) == pytest.approx((1, 0.5), abs=0.04)
+    read = answer(scene, Intent(intent="read_y", series_ids=["series_b"], x=-2))
+    assert read.status == "answered"
+    assert read.values.y == pytest.approx(2, abs=0.07)
+    hidden = answer(scene, Intent(intent="read_y", series_ids=["series_b"], x=6.5))
+    assert hidden.status == "out_of_domain" and hidden.values.y is None
+
+
+@pytest.mark.parametrize(
+    "kwargs,reason",
+    [({"cross_origin": "3"}, "ORIGIN_MISMATCH"), ({"wrong_tick": True}, "ORIGIN_MISMATCH"),
+     ({"cross_bad_tick": True}, "X_TICK_RESIDUAL"),
+     ({"cross_x_ticks": [-6, 6]}, "UNSUPPORTED_GRAPH"),
+     ({"missing_spine": "left"}, "UNSUPPORTED_GRAPH")],
+)
+def test_cross_axes_refuse_incomplete_or_contradictory_evidence(kwargs, reason):
+    scene = parse(chart(frame="cross", direction="inout", **kwargs), "uncertain axes", uuid4()).scene
+    assert scene.quality.status != "ready"
+    assert reason in scene.quality.reason_codes
+    reply = answer(scene, Intent(intent="intersection", series_ids=["series_a", "series_b"]))
+    assert reply.values.x is None and reply.values.y is None
 
 
 @pytest.mark.parametrize(
@@ -164,8 +214,10 @@ def test_cross_axes_remain_explicitly_unsupported():
         [((80, 60, 960, 900), "l_axis"), ((280, 220, 820, 760), "rectangle")],
         [((80, 60, 960, 900), "rectangle"), ((280, 220, 820, 760), "l_axis")],
         [((80, 100, 600, 900), "rectangle"), ((850, 120, 1450, 850), "l_axis")],
+        [((80, 100, 600, 900), "rectangle"), ((850, 120, 1450, 850), "cross")],
     ],
-    ids=["L_with_rectangular_inset", "rectangle_with_L_inset", "adjacent_rectangle_and_L"],
+    ids=["L_with_rectangular_inset", "rectangle_with_L_inset", "adjacent_rectangle_and_L",
+         "adjacent_rectangle_and_cross"],
 )
 def test_distinct_large_mixed_frames_are_rejected_before_any_scale_can_be_selected(frames):
     # Independent hand-drawn geometry, without research generator fixtures or
@@ -173,6 +225,11 @@ def test_distinct_large_mixed_frames_are_rejected_before_any_scale_can_be_select
     image = Image.new("RGB", (1600, 1050), "white")
     draw = ImageDraw.Draw(image)
     for (left, top, right, bottom), kind in frames:
+        if kind == "cross":
+            x, y = (left + right) // 2, (top + bottom) // 2
+            draw.line([(left, y), (right, y)], fill="black", width=3)
+            draw.line([(x, top), (x, bottom)], fill="black", width=3)
+            continue
         draw.line([(left, top), (left, bottom), (right, bottom)], fill="black", width=3)
         if kind == "rectangle":
             draw.line([(left, top), (right, top), (right, bottom)], fill="black", width=3)

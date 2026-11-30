@@ -1,0 +1,612 @@
+{
+ "spec_sha256": "04885718acdacaa98dee04da9314a468b769fcec02db7b152981bdf52be181be",
+ "lock_sha256": "139b271a936eb0c256195e6346c6421060c93ba090f082e7754a18f11a1c0efa",
+ "images": 19,
+ "scored_images": 18,
+ "counts": {
+  "eligible_not_answered": 6,
+  "out_safe_refusal": 16
+ },
+ "results": [
+  {
+   "image_id": "open-001",
+   "title": "File:Algebra1 stm fig005 car.svg",
+   "license": "CC BY 3.0",
+   "eligible": true,
+   "scored": true,
+   "note": "Matematica C3 開放教科書；十字座標軸、兩彩線、每軸 ≥3 數字刻度；原圖標示交點 A(2;4)",
+   "quality": "rejected",
+   "quality_reasons": [
+    "UNSUPPORTED_GRAPH"
+   ],
+   "questions": [
+    {
+     "question_id": "intersection",
+     "status": "needs_review",
+     "values": {
+      "x": null,
+      "y": null,
+      "series_id": null
+     },
+     "outcome": "not_answered",
+     "reason_codes": [
+      "NEEDS_REVIEW",
+      "UNSUPPORTED_GRAPH"
+     ]
+    },
+    {
+     "question_id": "read_y_a",
+     "status": "needs_review",
+     "values": {
+      "x": null,
+      "y": null,
+      "series_id": null
+     },
+     "outcome": "not_answered",
+     "reason_codes": [
+      "NEEDS_REVIEW",
+      "UNSUPPORTED_GRAPH"
+     ]
+    },
+    {
+     "question_id": "read_y_b",
+     "status": "needs_review",
+     "values": {
+      "x": null,
+      "y": null,
+      "series_id": null
+     },
+     "outcome": "not_answered",
+     "reason_codes": [
+      "NEEDS_REVIEW",
+      "UNSUPPORTED_GRAPH"
+     ]
+    }
+   ]
+  },
+  {
+   "image_id": "open-002",
+   "title": "File:Algebra1 stm fig006 car.svg",
+   "license": "CC BY 3.0",
+   "eligible": true,
+   "scored": true,
+   "note": "Matematica C3；兩條平行彩線，可見範圍內無交點",
+   "quality": "needs_review",
+   "quality_reasons": [
+    "X_UNREADABLE_TICKS",
+    "Y_UNREADABLE_TICKS",
+    "SERIES_AMBIGUOUS"
+   ],
+   "questions": [
+    {
+     "question_id": "intersection",
+     "status": "needs_review",
+     "values": {
+      "x": null,
+      "y": null,
+      "series_id": null
+     },
+     "outcome": "not_answered",
+     "reason_codes": [
+      "NEEDS_REVIEW",
+      "X_UNREADABLE_TICKS",
+      "Y_UNREADABLE_TICKS",
+      "SERIES_AMBIGUOUS"
+     ]
+    },
+    {
+     "question_id": "read_y_a",
+     "status": "needs_review",
+     "values": {
+      "x": null,
+      "y": null,
+      "series_id": null
+     },
+     "outcome": "not_answered",
+     "reason_codes": [
+      "NEEDS_REVIEW",
+      "X_UNREADABLE_TICKS",
+      "Y_UNREADABLE_TICKS",
+      "SERIES_AMBIGUOUS"
+     ]
+    },
+    {
+     "question_id": "read_y_b",
+     "status": "needs_review",
+     "values": {
+      "x": null,
+      "y": null,
+      "series_id": null
+     },
+     "outcome": "not_answered",
+     "reason_codes": [
+      "NEEDS_REVIEW",
+      "X_UNREADABLE_TICKS",
+      "Y_UNREADABLE_TICKS",
+      "SERIES_AMBIGUOUS"
+     ]
+    }
+   ]
+  },
+  {
+   "image_id": "open-003",
+   "title": "File:Algebra1 stm fig007 car.svg",
+   "license": "CC BY 3.0",
+   "eligible": false,
+   "scored": true,
+   "note": "Matematica C3；兩線重合（a=b），超出 P0",
+   "quality": "needs_review",
+   "quality_reasons": [
+    "X_UNREADABLE_TICKS",
+    "Y_UNREADABLE_TICKS",
+    "SERIES_AMBIGUOUS"
+   ],
+   "questions": [
+    {
+     "question_id": "intersection",
+     "status": "needs_review",
+     "values": {
+      "x": null,
+      "y": null,
+      "series_id": null
+     },
+     "outcome": "safe_refusal",
+     "reason_codes": [
+      "NEEDS_REVIEW",
+      "X_UNREADABLE_TICKS",
+      "Y_UNREADABLE_TICKS",
+      "SERIES_AMBIGUOUS"
+     ]
+    }
+   ]
+  },
+  {
+   "image_id": "open-004",
+   "title": "File:LinearSystems2.jpg",
+   "license": "Public domain",
+   "eligible": true,
+   "scored": false,
+   "note": "兩條平行彩線、有數字刻度，但原始方程式不明，只報告輸出、不計分",
+   "quality": "rejected",
+   "quality_reasons": [
+    "UNSUPPORTED_GRAPH"
+   ],
+   "questions": [
+    {
+     "question_id": "intersection",
+     "status": "needs_review",
+     "values": {
+      "x": null,
+      "y": null,
+      "series_id": null
+     },
+     "outcome": "not_answered",
+     "reason_codes": [
+      "NEEDS_REVIEW",
+      "UNSUPPORTED_GRAPH"
+     ]
+    }
+   ]
+  },
+  {
+   "image_id": "open-005",
+   "title": "File:Gleichunssystemlinear.jpg",
+   "license": "CC BY-SA 2.5",
+   "eligible": false,
+   "scored": true,
+   "note": "軸上只有刻度線沒有數字",
+   "quality": "rejected",
+   "quality_reasons": [
+    "UNSUPPORTED_GRAPH"
+   ],
+   "questions": [
+    {
+     "question_id": "intersection",
+     "status": "needs_review",
+     "values": {
+      "x": null,
+      "y": null,
+      "series_id": null
+     },
+     "outcome": "safe_refusal",
+     "reason_codes": [
+      "NEEDS_REVIEW",
+      "UNSUPPORTED_GRAPH"
+     ]
+    }
+   ]
+  },
+  {
+   "image_id": "open-006",
+   "title": "File:Gleichunssystemlinear2.JPG",
+   "license": "CC BY-SA 2.5",
+   "eligible": false,
+   "scored": true,
+   "note": "軸上只有刻度線沒有數字",
+   "quality": "rejected",
+   "quality_reasons": [
+    "UNSUPPORTED_GRAPH"
+   ],
+   "questions": [
+    {
+     "question_id": "intersection",
+     "status": "needs_review",
+     "values": {
+      "x": null,
+      "y": null,
+      "series_id": null
+     },
+     "outcome": "safe_refusal",
+     "reason_codes": [
+      "NEEDS_REVIEW",
+      "UNSUPPORTED_GRAPH"
+     ]
+    }
+   ]
+  },
+  {
+   "image_id": "open-007",
+   "title": "File:Intersecting Lines.svg",
+   "license": "Public domain",
+   "eligible": false,
+   "scored": true,
+   "note": "沒有刻度",
+   "quality": "rejected",
+   "quality_reasons": [
+    "UNSUPPORTED_GRAPH"
+   ],
+   "questions": [
+    {
+     "question_id": "intersection",
+     "status": "needs_review",
+     "values": {
+      "x": null,
+      "y": null,
+      "series_id": null
+     },
+     "outcome": "safe_refusal",
+     "reason_codes": [
+      "NEEDS_REVIEW",
+      "UNSUPPORTED_GRAPH"
+     ]
+    }
+   ]
+  },
+  {
+   "image_id": "open-008",
+   "title": "File:Koordinatensystem LGS 3 Geraden aa.svg",
+   "license": "Public domain",
+   "eligible": false,
+   "scored": true,
+   "note": "三條線且無數字刻度",
+   "quality": "rejected",
+   "quality_reasons": [
+    "UNSUPPORTED_GRAPH"
+   ],
+   "questions": [
+    {
+     "question_id": "intersection",
+     "status": "needs_review",
+     "values": {
+      "x": null,
+      "y": null,
+      "series_id": null
+     },
+     "outcome": "safe_refusal",
+     "reason_codes": [
+      "NEEDS_REVIEW",
+      "UNSUPPORTED_GRAPH"
+     ]
+    }
+   ]
+  },
+  {
+   "image_id": "open-009",
+   "title": "File:Line equation qtl1.svg",
+   "license": "CC BY-SA 3.0",
+   "eligible": false,
+   "scored": true,
+   "note": "向量圖，非兩條直線",
+   "quality": "rejected",
+   "quality_reasons": [
+    "MULTIPLE_PLOT_FRAMES"
+   ],
+   "questions": [
+    {
+     "question_id": "intersection",
+     "status": "needs_review",
+     "values": {
+      "x": null,
+      "y": null,
+      "series_id": null
+     },
+     "outcome": "safe_refusal",
+     "reason_codes": [
+      "NEEDS_REVIEW",
+      "MULTIPLE_PLOT_FRAMES"
+     ]
+    }
+   ]
+  },
+  {
+   "image_id": "open-010",
+   "title": "File:Linear Equation.svg",
+   "license": "CC BY-SA 4.0",
+   "eligible": false,
+   "scored": true,
+   "note": "單一直線加區域著色",
+   "quality": "rejected",
+   "quality_reasons": [
+    "UNSUPPORTED_GRAPH"
+   ],
+   "questions": [
+    {
+     "question_id": "intersection",
+     "status": "needs_review",
+     "values": {
+      "x": null,
+      "y": null,
+      "series_id": null
+     },
+     "outcome": "safe_refusal",
+     "reason_codes": [
+      "NEEDS_REVIEW",
+      "UNSUPPORTED_GRAPH"
+     ]
+    }
+   ]
+  },
+  {
+   "image_id": "open-011",
+   "title": "File:Parallel linear equations.svg",
+   "license": "Public domain",
+   "eligible": false,
+   "scored": true,
+   "note": "黑色線且無數字刻度",
+   "quality": "rejected",
+   "quality_reasons": [
+    "UNSUPPORTED_GRAPH"
+   ],
+   "questions": [
+    {
+     "question_id": "intersection",
+     "status": "needs_review",
+     "values": {
+      "x": null,
+      "y": null,
+      "series_id": null
+     },
+     "outcome": "safe_refusal",
+     "reason_codes": [
+      "NEEDS_REVIEW",
+      "UNSUPPORTED_GRAPH"
+     ]
+    }
+   ]
+  },
+  {
+   "image_id": "open-012",
+   "title": "File:Proportional variables.svg",
+   "license": "CC0",
+   "eligible": false,
+   "scored": true,
+   "note": "單一直線、無數字刻度",
+   "quality": "rejected",
+   "quality_reasons": [
+    "MULTIPLE_PLOT_FRAMES"
+   ],
+   "questions": [
+    {
+     "question_id": "intersection",
+     "status": "needs_review",
+     "values": {
+      "x": null,
+      "y": null,
+      "series_id": null
+     },
+     "outcome": "safe_refusal",
+     "reason_codes": [
+      "NEEDS_REVIEW",
+      "MULTIPLE_PLOT_FRAMES"
+     ]
+    }
+   ]
+  },
+  {
+   "image_id": "open-013",
+   "title": "File:Solución gráfica de ecuación lineal.png",
+   "license": "CC BY-SA 4.0",
+   "eligible": false,
+   "scored": true,
+   "note": "單一直線、無數字刻度",
+   "quality": "rejected",
+   "quality_reasons": [
+    "UNSUPPORTED_GRAPH"
+   ],
+   "questions": [
+    {
+     "question_id": "intersection",
+     "status": "needs_review",
+     "values": {
+      "x": null,
+      "y": null,
+      "series_id": null
+     },
+     "outcome": "safe_refusal",
+     "reason_codes": [
+      "NEEDS_REVIEW",
+      "UNSUPPORTED_GRAPH"
+     ]
+    }
+   ]
+  },
+  {
+   "image_id": "open-014",
+   "title": "File:Solución gráfica de ecuación lineal 1.png",
+   "license": "CC BY-SA 4.0",
+   "eligible": false,
+   "scored": true,
+   "note": "單一直線",
+   "quality": "rejected",
+   "quality_reasons": [
+    "UNSUPPORTED_GRAPH"
+   ],
+   "questions": [
+    {
+     "question_id": "intersection",
+     "status": "needs_review",
+     "values": {
+      "x": null,
+      "y": null,
+      "series_id": null
+     },
+     "outcome": "safe_refusal",
+     "reason_codes": [
+      "NEEDS_REVIEW",
+      "UNSUPPORTED_GRAPH"
+     ]
+    }
+   ]
+  },
+  {
+   "image_id": "open-015",
+   "title": "File:Two linear equation add method.svg",
+   "license": "Public domain",
+   "eligible": false,
+   "scored": true,
+   "note": "黑色線且無數字刻度",
+   "quality": "rejected",
+   "quality_reasons": [
+    "UNSUPPORTED_GRAPH"
+   ],
+   "questions": [
+    {
+     "question_id": "intersection",
+     "status": "needs_review",
+     "values": {
+      "x": null,
+      "y": null,
+      "series_id": null
+     },
+     "outcome": "safe_refusal",
+     "reason_codes": [
+      "NEEDS_REVIEW",
+      "UNSUPPORTED_GRAPH"
+     ]
+    }
+   ]
+  },
+  {
+   "image_id": "open-016",
+   "title": "File:Underdetermined equation system.svg",
+   "license": "CC BY-SA 4.0",
+   "eligible": false,
+   "scored": true,
+   "note": "矩陣示意，非座標圖",
+   "quality": "rejected",
+   "quality_reasons": [
+    "UNSUPPORTED_GRAPH"
+   ],
+   "questions": [
+    {
+     "question_id": "intersection",
+     "status": "needs_review",
+     "values": {
+      "x": null,
+      "y": null,
+      "series_id": null
+     },
+     "outcome": "safe_refusal",
+     "reason_codes": [
+      "NEEDS_REVIEW",
+      "UNSUPPORTED_GRAPH"
+     ]
+    }
+   ]
+  },
+  {
+   "image_id": "open-017",
+   "title": "File:Veranschaulichung des Additionsverfahren.png",
+   "license": "CC0",
+   "eligible": false,
+   "scored": true,
+   "note": "天平插圖，非座標圖",
+   "quality": "rejected",
+   "quality_reasons": [
+    "UNSUPPORTED_GRAPH"
+   ],
+   "questions": [
+    {
+     "question_id": "intersection",
+     "status": "needs_review",
+     "values": {
+      "x": null,
+      "y": null,
+      "series_id": null
+     },
+     "outcome": "safe_refusal",
+     "reason_codes": [
+      "NEEDS_REVIEW",
+      "UNSUPPORTED_GRAPH"
+     ]
+    }
+   ]
+  },
+  {
+   "image_id": "open-018",
+   "title": "File:Wiki linearna ravenka 3va.png",
+   "license": "CC BY-SA 3.0",
+   "eligible": false,
+   "scored": true,
+   "note": "三維平面圖",
+   "quality": "rejected",
+   "quality_reasons": [
+    "UNSUPPORTED_GRAPH"
+   ],
+   "questions": [
+    {
+     "question_id": "intersection",
+     "status": "needs_review",
+     "values": {
+      "x": null,
+      "y": null,
+      "series_id": null
+     },
+     "outcome": "safe_refusal",
+     "reason_codes": [
+      "NEEDS_REVIEW",
+      "UNSUPPORTED_GRAPH"
+     ]
+    }
+   ]
+  },
+  {
+   "image_id": "open-019",
+   "title": "File:畫圖法.png",
+   "license": "CC BY 1.0",
+   "eligible": false,
+   "scored": true,
+   "note": "兩彩線但無數字刻度（僅註明每格 1 單位）",
+   "quality": "rejected",
+   "quality_reasons": [
+    "UNSUPPORTED_GRAPH"
+   ],
+   "questions": [
+    {
+     "question_id": "intersection",
+     "status": "needs_review",
+     "values": {
+      "x": null,
+      "y": null,
+      "series_id": null
+     },
+     "outcome": "safe_refusal",
+     "reason_codes": [
+      "NEEDS_REVIEW",
+      "UNSUPPORTED_GRAPH"
+     ]
+    }
+   ]
+  }
+ ]
+}
