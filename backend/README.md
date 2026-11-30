@@ -38,6 +38,11 @@ SHA-256 為 `60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe`�
 
 影像候選及意圖送出需工作台授權選項。外部模型只可回傳候選或白名單意圖，數值答案由本機校驗後的場景計算。語音提供者與傳輸位置會在錄音確認流程說明。研究批次可用 `--dry-run` 查配對範圍和試算。實際雲端評測需要 `--allow-cloud`、核准的請求額度和 `--max-estimated-cost`。本次完成乾跑。
 
+## 研究與操作腳本
+
+- `scripts.evaluate_open_materials`：下載並鎖定 Wikimedia Commons 開放授權圖，以事先寫定的答案評分條件 B。
+- `scripts.voice_walkthrough`：後端執行中時，以 Meijia 合成語音走完轉寫、提問與朗讀。結果見 [操作測試紀錄](../docs/operation-test-log.md)。
+
 ## 驗證
 
 ```bash
