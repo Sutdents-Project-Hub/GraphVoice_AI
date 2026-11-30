@@ -43,7 +43,7 @@ B 的 90 個正確答案包括 87 個數值答覆與 3 個圖內無交點。30 �
 
 拿掉第三刻度校驗後，錯誤中間刻度 `holdout-031` 與跳刻度 `holdout-038` 被錯誤放行。移除敏感度後，近平行 `holdout-032` 回傳不穩定交點。C 由評分端從繪圖參數建立已知幾何，定位數值引擎的上限。它不代表人工核對過的實際教材，亦未加計到 B。
 
-實際教材範圍檢查另用 University of Waterloo CEMC 的 [Lesson 1 圖 XT1a](https://courseware.cemc.uwaterloo.ca/42/assignments/1133/4)，CC BY-NC-SA 4.0，414 × 406。原圖含方程式標籤且缺完整矩形圖框，程式回 `UNSUPPORTED_GRAPH`，問答無座標。此圖僅在本機檢查，排除於正式分母與所有外部模型輸入。OpenStax 候選含虛線，亦有 [LLM 使用限制](https://openstax.org/books/algebra-1/pages/2-2-3-graphs-of-systems-of-equations)，未納入評測。目前合格教材集 N=0。
+實際教材範圍檢查另用 University of Waterloo CEMC 的 [Lesson 1 圖 XT1a](https://courseware.cemc.uwaterloo.ca/42/assignments/1133/4)，CC BY-NC-SA 4.0，414 × 406。原圖含方程式標籤且缺完整矩形圖框，程式回 `UNSUPPORTED_GRAPH`，問答無座標。此圖僅在本機檢查，排除於正式分母與所有外部模型輸入。OpenStax 候選含虛線，亦有 [LLM 使用限制](https://openstax.org/books/algebra-1/pages/2-2-3-graphs-of-systems-of-equations)，未納入評測。目前合格教材集 N=0。2026-11-30 另以 Wikimedia Commons 開放授權圖補做第三方檢查，見[末節](#2026-11-30-十字座標軸與第三方開放授權圖)。
 
 ## 重建與查證
 
@@ -195,3 +195,37 @@ v3 回歸多答對 12 題，原本答對的題目全部維持正確。v4 是新�
 ```
 
 `scripts.freeze` 的 `--dev` 只檢查一個開發集；v4 對其他所有資料集的擴充隔離是執行當下另外比對的，比對方法見 [v4 報告](../backend/research/evidence/holdout-20261201-v4/report.md)。
+
+## 2026-11-30 十字座標軸與第三方開放授權圖
+
+### 第三方開放授權圖（基準）
+
+19 張圖取自 Wikimedia Commons，授權為公有領域、CC0、CC BY 或 CC BY-SA。其中 3 張出自義大利開放高中教科書 *Matematica C3*（Dimitrios Vrettos，CC BY 3.0），原始 TikZ 檔有精確方程式，可作正確答案來源。資格、題目與答案在執行前寫入 [spec.json](../backend/research/open-materials/spec.json)；圖像以 900 px 寬下載、透明背景疊白底，授權、作者頁與雜湊記在 [sources.lock.json](../backend/research/open-materials/sources.lock.json)。圖像不放進 repository。台灣教育雲有 CC BY-NC 授權的直線與聯立方程式教材，但下載需登入，本次未取得。
+
+第一次執行時，符合 P0 內容的兩張教科書圖（fig005 交點 A(2;4)、fig006 兩平行線）共 6 題全部轉核對，原因是十字座標軸不支援；16 張超範圍圖 16/16 安全拒答，0 個無根據數字。 [基準報告](../backend/research/evidence/open-materials-20261130-baseline/report.md)
+
+### 十字軸支援
+
+依上述缺口新增十字軸版型，只用新產生的 `--suite v5` 合成開發集（seed `20261202`、`20261203`）調整，開發過程不讀取開放教材與任何封存集。兩軸須在資料區內近乎垂直交叉並向兩側延伸，每軸至少三個線性刻度並通過第三刻度檢查，正負刻度推得的原點須與交叉處吻合；與矩形或 L 軸同時成立、或有多組十字軸時要求核對。解析版本 2.2.0。開發集 15/96 → 48/96（十字軸 0/78 → 33/78），錯答與超範圍座標維持 0。
+
+| 圖集 | 答對／可答 | 錯答／已回答 | 安全拒答／超範圍 | 超範圍座標 |
+|---|---:|---:|---:|---:|
+| **v5 全新封存（seed `20261204`）** | **68/120** | **0/68** | **12/12** | **0** |
+| └ 十字軸／L 軸／矩形 | 50/96、12/12、6/12 | — | — | — |
+| v1 回歸 | 90/90 | 0/90 | 10/10 | 0 |
+| v3 回歸 | 92/120 | 0/92 | 12/12 | 0 |
+| v4 回歸 | 70/120 | 0/70 | 12/12 | 0 |
+
+v1、v3、v4 共 364 題的狀態與正誤逐題和修改前一致。v5 凍結前以 `scripts.freeze --compare` 對 12 個既有資料集核對 family 與圖像雜湊，交集皆為 0。 [v5 封存](../backend/research/evidence/holdout-20261204-v5/report.md) · [v1](../backend/research/evidence/v1-replay-20261204-cross/summary.json) · [v3](../backend/research/evidence/v3-replay-20261204-cross/summary.json) · [v4](../backend/research/evidence/v4-replay-20261204-cross/summary.json)
+
+### 實作完成後的開放教材獨立檢查
+
+同一份 spec 與相同雜湊的圖重新執行，沒有據此修改程式。fig005 仍為 `UNSUPPORTED_GRAPH`；fig006 已辨識為十字軸，但 x／y 刻度讀不出且線條身分不明確，仍轉核對；超範圍 16/16 安全拒答。**合成十字軸的進步沒有轉移到這兩張 LaTeX／TikZ 教科書圖**（Computer Modern 字型、負號字元、虛線格線、線端標籤）。真實教材上安全性維持，但自動作答仍為 0/6。 [獨立檢查](../backend/research/evidence/open-materials-20261130-cross/report.md)
+
+```bash
+.venv/bin/python -m scripts.evaluate_open_materials fetch --output research/generated/open-materials
+.venv/bin/python -m scripts.evaluate_open_materials evaluate --images research/generated/open-materials \
+  --output research/runs/open-materials-<日期>
+.venv/bin/python -m scripts.generate_data_v2 --suite v5 --seed 20261204 --split holdout \
+  --output research/generated/holdout-v5
+```

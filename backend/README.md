@@ -58,4 +58,6 @@ SHA-256 為 `60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe`�
 
 重建同分布的新評測圖可用 `scripts.generate_data_v2 --suite v4`。v4 沿用 v3 的版型與拒答類別，使用獨立 seed，正式推論前須以圖像雜湊與幾何 family 檢查資料隔離。 [v4 封存結果](research/evidence/holdout-20261201-v4/report.md)
 
+解析器 2.2.0 支援清楚的十字座標軸。兩軸在資料區內近乎垂直相交，每軸至少讀到三個線性刻度，且正負刻度推得的原點須與實際交叉處吻合。原點可共用一個 `0` 或省略標籤。若刻度、圖框或線條有疑義，系統會要求核對。`scripts.generate_data_v2 --suite v5` 可重建含十字軸、淡色格線、箭頭和負刻度的合成評測圖。 [v5 封存結果](research/evidence/holdout-20261204-v5/report.md)
+
 內建範例的數字刻度使用 Matplotlib 隨附的 DejaVu Sans 字型；授權文件隨套件提供。範例由 Pillow 在執行時繪製。

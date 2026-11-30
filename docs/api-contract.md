@@ -39,7 +39,7 @@ reason codes 至少 UNSUPPORTED_GRAPH, UNREADABLE_TICKS, INSUFFICIENT_ANCHORS, N
 - `GET /v1/evaluation-summary` 回傳 `runs`、`model_sources` 與可選的 `asr`，只讀固定白名單中的 `summary.json`、`manifest.json` 並選取公開欄位。未執行的條件標 `NOT_RUN` 且計數為 `null`。對已凍結封存補跑的條件（目前為 v3 的 `A-codex-cli`）只有在補跑紀錄的資料集雜湊與該封存清單相同時才附加，並以 `reason` 說明來源。缺檔或不符結構的封存略過。摘要介面不含場景、逐字稿、逐題預測及評分真值。
 - `GET /v1/examples` 回範例清單，`GET /v1/examples/{id}` 回 PNG。前端接著用 `POST /v1/scenes` 上傳同一張圖並解讀。所有場景操作回 `SceneResponse` 或公開的 error envelope。
 - 證據 ID `image` 為重編碼原圖，`mask-1`、`mask-2` 為辨識色罩，結果附可點查的 evidence IDs。證據、場景及語音回應使用 `Cache-Control: no-store`。
-- 自動模式的 `plot_box` 證據以 `metadata.frame_type` 標示 `rectangle` 或 `l_axis`。已確認的圖例以 `legend` 證據記錄，配對來自短色段的像素色相及鄰接文字 OCR。
+- 自動模式的 `plot_box` 證據以 `metadata.frame_type` 標示 `rectangle`、`l_axis` 或 `cross`（十字軸）。已確認的圖例以 `legend` 證據記錄，配對來自短色段的像素色相及鄰接文字 OCR。
 - 教師校正接收 `TeacherInput`，包含圖框、各軸 2–12 個刻度、每線兩個像素點、修正原因與確認。以新的場景識別碼和 `parent_scene_id` 回傳，沿用原圖的到期時間。刪除任何衍生場景會刪除同一圖族的場景、圖像和問題結果。
 - 問答由前端帶上一個結果 ID，後端只取同場景、同 session 的已保存結果。TTS 接收 `scene_id` 和 `result_id`，讀該筆驗證過的文字並回 WAV。ASR 的 multipart 欄位為 `audio`。
 - 轉寫回傳 `text` 原文、`source` 和 `confirmation_hints`。本機語音提示可能請使用者核對同音詞、負號與數字，使用者可自行更正後才作為問題送出。
