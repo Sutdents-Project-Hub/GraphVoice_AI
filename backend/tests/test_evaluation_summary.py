@@ -20,11 +20,18 @@ def test_evaluation_summary_uses_real_public_aggregates():
         assert run["manifest_sha256"] == hashlib.sha256((root / "manifest.json").read_bytes()).hexdigest()
         data = json.loads(summary)
         for row in run["conditions"]:
+            if row["id"] == "A-codex-cli":
+                continue
             assert row["status"] == data["conditions"][row["id"]]["status"]
             for field in evaluation_summary.COUNT_FIELDS:
                 assert row[field] == data["conditions"][row["id"]].get(field)
+    v3 = next(run for run in payload["runs"] if run["run_id"] == "holdout-20261128-v3-safety")
+    codex = next(row for row in v3["conditions"] if row["id"] == "A-codex-cli")
+    archived = json.loads((evaluation_summary.EVIDENCE_ROOT / "codex-a-20261130-v3" / "summary.json").read_text())
+    for field in evaluation_summary.COUNT_FIELDS:
+        assert codex[field] == archived["metrics"][field]
     assert payload["asr"]["checks"] == 62
-    assert [source["status"] for source in payload["model_sources"]] == ["measured", "measured", "NOT_RUN"]
+    assert [source["status"] for source in payload["model_sources"]] == ["measured", "measured", "measured"]
     assert "inference-input" not in response.text and "truth.jsonl" not in response.text
 
 
@@ -40,3 +47,21 @@ def test_missing_or_unreadable_archive_does_not_read_truth(tmp_path, monkeypatch
     assert response.status_code == 200
     assert response.json()["runs"] == [] and response.json()["asr"] is None
     assert "evaluator-only fixture" not in response.text
+
+
+def test_supplementary_condition_requires_matching_frozen_dataset(tmp_path, monkeypatch):
+    real = evaluation_summary.EVIDENCE_ROOT
+    archive_id, target = evaluation_summary.SUPPLEMENTARY_CONDITIONS[0]
+    for name in (archive_id, target):
+        (tmp_path / name).mkdir()
+        for file in ("summary.json", "manifest.json"):
+            if (real / name / file).exists():
+                (tmp_path / name / file).write_bytes((real / name / file).read_bytes())
+    extra = json.loads((tmp_path / archive_id / "summary.json").read_text())
+    extra["dataset"] = {"manifest.json": "0" * 64}
+    (tmp_path / archive_id / "summary.json").write_text(json.dumps(extra))
+    monkeypatch.setattr(evaluation_summary, "EVIDENCE_ROOT", tmp_path)
+    monkeypatch.setattr(evaluation_summary, "CHART_ARCHIVES", (target,))
+    with TestClient(app) as client:
+        payload = client.get("/v1/evaluation-summary").json()
+    assert [row["id"] for row in payload["runs"][0]["conditions"]] == ["B"]

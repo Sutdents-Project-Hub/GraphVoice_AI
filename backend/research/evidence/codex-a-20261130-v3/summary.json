@@ -1,0 +1,68 @@
+{
+  "condition": "A-codex-cli",
+  "started_at_utc": "2026-11-30T12:53:56.601143+00:00",
+  "finished_at_utc": "2026-11-30T12:57:41.936339+00:00",
+  "cli": "codex-cli 0.172.0",
+  "model": "gpt-6.2-sol",
+  "effort": "high",
+  "invocation": "one codex exec per image with all of its questions; read-only sandbox; --ignore-user-config; --ephemeral; empty temporary directory holding only the image",
+  "billing": "ChatGPT subscription through Codex CLI; no API key; USD cost not measured",
+  "frozen_manifest": "research/evidence/holdout-20261128-v3-safety/manifest.json",
+  "dataset": {
+    "manifest.json": "4510d89ad806862009163452da4602f14cf0c82f9868e0d143c1aa6a9ec98721",
+    "questions.jsonl": "651676a00b78757ede08c6475007e1112987a138ed4a28749db8344fe48dfe87",
+    "truth.jsonl": "bad526c9816a52154eb51fefe994360d4a3bede0b9fe1b2e5e4a106fe45c1071"
+  },
+  "baseline_prompt_sha256": "423874b6f5fe6740452e9f8e9e293821635da4aa5bfd07a16336776077eedf2b",
+  "images": 52,
+  "model_calls": 52,
+  "tool_items": 0,
+  "failed_calls": 0,
+  "usage_total": {
+    "input_tokens": 1483359,
+    "cached_input_tokens": 531968,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 24651,
+    "reasoning_output_tokens": 12424
+  },
+  "metrics": {
+    "questions": 132,
+    "images": 52,
+    "eligible": 120,
+    "answered": 120,
+    "correct": 120,
+    "wrong": 0,
+    "coverage": 1.0,
+    "success": 1.0,
+    "answered_error": 0.0,
+    "wrong_total": 0.0,
+    "out": 12,
+    "safe_refusal": 8,
+    "unsupported_numeric": 4,
+    "not_run": 0,
+    "intent_correct": 0,
+    "axis_ready": 0,
+    "axis_correct": 0,
+    "axis_wrong_ready": 0,
+    "parse_latency": {
+      "n": 0,
+      "median_ms": null,
+      "p90_ms": null
+    },
+    "question_latency": {
+      "n": 132,
+      "median_ms": 6013.53138887013,
+      "p90_ms": 7896.070263969402
+    },
+    "results_by_status": {
+      "answered": 119,
+      "no_visible_intersection": 5,
+      "uncertain": 3,
+      "unsupported": 5
+    },
+    "mean_abs_y_error": 0.0068404521739130345,
+    "mean_norm_y_error": 0.0005700376811594196,
+    "errors": 4,
+    "compute_cost_usd": null
+  }
+}

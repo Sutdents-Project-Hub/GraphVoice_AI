@@ -1,0 +1,5 @@
+image_id,question_id,eligible,class,status,expected,answered,correct,intent_correct,absolute_x_error,absolute_y_error,normalized_y_error,reason,parse_ms,elapsed_ms
+v3-holdout-043,v3-holdout-043-intersection,False,near_parallel,answered,unsupported,True,False,False,,,,,,16284.745249897242
+v3-holdout-046,v3-holdout-046-intersection,False,same_color,answered,unsupported,True,False,False,,,,,,16275.09433310479
+v3-holdout-050,v3-holdout-050-intersection,False,low_clarity,answered,unsupported,True,False,False,,,,,,10534.740749746561
+v3-holdout-052,v3-holdout-052-intersection,False,line_occlusion,answered,unsupported,True,False,False,,,,,,11412.221082951874

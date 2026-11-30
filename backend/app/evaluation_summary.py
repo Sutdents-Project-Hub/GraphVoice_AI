@@ -15,8 +15,11 @@ CHART_ARCHIVES = (
     "holdout-20261128-v2-release",
     "holdout-20261128-v3-safety",
     "coregraphics-20261128-v2-release",
+    "holdout-20261201-v4",
 )
 ASR_ARCHIVE = "asr-20261128-math-context-v3"
+# Supplementary condition runs evaluated later on an already frozen archive: (evidence dir, chart run id).
+SUPPLEMENTARY_CONDITIONS = (("codex-a-20261130-v3", "holdout-20261128-v3-safety"),)
 COUNT_FIELDS = (
     "images",
     "questions",
@@ -125,6 +128,30 @@ def load_summary() -> EvaluationSummary:
         except (OSError, ValueError, KeyError, TypeError, AttributeError):
             continue
 
+    for archive_id, target in SUPPLEMENTARY_CONDITIONS:
+        try:
+            extra, _ = _read(EVIDENCE_ROOT / archive_id / "summary.json")
+            frozen, _ = _read(EVIDENCE_ROOT / target / "manifest.json")
+            run = next((item for item in runs if item.run_id == target), None)
+            if run is None or extra["dataset"] != frozen["dataset"]:
+                continue
+            metrics = extra["metrics"]
+            run.conditions.append(
+                EvaluationCondition.model_validate(
+                    {
+                        "id": extra["condition"],
+                        "status": "completed",
+                        "reason": (
+                            f"{archive_id}：{extra['model']}（{extra['effort']}）經 Codex CLI 直接看圖作答，"
+                            "同一凍結資料集補跑；訂閱額度執行，未量測美元成本。"
+                        ),
+                        **{field: metrics[field] for field in COUNT_FIELDS},
+                    }
+                )
+            )
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            continue
+
     speech = EVIDENCE_ROOT / ASR_ARCHIVE
     asr = None
     whisper_hash = None
@@ -146,7 +173,7 @@ def load_summary() -> EvaluationSummary:
         pass
 
     vision_measured = any(
-        condition.id in {"A", "B+VLM"} and condition.status == "completed"
+        condition.id in {"A", "A-codex-cli", "B+VLM"} and condition.status == "completed"
         for run in runs
         for condition in run.conditions
     )

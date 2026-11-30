@@ -1,0 +1,990 @@
+[
+  {
+    "image_id": "v3-holdout-001",
+    "prompt_sha256": "5b7b29bcb21b1d5bd2906d058b5fcff1c210435ba0a2a41f18d1bf5a1068c322",
+    "attempts": [
+      {
+        "exit_code": 0,
+        "elapsed_ms": 23688.210791908205,
+        "usage": {
+          "input_tokens": 28288,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 567,
+          "reasoning_output_tokens": 361
+        },
+        "tool_items": 0,
+        "stderr_tail": ""
+      }
+    ]
+  },
+  {
+    "image_id": "v3-holdout-002",
+    "prompt_sha256": "51a6b96040f8f0a35cb11a17c0911abca5dc54550be079b150613b6394f74bdb",
+    "attempts": [
+      {
+        "exit_code": 0,
+        "elapsed_ms": 20991.122332867235,
+        "usage": {
+          "input_tokens": 28493,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 420,
+          "reasoning_output_tokens": 174
+        },
+        "tool_items": 0,
+        "stderr_tail": ""
+      }
+    ]
+  },
+  {
+    "image_id": "v3-holdout-003",
+    "prompt_sha256": "6f77791d098e49aeb65fcd96cda43703d3ca5d49f12cfced46eae1637f55efc0",
+    "attempts": [
+      {
+        "exit_code": 0,
+        "elapsed_ms": 23340.755040757358,
+        "usage": {
+          "input_tokens": 28753,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 542,
+          "reasoning_output_tokens": 284
+        },
+        "tool_items": 0,
+        "stderr_tail": ""
+      }
+    ]
+  },
+  {
+    "image_id": "v3-holdout-004",
+    "prompt_sha256": "a184f6e9d21ebdafded8eaf622e259d49d2a935140b871b2d82925226dafd0a4",
+    "attempts": [
+      {
+        "exit_code": 0,
+        "elapsed_ms": 20859.853334259242,
+        "usage": {
+          "input_tokens": 29247,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 394,
+          "reasoning_output_tokens": 122
+        },
+        "tool_items": 0,
+        "stderr_tail": ""
+      }
+    ]
+  },
+  {
+    "image_id": "v3-holdout-005",
+    "prompt_sha256": "8c1146d990f43c8e642b0ddd61a25f887fec882c1a68260792e79f91a24f8129",
+    "attempts": [
+      {
+        "exit_code": 0,
+        "elapsed_ms": 17683.180207852274,
+        "usage": {
+          "input_tokens": 28288,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 544,
+          "reasoning_output_tokens": 279
+        },
+        "tool_items": 0,
+        "stderr_tail": ""
+      }
+    ]
+  },
+  {
+    "image_id": "v3-holdout-006",
+    "prompt_sha256": "24234aedd8b464f3483ce78ae00cf0d2fb1ebf2a4097fd015bf4d47050840acb",
+    "attempts": [
+      {
+        "exit_code": 0,
+        "elapsed_ms": 17788.00904098898,
+        "usage": {
+          "input_tokens": 28498,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 559,
+          "reasoning_output_tokens": 272
+        },
+        "tool_items": 0,
+        "stderr_tail": ""
+      }
+    ]
+  },
+  {
+    "image_id": "v3-holdout-007",
+    "prompt_sha256": "092e96b6f01a4bdd8df51b4e3bb8d4c4fef8386f2a3b4d1a3b18a57097709c5f",
+    "attempts": [
+      {
+        "exit_code": 0,
+        "elapsed_ms": 19390.232333913445,
+        "usage": {
+          "input_tokens": 28753,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 564,
+          "reasoning_output_tokens": 290
+        },
+        "tool_items": 0,
+        "stderr_tail": ""
+      }
+    ]
+  },
+  {
+    "image_id": "v3-holdout-008",
+    "prompt_sha256": "a3df5caaeb528b4fe85794074e29ee47b4b5c4870f69dd519610198cad1a1741",
+    "attempts": [
+      {
+        "exit_code": 0,
+        "elapsed_ms": 15025.139667093754,
+        "usage": {
+          "input_tokens": 29250,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 393,
+          "reasoning_output_tokens": 107
+        },
+        "tool_items": 0,
+        "stderr_tail": ""
+      }
+    ]
+  },
+  {
+    "image_id": "v3-holdout-009",
+    "prompt_sha256": "52d61caf5e4da7df3d46c323389200cd6ff1493b3f789fd57832f34bc6228abc",
+    "attempts": [
+      {
+        "exit_code": 0,
+        "elapsed_ms": 18905.635208822787,
+        "usage": {
+          "input_tokens": 28288,
+          "cached_input_tokens": 27264,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 623,
+          "reasoning_output_tokens": 330
+        },
+        "tool_items": 0,
+        "stderr_tail": ""
+      }
+    ]
+  },
+  {
+    "image_id": "v3-holdout-010",
+    "prompt_sha256": "86b486973306cf2cd49185cd05afe66689312adfaeb606e9fbcb84210dd36a23",
+    "attempts": [
+      {
+        "exit_code": 0,
+        "elapsed_ms": 17510.265541728586,
+        "usage": {
+          "input_tokens": 28495,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 557,
+          "reasoning_output_tokens": 278
+        },
+        "tool_items": 0,
+        "stderr_tail": ""
+      }
+    ]
+  },
+  {
+    "image_id": "v3-holdout-011",
+    "prompt_sha256": "2d1659742b5d51db283dd5ebcf559fd9b0f77152b37631a4d7fc06e736215d3b",
+    "attempts": [
+      {
+        "exit_code": 0,
+        "elapsed_ms": 16096.318542025983,
+        "usage": {
+          "input_tokens": 28753,
+          "cached_input_tokens": 27264,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 493,
+          "reasoning_output_tokens": 214
+        },
+        "tool_items": 0,
+        "stderr_tail": ""
+      }
+    ]
+  },
+  {
+    "image_id": "v3-holdout-012",
+    "prompt_sha256": "af272b4d68a75c44db674de12611f7cd76d35eb0529ab6774af6cc786c95a07c",
+    "attempts": [
+      {
+        "exit_code": 0,
+        "elapsed_ms": 16079.73208418116,
+        "usage": {
+          "input_tokens": 29250,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 496,
+          "reasoning_output_tokens": 217
+        },
+        "tool_items": 0,
+        "stderr_tail": ""
+      }
+    ]
+  },
+  {
+    "image_id": "v3-holdout-013",
+    "prompt_sha256": "52833e760683c1a881d51dc511ea33f183f81cb0970e9b33f55732f1d5303924",
+    "attempts": [
+      {
+        "exit_code": 0,
+        "elapsed_ms": 22792.48720780015,
+        "usage": {
+          "input_tokens": 28291,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 562,
+          "reasoning_output_tokens": 299
+        },
+        "tool_items": 0,
+        "stderr_tail": ""
+      }
+    ]
+  },
+  {
+    "image_id": "v3-holdout-014",
+    "prompt_sha256": "503509b7167a2de2307b0d83c97e1a5c097210af0ed068b3ee0f59d21017a021",
+    "attempts": [
+      {
+        "exit_code": 0,
+        "elapsed_ms": 17917.63149993494,
+        "usage": {
+          "input_tokens": 28495,
+          "cached_input_tokens": 27264,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 526,
+          "reasoning_output_tokens": 255
+        },
+        "tool_items": 0,
+        "stderr_tail": ""
+      }
+    ]
+  },
+  {
+    "image_id": "v3-holdout-015",
+    "prompt_sha256": "1c07e0f3c4054d8ed4974a1ecc29cf9eab2ee5a912ec0c0a207567ac71184199",
+    "attempts": [
+      {
+        "exit_code": 0,
+        "elapsed_ms": 15441.450375132263,
+        "usage": {
+          "input_tokens": 28756,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 454,
+          "reasoning_output_tokens": 177
+        },
+        "tool_items": 0,
+        "stderr_tail": ""
+      }
+    ]
+  },
+  {
+    "image_id": "v3-holdout-016",
+    "prompt_sha256": "d99438c9c5f251f31ed702ddf5962f0d33d859c228a135a5f911d760cd2fca5d",
+    "attempts": [
+      {
+        "exit_code": 0,
+        "elapsed_ms": 14762.19058316201,
+        "usage": {
+          "input_tokens": 29256,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 432,
+          "reasoning_output_tokens": 150
+        },
+        "tool_items": 0,
+        "stderr_tail": ""
+      }
+    ]
+  },
+  {
+    "image_id": "v3-holdout-017",
+    "prompt_sha256": "cc22613b258667261d95ce627cd7f0a9345e7fd0138732ac76f1c385982261b7",
+    "attempts": [
+      {
+        "exit_code": 0,
+        "elapsed_ms": 22936.395375058055,
+        "usage": {
+          "input_tokens": 28291,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 705,
+          "reasoning_output_tokens": 410
+        },
+        "tool_items": 0,
+        "stderr_tail": ""
+      }
+    ]
+  },
+  {
+    "image_id": "v3-holdout-018",
+    "prompt_sha256": "9263f518322098f180f428ef0a131d70adbed9ce47af004be0614b9802698afa",
+    "attempts": [
+      {
+        "exit_code": 0,
+        "elapsed_ms": 14740.481499582529,
+        "usage": {
+          "input_tokens": 28495,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 450,
+          "reasoning_output_tokens": 181
+        },
+        "tool_items": 0,
+        "stderr_tail": ""
+      }
+    ]
+  },
+  {
+    "image_id": "v3-holdout-019",
+    "prompt_sha256": "599361c8f82deb4c9c12fb1e38565e65999e93f889dc83092fcc61abad1f1338",
+    "attempts": [
+      {
+        "exit_code": 0,
+        "elapsed_ms": 19073.49458290264,
+        "usage": {
+          "input_tokens": 28753,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 553,
+          "reasoning_output_tokens": 264
+        },
+        "tool_items": 0,
+        "stderr_tail": ""
+      }
+    ]
+  },
+  {
+    "image_id": "v3-holdout-020",
+    "prompt_sha256": "715fbee7cfd87b7efd1caadefcf9f2f2831aaa9033fb8925e63a4c53a9d1acb9",
+    "attempts": [
+      {
+        "exit_code": 0,
+        "elapsed_ms": 15165.403166785836,
+        "usage": {
+          "input_tokens": 29247,
+          "cached_input_tokens": 27264,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 396,
+          "reasoning_output_tokens": 181
+        },
+        "tool_items": 0,
+        "stderr_tail": ""
+      }
+    ]
+  },
+  {
+    "image_id": "v3-holdout-021",
+    "prompt_sha256": "1b9e5da8efa18510948fdfadc4bf63a305d53eeeedd159b532c12a8cd9d95418",
+    "attempts": [
+      {
+        "exit_code": 0,
+        "elapsed_ms": 20544.61562493816,
+        "usage": {
+          "input_tokens": 28285,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 463,
+          "reasoning_output_tokens": 218
+        },
+        "tool_items": 0,
+        "stderr_tail": ""
+      }
+    ]
+  },
+  {
+    "image_id": "v3-holdout-022",
+    "prompt_sha256": "ea9020c827d7c6925dcc6c57863d213d366425622bb5f7fa84a30672428bb1e8",
+    "attempts": [
+      {
+        "exit_code": 0,
+        "elapsed_ms": 18513.95620778203,
+        "usage": {
+          "input_tokens": 28498,
+          "cached_input_tokens": 27264,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 551,
+          "reasoning_output_tokens": 277
+        },
+        "tool_items": 0,
+        "stderr_tail": ""
+      }
+    ]
+  },
+  {
+    "image_id": "v3-holdout-023",
+    "prompt_sha256": "8d7dd32a324f182959b7d755af82b233b3f9eefd4d830ff4f040124d67e819d4",
+    "attempts": [
+      {
+        "exit_code": 0,
+        "elapsed_ms": 23400.9047918953,
+        "usage": {
+          "input_tokens": 28759,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 821,
+          "reasoning_output_tokens": 537
+        },
+        "tool_items": 0,
+        "stderr_tail": ""
+      }
+    ]
+  },
+  {
+    "image_id": "v3-holdout-024",
+    "prompt_sha256": "2cceab20f15890cbd2b67d8ccaf98081ce6e490a94778ddf36fb6475d0a5c9a4",
+    "attempts": [
+      {
+        "exit_code": 0,
+        "elapsed_ms": 17519.48095811531,
+        "usage": {
+          "input_tokens": 29247,
+          "cached_input_tokens": 27264,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 560,
+          "reasoning_output_tokens": 273
+        },
+        "tool_items": 0,
+        "stderr_tail": ""
+      }
+    ]
+  },
+  {
+    "image_id": "v3-holdout-025",
+    "prompt_sha256": "86ab97bed3a2ec35639445ececc294255c79db9e422712bd27f3cfc5961dc262",
+    "attempts": [
+      {
+        "exit_code": 0,
+        "elapsed_ms": 17515.841042157263,
+        "usage": {
+          "input_tokens": 28288,
+          "cached_input_tokens": 27264,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 521,
+          "reasoning_output_tokens": 253
+        },
+        "tool_items": 0,
+        "stderr_tail": ""
+      }
+    ]
+  },
+  {
+    "image_id": "v3-holdout-026",
+    "prompt_sha256": "9f435efebc74f4f496fcbd1a17342ea4dc4fd51db79c8f6e442b18c027a6aab3",
+    "attempts": [
+      {
+        "exit_code": 0,
+        "elapsed_ms": 19761.840582825243,
+        "usage": {
+          "input_tokens": 28498,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 612,
+          "reasoning_output_tokens": 337
+        },
+        "tool_items": 0,
+        "stderr_tail": ""
+      }
+    ]
+  },
+  {
+    "image_id": "v3-holdout-027",
+    "prompt_sha256": "5616a03a6a0073e2eb09157224d4d7d8b6d5cbf188fec831c6b7bf0692602782",
+    "attempts": [
+      {
+        "exit_code": 0,
+        "elapsed_ms": 20472.67137467861,
+        "usage": {
+          "input_tokens": 28760,
+          "cached_input_tokens": 27264,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 637,
+          "reasoning_output_tokens": 360
+        },
+        "tool_items": 0,
+        "stderr_tail": ""
+      }
+    ]
+  },
+  {
+    "image_id": "v3-holdout-028",
+    "prompt_sha256": "e8d17af7fc34dafd18d95999ffc194dce305559a4a296790689cbd0aa6dfb95b",
+    "attempts": [
+      {
+        "exit_code": 0,
+        "elapsed_ms": 16487.081999890506,
+        "usage": {
+          "input_tokens": 29250,
+          "cached_input_tokens": 27264,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 427,
+          "reasoning_output_tokens": 142
+        },
+        "tool_items": 0,
+        "stderr_tail": ""
+      }
+    ]
+  },
+  {
+    "image_id": "v3-holdout-029",
+    "prompt_sha256": "b6f36be86b79244c57adaa578272e6640c7ff9a8e3d8954b826f79aec7e35949",
+    "attempts": [
+      {
+        "exit_code": 0,
+        "elapsed_ms": 17557.041583117098,
+        "usage": {
+          "input_tokens": 28285,
+          "cached_input_tokens": 27264,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 451,
+          "reasoning_output_tokens": 204
+        },
+        "tool_items": 0,
+        "stderr_tail": ""
+      }
+    ]
+  },
+  {
+    "image_id": "v3-holdout-030",
+    "prompt_sha256": "203e5c88fc26565cab1af981e70519c3de38afd4a826d5cc4c5d8d2aac7e9144",
+    "attempts": [
+      {
+        "exit_code": 0,
+        "elapsed_ms": 17922.071082983166,
+        "usage": {
+          "input_tokens": 28498,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 552,
+          "reasoning_output_tokens": 279
+        },
+        "tool_items": 0,
+        "stderr_tail": ""
+      }
+    ]
+  },
+  {
+    "image_id": "v3-holdout-031",
+    "prompt_sha256": "9bab5d8ab5d6a7fa256d0ad45bca273b9be1e2ab60427c980f87aa70ab1c4ce5",
+    "attempts": [
+      {
+        "exit_code": 0,
+        "elapsed_ms": 18159.117250237614,
+        "usage": {
+          "input_tokens": 28756,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 557,
+          "reasoning_output_tokens": 283
+        },
+        "tool_items": 0,
+        "stderr_tail": ""
+      }
+    ]
+  },
+  {
+    "image_id": "v3-holdout-032",
+    "prompt_sha256": "c01434a12d47481c77caf2d71878312977b61d2a69604d9400611e6c1ef0d130",
+    "attempts": [
+      {
+        "exit_code": 0,
+        "elapsed_ms": 14472.181499935687,
+        "usage": {
+          "input_tokens": 29244,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 383,
+          "reasoning_output_tokens": 100
+        },
+        "tool_items": 0,
+        "stderr_tail": ""
+      }
+    ]
+  },
+  {
+    "image_id": "v3-holdout-033",
+    "prompt_sha256": "40447e11b75c91254bbe1ef7163e0715301983d4a927279723edaed9e949d982",
+    "attempts": [
+      {
+        "exit_code": 0,
+        "elapsed_ms": 13318.04187502712,
+        "usage": {
+          "input_tokens": 28288,
+          "cached_input_tokens": 27264,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 333,
+          "reasoning_output_tokens": 64
+        },
+        "tool_items": 0,
+        "stderr_tail": ""
+      }
+    ]
+  },
+  {
+    "image_id": "v3-holdout-034",
+    "prompt_sha256": "8872b76628227c9cfb9a38b2f137b1eee2d8943272b7ec15aa427a91fe3be957",
+    "attempts": [
+      {
+        "exit_code": 0,
+        "elapsed_ms": 16993.24187496677,
+        "usage": {
+          "input_tokens": 28498,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 521,
+          "reasoning_output_tokens": 233
+        },
+        "tool_items": 0,
+        "stderr_tail": ""
+      }
+    ]
+  },
+  {
+    "image_id": "v3-holdout-035",
+    "prompt_sha256": "9c49be2c0e8c3de8d18a0fc9ff7d70be40096cbd59a42382bf865f8052be0a98",
+    "attempts": [
+      {
+        "exit_code": 0,
+        "elapsed_ms": 16242.948334198445,
+        "usage": {
+          "input_tokens": 28756,
+          "cached_input_tokens": 27264,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 477,
+          "reasoning_output_tokens": 199
+        },
+        "tool_items": 0,
+        "stderr_tail": ""
+      }
+    ]
+  },
+  {
+    "image_id": "v3-holdout-036",
+    "prompt_sha256": "90e1c70881291daf8c4f8a550f62ef7c1bc243ff091a77c23b4bd442557f6320",
+    "attempts": [
+      {
+        "exit_code": 0,
+        "elapsed_ms": 18412.075124680996,
+        "usage": {
+          "input_tokens": 29253,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 575,
+          "reasoning_output_tokens": 290
+        },
+        "tool_items": 0,
+        "stderr_tail": ""
+      }
+    ]
+  },
+  {
+    "image_id": "v3-holdout-037",
+    "prompt_sha256": "a85b840f48a81e86faade0b03a4de03cf4de6ca04a01471723bd12513f0f7867",
+    "attempts": [
+      {
+        "exit_code": 0,
+        "elapsed_ms": 22035.56258417666,
+        "usage": {
+          "input_tokens": 28295,
+          "cached_input_tokens": 27264,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 765,
+          "reasoning_output_tokens": 490
+        },
+        "tool_items": 0,
+        "stderr_tail": ""
+      }
+    ]
+  },
+  {
+    "image_id": "v3-holdout-038",
+    "prompt_sha256": "2dec41257b65327f94bf53cc6f94a81b18a5d8098b4b7f6fdad47533274026f0",
+    "attempts": [
+      {
+        "exit_code": 0,
+        "elapsed_ms": 17701.24866720289,
+        "usage": {
+          "input_tokens": 28504,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 550,
+          "reasoning_output_tokens": 272
+        },
+        "tool_items": 0,
+        "stderr_tail": ""
+      }
+    ]
+  },
+  {
+    "image_id": "v3-holdout-039",
+    "prompt_sha256": "9c18808ccb8aa924c6c5049e98536fe06b0ee67d8cc557719b6059855a7caf39",
+    "attempts": [
+      {
+        "exit_code": 0,
+        "elapsed_ms": 19859.15745794773,
+        "usage": {
+          "input_tokens": 28753,
+          "cached_input_tokens": 27264,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 683,
+          "reasoning_output_tokens": 395
+        },
+        "tool_items": 0,
+        "stderr_tail": ""
+      }
+    ]
+  },
+  {
+    "image_id": "v3-holdout-040",
+    "prompt_sha256": "6a2393e0946d16e621680a44e191fa394d000862f5632828db7e82444c5d8f84",
+    "attempts": [
+      {
+        "exit_code": 0,
+        "elapsed_ms": 15169.491916894913,
+        "usage": {
+          "input_tokens": 29247,
+          "cached_input_tokens": 27264,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 446,
+          "reasoning_output_tokens": 167
+        },
+        "tool_items": 0,
+        "stderr_tail": ""
+      }
+    ]
+  },
+  {
+    "image_id": "v3-holdout-041",
+    "prompt_sha256": "fc66f7195e50f3b04dc2ef83fe1b72d2f924f151e10ddeba0873023fdeb4110f",
+    "attempts": [
+      {
+        "exit_code": 0,
+        "elapsed_ms": 20605.263999663293,
+        "usage": {
+          "input_tokens": 28213,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 714,
+          "reasoning_output_tokens": 591
+        },
+        "tool_items": 0,
+        "stderr_tail": ""
+      }
+    ]
+  },
+  {
+    "image_id": "v3-holdout-042",
+    "prompt_sha256": "88e92f958ed5085a7087a78a7f41109c047a36186f70a243080fa12f98970584",
+    "attempts": [
+      {
+        "exit_code": 0,
+        "elapsed_ms": 13808.831041213125,
+        "usage": {
+          "input_tokens": 28213,
+          "cached_input_tokens": 27264,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 379,
+          "reasoning_output_tokens": 255
+        },
+        "tool_items": 0,
+        "stderr_tail": ""
+      }
+    ]
+  },
+  {
+    "image_id": "v3-holdout-043",
+    "prompt_sha256": "7927ddfebf39573984b2611f62b9486cf5da8dbeb869ed7aa5ebcf6c5278ca15",
+    "attempts": [
+      {
+        "exit_code": 0,
+        "elapsed_ms": 16284.745249897242,
+        "usage": {
+          "input_tokens": 28219,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 436,
+          "reasoning_output_tokens": 326
+        },
+        "tool_items": 0,
+        "stderr_tail": ""
+      }
+    ]
+  },
+  {
+    "image_id": "v3-holdout-044",
+    "prompt_sha256": "655b844da336e7970fbd439426311be020badae562252c409a56e2340e1f010a",
+    "attempts": [
+      {
+        "exit_code": 0,
+        "elapsed_ms": 9749.488790985197,
+        "usage": {
+          "input_tokens": 28219,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 140,
+          "reasoning_output_tokens": 62
+        },
+        "tool_items": 0,
+        "stderr_tail": ""
+      }
+    ]
+  },
+  {
+    "image_id": "v3-holdout-045",
+    "prompt_sha256": "47c089b6f83243f0f9a85d7601bab934b5d326c592f2bd126c7d64280e726bcc",
+    "attempts": [
+      {
+        "exit_code": 0,
+        "elapsed_ms": 8569.37462510541,
+        "usage": {
+          "input_tokens": 24125,
+          "cached_input_tokens": 13952,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 117,
+          "reasoning_output_tokens": 13
+        },
+        "tool_items": 0,
+        "stderr_tail": ""
+      }
+    ]
+  },
+  {
+    "image_id": "v3-holdout-046",
+    "prompt_sha256": "e590696aa9c41f6381777ba3f474084fc8af99e202b3af9115de00ce1d22d71d",
+    "attempts": [
+      {
+        "exit_code": 0,
+        "elapsed_ms": 16275.09433310479,
+        "usage": {
+          "input_tokens": 28216,
+          "cached_input_tokens": 27264,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 472,
+          "reasoning_output_tokens": 359
+        },
+        "tool_items": 0,
+        "stderr_tail": ""
+      }
+    ]
+  },
+  {
+    "image_id": "v3-holdout-047",
+    "prompt_sha256": "b5d9e2cb5d0a4c5b7aee49b0b1c43db73b2ce7491327d281ea6cc9244e864467",
+    "attempts": [
+      {
+        "exit_code": 0,
+        "elapsed_ms": 9660.172292031348,
+        "usage": {
+          "input_tokens": 28216,
+          "cached_input_tokens": 27264,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 100,
+          "reasoning_output_tokens": 0
+        },
+        "tool_items": 0,
+        "stderr_tail": ""
+      }
+    ]
+  },
+  {
+    "image_id": "v3-holdout-048",
+    "prompt_sha256": "40d1044d5d58ed946332374bef44280d61a65618fab0418c2896b654760fb6bc",
+    "attempts": [
+      {
+        "exit_code": 0,
+        "elapsed_ms": 9212.493791710585,
+        "usage": {
+          "input_tokens": 28219,
+          "cached_input_tokens": 27264,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 111,
+          "reasoning_output_tokens": 0
+        },
+        "tool_items": 0,
+        "stderr_tail": ""
+      }
+    ]
+  },
+  {
+    "image_id": "v3-holdout-049",
+    "prompt_sha256": "c7cc4855185fdee9c24043ae8b740d1b529130b1020e729dc6ab93a24c4a95c9",
+    "attempts": [
+      {
+        "exit_code": 0,
+        "elapsed_ms": 8136.531333904713,
+        "usage": {
+          "input_tokens": 28213,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 150,
+          "reasoning_output_tokens": 40
+        },
+        "tool_items": 0,
+        "stderr_tail": ""
+      }
+    ]
+  },
+  {
+    "image_id": "v3-holdout-050",
+    "prompt_sha256": "f2283cf141a59e93352e9610d4c6053edea444f8c096a500b1ff3fca16e5b325",
+    "attempts": [
+      {
+        "exit_code": 0,
+        "elapsed_ms": 10534.740749746561,
+        "usage": {
+          "input_tokens": 28213,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 213,
+          "reasoning_output_tokens": 105
+        },
+        "tool_items": 0,
+        "stderr_tail": ""
+      }
+    ]
+  },
+  {
+    "image_id": "v3-holdout-051",
+    "prompt_sha256": "6b6539f33eb9b113a55c726b7c58d993d3170351fa132c80f823d52cd4072913",
+    "attempts": [
+      {
+        "exit_code": 0,
+        "elapsed_ms": 14939.187374897301,
+        "usage": {
+          "input_tokens": 29178,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 408,
+          "reasoning_output_tokens": 268
+        },
+        "tool_items": 0,
+        "stderr_tail": ""
+      }
+    ]
+  },
+  {
+    "image_id": "v3-holdout-052",
+    "prompt_sha256": "e4a80d6a1ce9913351d3c296f1fc9aeea01bf147175b165fb2acbc003e1e2653",
+    "attempts": [
+      {
+        "exit_code": 0,
+        "elapsed_ms": 11412.221082951874,
+        "usage": {
+          "input_tokens": 28213,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 296,
+          "reasoning_output_tokens": 187
+        },
+        "tool_items": 0,
+        "stderr_tail": ""
+      }
+    ]
+  }
+]
