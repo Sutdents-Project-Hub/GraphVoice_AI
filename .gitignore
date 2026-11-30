@@ -52,4 +52,6 @@ student-ids/
 consent/
 submission-private/
 docs/delivery/GraphVoice_AI-作品說明書.docx
+# 主辦的官方空白範本：著作權屬主辦，可從官網重新下載
+docs/delivery/official-templates/
 *.tsbuildinfo

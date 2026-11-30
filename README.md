@@ -21,7 +21,7 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-開啟 [本機工作台](http://127.0.0.1:3215)。
+開啟 [本機工作台](http://127.0.0.1:3215)。安裝完成並執行過 `pnpm build` 的 Mac，也可以直接雙擊根目錄的 `開啟展示.command` 一鍵啟動。
 
 ### 用容器啟動（可選）
 
@@ -68,6 +68,6 @@ docker compose down      # 結束並移除容器
 - [原始研究計畫](docs/original-research-plan.md) · [專案 Profile](docs/project-profile.md) · [範圍與驗收](docs/project-overview.md) · [產品規格](docs/product-spec.md)
 - [架構](docs/architecture.md) · [技術設計](docs/technical-design.md) · [API 契約](docs/api-contract.md) · [無障礙與語音](docs/accessibility-ux.md)
 - [外部整合](docs/integrations.md) · [資料生命週期](docs/data-and-storage.md) · [安全與隱私](docs/security-and-privacy.md)
-- [任務路線圖](docs/implementation-roadmap.md) · [交付清單](docs/release-checklist.md) · [學生學習與貢獻](docs/student-learning-and-integrity.md)
+- [任務路線圖](docs/implementation-roadmap.md) · [交付清單](docs/release-checklist.md) · [學生學習與貢獻](docs/student-learning-and-integrity.md) · [學生實作紀錄](docs/student-work-log.md) · [主辦資格確認信草稿](docs/organizer-eligibility-inquiry.md)
 
 原始研究計畫 SHA-256 `af4611bbda686780fd5905233cea9afce0b6fe52a9436162f0687824c298cbab`。
