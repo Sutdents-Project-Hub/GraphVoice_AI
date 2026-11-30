@@ -2,6 +2,7 @@
 
 import io
 import json
+import shutil
 import wave
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -117,6 +118,7 @@ def wav_audio(seconds):
     return buf.getvalue()
 
 
+@pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="音訊解碼測試需要 ffmpeg（容器版不含錄音轉寫）")
 def test_local_audio_validation_and_cleanup(monkeypatch, tmp_path):
     p = provider(monkeypatch)
     with pytest.raises(ValueError):

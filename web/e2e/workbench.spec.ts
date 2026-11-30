@@ -169,6 +169,29 @@ test("縮放後的原圖點選可填入原始像素並保留教師核對稽核",
 test("沿 x 軸使用後端比較結果，音調預設關閉且與朗讀互斥", async ({ page, request }) => {
   const service = await request.get(`${apiBase}/healthz`).catch(() => undefined);
   test.skip(!service?.ok(), "本機 FastAPI 尚未啟動；此案例不使用假數學回應。");
+  const capabilities = await (await request.get(`${apiBase}/v1/capabilities`)).json() as { speech?: string };
+  if (capabilities.speech === "browser") {
+    // 容器或非 macOS 後端沒有系統朗讀，答案改由瀏覽器本機語音播放。這裡替換瀏覽器語音 API，
+    // 只檢查工作台選用本機繁中語音、開始朗讀及與音調互斥；數學結果仍來自 live backend。
+    await page.addInitScript(() => {
+      const holder = window as Window & { __gvAudioState?: { media: number } };
+      class TestUtterance {
+        text: string; voice: unknown = null; lang = ""; onend: (() => void) | null = null; onerror: (() => void) | null = null;
+        constructor(text: string) { this.text = text; }
+      }
+      const voice = { name: "Test zh-TW", lang: "zh-TW", localService: true, default: true, voiceURI: "test" };
+      const synth = {
+        speaking: false,
+        getVoices: () => [voice],
+        speak: () => { synth.speaking = true; if (holder.__gvAudioState) holder.__gvAudioState.media = 1; },
+        cancel: () => { synth.speaking = false; if (holder.__gvAudioState) holder.__gvAudioState.media = 0; },
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      };
+      Object.defineProperty(window, "speechSynthesis", { configurable: true, value: synth });
+      Object.defineProperty(window, "SpeechSynthesisUtterance", { configurable: true, value: TestUtterance });
+    });
+  }
   await page.addInitScript(() => {
     const state = { media: 0, oscillators: 0 };
     (window as Window & { __gvAudioState?: typeof state }).__gvAudioState = state;

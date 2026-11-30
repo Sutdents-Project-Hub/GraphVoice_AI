@@ -1,0 +1,30 @@
+# 本機容器啟動：docker compose up --build，開啟 http://127.0.0.1:3215
+# 連接埠只綁定主機 loopback；不含資料庫、雲端服務或部署設定。
+name: graphvoice_ai
+
+services:
+  backend:
+    build: ./backend
+    environment:
+      GRAPHVOICE_AI_ENABLED: "false"
+      GRAPHVOICE_REQUEST_BUDGET: "0"
+    ports:
+      - "127.0.0.1:8100:8100"
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+
+  web:
+    build:
+      context: ./web
+      args:
+        NEXT_PUBLIC_API_BASE_URL: http://127.0.0.1:8100
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3215:3215"
+    security_opt:
+      - no-new-privileges:true
