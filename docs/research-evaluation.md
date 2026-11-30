@@ -2,7 +2,7 @@
 狀態：本機已執行資料生成、開發門檻、封存與消融評分；實測見末節。原始計畫 §12–14、§17 為研究依據。不得把任何規劃數字填成成果。
 
 ## 假設與比較
-H1：對限定彩色兩直線原圖，B（OCR/VLM 候選 + CV 校準 + 數學引擎）相比 A（同一 VLM 直接看圖）可降低數值錯答且保有合理覆蓋率。H2：第三刻度及敏感度拒答降低錯尺度／近乎平行的無根據答案。H3：指定環境可非視覺完成主要查詢流程；若無 BLV 實測僅能稱工程驗收。C（人工核對 scene）診斷運算與意圖上限，不是 image-only competitor。
+H1：對限定彩色兩直線原圖，B（OCR/VLM 候選 + CV 校準 + 數學引擎）相比 A（同一 VLM 直接看圖）可降低數值錯答且保有合理覆蓋率。H2：第三刻度及敏感度拒答降低錯尺度／近乎平行的無根據答案。H3：指定環境可非視覺完成主要查詢流程；若無 BLV 實測僅能稱工程驗收。C（人工核對 scene）診斷運算與意圖上限，不是 image-only competitor。實測狀態：2026-11-30 的條件 A 對照中，H1 在可答題未獲支持，超範圍題的差異見[末節](#2026-11-30-直接-vlm-對照條件-a)。
 
 ## 產圖與資料結構
 - Matplotlib 固定 seed 程式渲染精確函數，設定兩種起始版型；改斜率截距、軸起點/正負值/小數、交點圖內外、近平行、線寬、色、字、grid、legend、圖框尺寸；先生成 scene family 再渲染。使用精確數學參數而非生成式圖像；所有資料重新以中性 UUID/ID 命名，PNG 清除 metadata。
@@ -136,7 +136,7 @@ B 的 22/40 張合格圖建立正確刻度，在已答的數值題中 y 平均�
 
 ### 雲端對照乾跑
 
-A 為每題直接 VLM 作答，B 為本機 OCR、CV 與確定性數學，`B+VLM` 為每張圖補一次模型候選證據。候選與本機對應位置可以核對，B 與 `B+VLM` 使用相同本機接受門檻。配對比較按同一張圖及題號。在無額度授權下，本次 A、`B+VLM` 維持 `NOT_RUN`。H1 的正式同模型對照仍待回合完成。
+A 為每題直接 VLM 作答，B 為本機 OCR、CV 與確定性數學，`B+VLM` 為每張圖補一次模型候選證據。候選與本機對應位置可以核對，B 與 `B+VLM` 使用相同本機接受門檻。配對比較按同一張圖及題號。API 版的 A、`B+VLM` 因無額度授權維持 `NOT_RUN`。2026-11-30 改以 Codex CLI 完成 v3 封存集的條件 A，見下節。
 
 使用上方 `reproduction-freeze.json` 及資料可試算；`--limit` 對所有條件選取同一組分散於清單各處的影像。乾跑不初始化模型提供者，且不產生預測。實際乾跑選 8 張圖、20 題。A 20 次及 `B+VLM` 8 次請求，計入一次瞬時重試後最多 56 次嘗試。以每次 8,192 個輸入估計 token 及 2,400 個輸出 token 上限試算為約 USD 2.26。請求數有執行上限，輸入 token 及費用由模型計價與實際用量決定。 [實際乾跑](../backend/research/evidence/openai-preview-20261128/summary.json) · [官方模型費率](https://developers.openai.com/api/docs/models/gpt-6.2-sol)
 
@@ -147,3 +147,51 @@ A 為每題直接 VLM 作答，B 為本機 OCR、CV 與確定性數學，`B+VLM`
 ```
 
 獲得費用與資料授權後可使用新的 `--run-id`，改用 `--allow-cloud --max-estimated-cost <核准美元試算上限>`，並以環境變數設定正式 OpenAI Key、模型 `gpt-6.2-sol`、共同推理 effort 和涵蓋重試的 `GRAPHVOICE_REQUEST_BUDGET`。429、暫時伺服器或連線錯誤最多重試一次。報告保存請求嘗試、回傳 token 及試算，外部服務帳務仍須由擁有者確認。
+
+## 2026-11-30 直接 VLM 對照（條件 A）
+
+使用既有凍結的 v3 封存集（seed `20261129`，52 張圖、132 題）。重建資料的 `manifest.json`、`questions.jsonl`、`truth.jsonl` 與 `prompts/baseline.txt` 雜湊都與 v3 凍結清單相同。A 經 Codex CLI 0.172.0 以 `gpt-6.2-sol`、effort `high` 執行，每張圖一次呼叫並回答該圖全部題目。執行時不載入使用者設定、沙箱唯讀，工作目錄只放該張圖。真值只在全部預測寫入後由評分端讀取，評分沿用 `scripts/evaluate.py`。52 次呼叫全部成功，模型未執行任何工具。透過 ChatGPT 訂閱執行，沒有使用 API key，美元成本未量測。
+
+| 條件 | 答對／可答 | 錯答／已回答 | 安全拒答／超範圍 | 超範圍仍給座標 | y 平均絕對誤差 | 延遲 |
+|---|---:|---:|---:|---:|---:|---|
+| A 直接 VLM（Codex CLI） | 120/120 | 0/120 | 8/12 | 4 | 0.00684 | 每題中位數約 6.0 秒，需網路 |
+| B 本機完整管線（v3 封存原結果） | 80/120 | 0/80 | 12/12 | 0 | 0.01224 | 每圖解析中位數約 1.75 秒，離線 |
+
+同題配對：可答 120 題中，兩者都答對 80 題，只有 A 答對 40 題，只有 B 答對 0 題。超範圍 12 題中，兩者都拒答 8 題；近平行、同色、低清晰度、線段遮擋 4 題 A 給出座標，B 拒答。同色圖依凍結範圍屬拒答，因兩線身分無法區分，A 給出的交點本身未必錯。
+
+**H1 在可答題上沒有得到支持**：兩者錯答都是 0，A 的覆蓋率更高。可以主張的是 H2 方向的差異：不該作答時，A 有 4/12 仍給數字，B 為 0/12；B 的答案附刻度、擬合線及敏感度證據並可由教師核對，可離線且無外部費用。這是單一模型、單次執行、程式合成圖的結果，超範圍樣本只有 12 題，不作統計顯著或普遍性主張。 [對照報告](../backend/research/evidence/codex-a-20261130-v3/report.md) · [逐題配對](../backend/research/evidence/codex-a-20261130-v3/paired-A-vs-B.csv)
+
+```bash
+.venv/bin/python -m scripts.generate_data_v2 --suite v3 --seed 20261129 --split holdout \
+  --output research/generated/holdout-v3-codexA
+.venv/bin/python -m scripts.codex_baseline --manifest research/generated/holdout-v3-codexA \
+  --frozen-manifest research/evidence/holdout-20261128-v3-safety/manifest.json \
+  --output research/runs/holdout-v3-codexA-<日期> --workers 4
+```
+
+## 2026-11-30 覆蓋率改進與 v4 封存
+
+只用開發集診斷：v2 dev（seed `20261128`）、v3 dev（`20261129`）及新增 v3 dev（`20261130`）各 28 張圖。修改前 B 答對 87/144 可答題，最大宗失敗是框內圖例遮住彩線造成的 `DISCONTINUOUS_SERIES`（13/48 張合格圖）。另試過刻度 OCR 多重放大與二值化重讀，開發集結果完全相同，已移除。
+
+採用的修正：只有在兩個不同色圖例標記與文字都辨識成功，且找得到包住它們的小型封閉邊框時，才接受該框範圍內的線段缺口，並把線切成多段可見區間；擬合仍只用實際看得到的像素。查詢落在遮擋處回 `out_of_domain`，交點原解或擾動解可能落在缺口時回 `uncertain`。第三刻度、校準殘差、直線殘差、可見域與交點敏感度門檻都沒有放寬。解析版本 2.1.0。開發集結果升到 117/144，錯答與超範圍座標維持 0；刻度 OCR 失敗（8/48）沒有改善。工作台的線條說明與朗讀改為列出全部可見區段，並說明中間被遮住的部分不可查。
+
+改完後才重跑舊封存，並以全新 seed `20261201`、`--suite v4` 產生 52 張圖。v4 的圖像雜湊、幾何 family 及跨版型線組與所有既有 dev／holdout／CoreGraphics 圖均無交集，凍結後才推論。
+
+| 圖集 | 答對／可答 | 錯答／已回答 | 安全拒答／超範圍 | 超範圍座標 | 正確刻度／合格圖 | y 平均絕對誤差 |
+|---|---:|---:|---:|---:|---:|---:|
+| v1 回歸 | 90/90 | 0/90 | 10/10 | 0 | 30/30 | 0.00805 |
+| v3 回歸（原封存 80/120） | 92/120 | 0/92 | 12/12 | 0 | 31/40 | 0.01232 |
+| **v4 獨立封存** | **70/120** | **0/70** | **12/12** | **0** | **24/40** | **0.01048** |
+
+v3 回歸多答對 12 題，原本答對的題目全部維持正確。v4 是新樣本，成功率 58.3%，低於工程目標（success ≥ 80%、coverage ≥ 85%）；v3 與 v4 樣本不同，不能把兩者差異當成改進幅度。v4 沒有舊版程式的同圖對照。資料與證據目錄名稱中的 `20261201` 是 v4 的 seed，實際執行日為 2026-11-30。 [v4 封存](../backend/research/evidence/holdout-20261201-v4/report.md) · [v1 回歸](../backend/research/evidence/v1-replay-20261201-coverage/summary.json) · [v3 回歸](../backend/research/evidence/v3-replay-20261201-coverage/summary.json)
+
+```bash
+.venv/bin/python -m scripts.generate_data_v2 --suite v2 --seed 20261128 --split dev --output research/generated/dev-v2
+.venv/bin/python -m scripts.generate_data_v2 --suite v4 --seed 20261201 --split holdout --output research/generated/holdout-v4
+.venv/bin/python -m scripts.freeze --seed 20261201 --manifest research/generated/holdout-v4 \
+  --dev research/generated/dev-v2 --config research/runs/v4-freeze.json
+.venv/bin/python -m scripts.evaluate --manifest research/generated/holdout-v4 \
+  --freeze research/runs/v4-freeze.json --run-id holdout-v4-reproduction --condition B
+```
+
+`scripts.freeze` 的 `--dev` 只檢查一個開發集；v4 對其他所有資料集的擴充隔離是執行當下另外比對的，比對方法見 [v4 報告](../backend/research/evidence/holdout-20261201-v4/report.md)。

@@ -4,7 +4,7 @@
 ## 選型及目錄
 - web：Node.js 24 LTS、Next.js App Router、TypeScript、pnpm；語意化 HTML、CSS、原生表單與 MediaRecorder、HTMLAudioElement／speechSynthesis；Vitest + Testing Library + Playwright + axe-core 作測試。避免大量依賴。
 - backend：Python 3.12（實際依賴 wheel 相容後鎖定）、FastAPI、Pydantic v2、Uvicorn、NumPy、opencv-python-headless、Pillow、Matplotlib、pytesseract/Tesseract 作 OCR 候選、httpx 或官方模型 SDK、pytest、Ruff、mypy；版本安裝後以可重現 lock / constraints 固定。Python 3.14 為本機初始化環境，不代表 OpenCV 等依賴已測過。
-- 無資料庫、登入、CMS、worker、Docker、GPU 或特殊硬體的 P0 必要性；不建空元件。採本地 API + ephemeral session，前端與後端分根目錄。
+- 無資料庫、登入、CMS、worker、GPU 或特殊硬體的 P0 必要性；不建空元件。根目錄 `compose.yaml` 只作可選本機容器啟動（`backend/Dockerfile`、`web/Dockerfile`），不是部署設定。採本地 API + ephemeral session，前端與後端分根目錄。
 ```text
 web/
   package.json, pnpm-lock.yaml, .env.example

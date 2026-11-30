@@ -17,3 +17,5 @@
 ## 本機已使用與外部候選
 
 Tesseract 5.5.2/`eng`、OpenCV 5.1.0.95、NumPy 2.5.5、whisper.cpp 1.9.1/OpenAI 多語 base 與 macOS Meijia 已在本機執行。圖像與音訊預設留在本機。實際來源、用途與模型雜湊見 [模型及訓練](ai-models-and-training.md)。OpenAI API 介接在有 key、正數請求上限與明確授權時才可開啟。來源已依公開官方文件核對，主辦對個別來源的認可仍由學校確認。
+
+研究對照另使用 Codex CLI 0.172.0（OpenAI，美國）透過使用者的 ChatGPT 訂閱呼叫 `gpt-6.2-sol`。輸入只有程式自製的合成圖與題目，不含個資或受限教材，沒有使用 API key，美元成本未量測。容器映像使用 Docker 官方 `python:3.13-slim`、`node:24-slim` 與 Debian 套件 `tesseract-ocr`／`tesseract-ocr-eng`（容器內為 Tesseract 5.5.0，與本機 5.5.2 不同版本）。

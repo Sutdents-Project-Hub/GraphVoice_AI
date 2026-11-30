@@ -26,7 +26,7 @@ pnpm build
 pnpm test:e2e
 ```
 
-Playwright 測試使用本機 Google Chrome，並連到已啟動的 FastAPI；必須使用真實 API 回應，不以固定假答案代替數學或評測資料。P1 驗收曾涵蓋非整數視窗縮放下點圖後提交校正、教師稽核、三種新查詢、逐步探索、答案朗讀／音調互斥、評測摘要和展開面板的 320px axe 檢查。
+Playwright 測試使用本機 Google Chrome，並連到已啟動的 FastAPI；若 3215 已有服務（例如 `docker compose up` 啟動的容器）會直接沿用。後端回報 `speech: browser`（容器沒有系統朗讀）時，朗讀案例改以替換的瀏覽器語音 API 檢查選用本機繁中語音、開始朗讀與音調互斥，數學結果仍來自 live backend。必須使用真實 API 回應，不以固定假答案代替數學或評測資料。P1 驗收曾涵蓋非整數視窗縮放下點圖後提交校正、教師稽核、三種新查詢、逐步探索、答案朗讀／音調互斥、評測摘要和展開面板的 320px axe 檢查。
 
 本次 P1 驗證：Vitest 6/6、Playwright 9/9、TypeScript、ESLint 與 Next.js production build 通過。工程 axe 檢查未發現嚴重或重大違規；這些結果不代表真人螢幕閱讀器或視障使用者驗收。完整驗收範圍和限制見 [無障礙驗證](../docs/accessibility-ux.md)。
 

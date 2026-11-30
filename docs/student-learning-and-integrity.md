@@ -20,4 +20,8 @@ D AI/語音：解析 intent JSON、負號更正、API 失效降級，核對來�
 | 2026-11-27 | OpenAI Codex | 實作前後端、離線 OCR／語音、自動化測試、程式繪製資料與真值、封存和評分腳本、交付文件與展示素材。來源及測量見 [研究評測](research-evaluation.md) 與 [交付清單](release-checklist.md)。 |
 | 2026-11-28 | OpenAI Codex | 改善 L 型軸、圖例、色彩與多圖框檢查，生成兩種繪圖引擎的測試資料並執行封存、語音提示配對和 VLM 對照乾跑。新增經驗證的課堂查詢、教師點圖、鍵盤探索、聲音控制與評測面板，製作文件與展示證據。 [競賽優化評測](research-evaluation.md#2026-11-28-競賽優化評測) |
 
+| 2026-11-30 | 使用者 | 決定以 Codex CLI 訂閱執行直接 VLM 對照、進行安全優先的覆蓋率改進、加入容器啟動並直接在 main 提交；作品影片由團隊另行錄製。 |
+| 2026-11-30 | Claude Code（Anthropic，Claude Opus 5.5） | 核對競賽評分頁原文與報名類別，撰寫條件 A 執行器 `scripts/codex_baseline.py` 並在 v3 封存集執行，建立 Docker Compose 與容器驗收，修正多段可見範圍的朗讀文字與 e2e 測試，審查 Codex 改動並同步文件。 [直接 VLM 對照](research-evaluation.md#2026-11-30-直接-vlm-對照條件-a) |
+| 2026-11-30 | OpenAI Codex（`gpt-6.2-sol`，xhigh） | 依開發集診斷改進圖例遮擋造成的線段缺口，產生並凍結 v4 封存集，執行 v1／v3 回歸與 v4 評測。 [覆蓋率與 v4](research-evaluation.md#2026-11-30-覆蓋率改進與-v4-封存) |
+
 學生、指導老師與 BLV 參與者的開發、驗算、走查和受試紀錄尚待各方實際完成。送件資格與工作揭露由學校指導老師依主辦回覆確認。

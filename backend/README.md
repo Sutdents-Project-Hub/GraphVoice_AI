@@ -48,4 +48,14 @@ SHA-256 為 `60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe`�
 
 [API 契約](../docs/api-contract.md) 記錄路由、場景及錯誤， [研究說明](../docs/research-evaluation.md) 記錄可重建資料的命令。場景與證據使用有上限的記憶體，模型轉寫的暫存錄音在單次請求後移除。
 
+框內圖例具備可確認的雙色標記、文字與完整邊框時，若相鄰可見線段通過同一直線的擬合檢查，解析會保留圖例兩側的可見區間。被遮住的區間無可查值。交點可能落入遮擋處時，回覆無法確認。
+
+直接 VLM 對照（條件 A）可用 `scripts.codex_baseline` 經 Codex CLI 執行：每張圖一次 `codex exec`，不載入使用者設定、沙箱唯讀、工作目錄只放該圖，真值只在全部預測寫入後讀取。執行前會核對資料集與 `prompts/baseline.txt` 雜湊和指定的凍結清單相同。指令與 v3 結果見 [研究評測](../docs/research-evaluation.md#2026-11-30-直接-vlm-對照條件-a)。
+
+### 容器
+
+`Dockerfile` 以 `python:3.13-slim` 安裝 Debian `tesseract-ocr`／`tesseract-ocr-eng`（5.5.0）與鎖定依賴，以非 root 使用者執行，健康檢查為 `/healthz`。由根目錄 `docker compose up --build -d` 啟動，見 [根 README](../README.md#用容器啟動可選)。容器內沒有 `say` 與 `whisper-cli`，`/v1/capabilities` 會回報 `speech: browser`、`transcription: unavailable`。容器內 OCR 版本與本機不同，回歸結果記錄在 [交付清單](../docs/release-checklist.md)。
+
+重建同分布的新評測圖可用 `scripts.generate_data_v2 --suite v4`。v4 沿用 v3 的版型與拒答類別，使用獨立 seed，正式推論前須以圖像雜湊與幾何 family 檢查資料隔離。 [v4 封存結果](research/evidence/holdout-20261201-v4/report.md)
+
 內建範例的數字刻度使用 Matplotlib 隨附的 DejaVu Sans 字型；授權文件隨套件提供。範例由 Pillow 在執行時繪製。

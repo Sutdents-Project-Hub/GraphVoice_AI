@@ -9,7 +9,10 @@
 - [x] 封存 B、C 與兩個消融，保存逐題結果、延遲、失敗、設定及檔案雜湊。[封存評測](research-evaluation.md)
 - [x] v1 回歸 90/90 答對及 10/10 拒答。v2 保留多圖框誤放行，修正後在全新 v3 取得 80/120 答對及 12/12 拒答，兩份資料獨立凍結。[多版型與安全補驗](research-evaluation.md#多圖框修正後的-v3-補驗)
 - [x] Whisper 數學提示在 20 句 Meijia 合成音訊的配對測試，關鍵檢查錯誤由 20/62 降至 4/62。逐字稿仍需確認。[語音測試](research-evaluation.md#逐字稿提示詞)
-- [ ] 正式同模型 OpenAI API A/B 及合格真實教材評測。API A 為 NOT_RUN；合格教材 N=0。
+- [x] 直接 VLM 條件 A：2026-11-30 經 Codex CLI（`gpt-6.2-sol`、`high`）在 v3 封存集執行。可答 120/120，超範圍 12 題有 4 題仍給座標；B 為 80/120 與 0/12。H1 在可答題未獲支持。[直接 VLM 對照](research-evaluation.md#2026-11-30-直接-vlm-對照條件-a)
+- [x] 圖例遮擋覆蓋率改進只用開發集調整（87/144→117/144）。v1 回歸 90/90、v3 回歸 92/120、全新 v4 封存 70/120，錯答與超範圍座標皆 0；v4 低於 80% 工程目標。[覆蓋率與 v4](research-evaluation.md#2026-11-30-覆蓋率改進與-v4-封存)
+- [x] 本機容器：`docker compose up --build -d` 啟動 `backend`、`web` 並通過健康檢查。容器內 pytest 73 項通過、2 項因缺 macOS 字型與 ffmpeg 而跳過；Playwright 9/9 對容器通過；斷網容器回歸 v1 90/90、v3 89/120、v4 73/120，錯答與超範圍座標皆 0（Tesseract 5.5.0）。[容器回歸](../backend/research/evidence/container-replay-20261130/report.md)
+- [ ] API 版正式同模型 A/B（含 `B+VLM`）及合格真實教材評測。API 版 A 為 NOT_RUN；合格教材 N=0。
 - [ ] 合規：AI、OCR、ASR、TTS、所有模型來源及第三方素材授權、資料與 AI 貢獻揭露；參賽學生和學校老師資格、外部指導/AI 主辦確認；有真實使用者才作相應主張。
 - [x] 本機 `docs/delivery/GraphVoice_AI-作品說明書.docx` 含六章、299 字摘要、5 張圖和 2 張比較與成果表。實際轉為 10 頁逐頁檢查目錄、圖表與頁碼。
 - [ ] 送件版作品說明書，補上正式隊伍與校方核對資訊。
@@ -23,10 +26,10 @@ L1 全自動 P0：開發 gate、封存評測、非視覺流程與語音均有證
 
 ## 已驗證版本與待完成事項
 
-- 後端 Python 3.13.3 的 pytest 69 項通過，Ruff、mypy 和 pip check 通過。含實際 PNG／JPEG 校準、教師資料衍生與刪除、語音介接、三種新數學查詢及評測摘要介面。Starlette 的 TestClient 有一則 httpx 相容性棄用提示。
+- 2026-11-30：後端 Python 3.13.3 的 pytest 75 項通過，Ruff、mypy 和 pip check 通過。含實際 PNG／JPEG 校準、教師資料衍生與刪除、語音介接、三種新數學查詢及評測摘要介面。Starlette 的 TestClient 有一則 httpx 相容性棄用提示。
 - 封存清單保存執行當時的 Git 基準與工作樹來源 SHA。研究評測含重建和新版本凍結指令，原始 v1 封存保持原樣。[研究評測](research-evaluation.md)
 - 本機 Whisper 真實轉寫有負號與同音詞錯誤。工作台要求使用者確認與更正，並可切到文字。語音精度、真人輔具走查和目標使用者可用性仍待驗證。
 - 教材與參賽學生、教師、BLV 使用者的參與分別需要實際證據。以現有本機功能與限定資料報告成果，由學校確認正式參賽條件及參與者資料。
 
-- 前端使用 Node.js 24、pnpm 11.16.0 及 Chrome 158。OpenAPI 重新產生並核對型別，lint、typecheck、production build、Vitest 6/6 及 Playwright 9/9 通過。展開評測證據及場景後，320 CSS px 版面無水平溢出，axe 未發現嚴重或重大違規。
+- 前端使用 Node.js 24、pnpm 11.16.0 及 Chrome 158。OpenAPI 重新產生並核對型別，lint、typecheck、production build、Vitest 7/7 及 Playwright 9/9 通過（本機系統朗讀與容器瀏覽器朗讀兩種後端各跑一次）。展開評測證據及場景後，320 CSS px 版面無水平溢出，axe 未發現嚴重或重大違規。
 - 驗收後清除研究生成圖、工作目錄、語音測試與瀏覽器畫面。壓縮的逐題輸出、摘要、設定、分數、範例生成器及交付檔保留。本機離線轉寫需要的模型權重保留在使用者快取。

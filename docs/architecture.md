@@ -38,4 +38,4 @@
 
 ## GraphVoice_AI 實際設計決策
 詳細資料流、演算法、目錄及模組邊界見 [technical-design.md](technical-design.md)；[api-contract.md](api-contract.md) 為介面契約，[product-spec.md](product-spec.md) 為驗收契約。Web 擁有操作、錄音、無障礙狀態與證據呈現；backend 擁有驗證、模型 adapter、場景、數學與評測工具。選 FastAPI 是影像/數學 Python 生態和期限需求的技術例外，不是結構例外；Next.js、Node 24 LTS、pnpm 維持公司基線。實際依賴固定在 `web/pnpm-lock.yaml` 與 `backend/requirements.lock`。
-本機 loopback 執行，Web 3215 與後端 8100，無正式部署、Compose、database、worker、CMS、硬體或登入。所有上傳與模型秘密由 backend 管理；原圖與評分真值隔離，教師校正另建 scene。未核准 production topology，若日後使用 Coolify 才按根規則獨立 Dockerfile Resource 部署，不直接以本機 Compose 當 production。
+本機 loopback 執行，Web 3215 與後端 8100，無正式部署、database、worker、CMS、硬體或登入。根目錄 `compose.yaml`（project `graphvoice_ai`，service `backend`、`web`）提供可選的本機容器啟動，連接埠只綁定主機 loopback，後端容器唯讀並以非 root 執行；容器內沒有 macOS 系統朗讀與 whisper-cli，朗讀改用瀏覽器本機語音、錄音轉寫回報 unavailable。所有上傳與模型秘密由 backend 管理；原圖與評分真值隔離，教師校正另建 scene。未核准 production topology，若日後使用 Coolify 才按根規則獨立 Dockerfile Resource 部署，不直接以本機 Compose 當 production。

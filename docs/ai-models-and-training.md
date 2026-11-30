@@ -9,7 +9,7 @@
 | 幾何 | OpenCV / NumPy 固定算法 | 不改讓 LLM 直接猜數字 |
 | ASR | OpenAI gpt-transcribe 候選（官方 file transcription guide 已列）；先在開發語音驗證 zh-TW、負數、小數及線名 | 鍵盤、手動更正；本地合規模型另立比較，不預設下載 |
 | TTS | 螢幕閱讀器結構化文字＋瀏覽器可用中文 speechSynthesis | 可選合規雲端 TTS，須核對當期模型/端點；使用者明確開啟並可停止 |
-| 研究基線 | 同一已固定的 VLM、原圖與問句直接作答 | 無金鑰就標 NOT_RUN，不使用假結果替代 |
+| 研究基線 | 同一已固定的 VLM、原圖與問句直接作答 | 2026-11-30 以 Codex CLI（ChatGPT 訂閱、`gpt-6.2-sol`、`high`）在 v3 封存集完成；OpenAI API 版本仍為 NOT_RUN，不使用假結果替代 |
 | AI 開發 | Codex/Claude Code，產生程式、腳本、測試、除錯、文件草稿 | 所有成果人工驗證及如實揭露；不冒稱學生自行編寫 |
 
 官方參考（查核 2026-11-27）：https://developers.openai.com/api/docs/guides/images-vision 、https://developers.openai.com/api/docs/guides/speech-to-text 、https://developers.openai.com/api/docs/guides/audio 、https://developers.openai.com/api/docs/guides/text-to-speech 、https://github.com/tesseract-ocr/tesseract 、https://github.com/tesseract-ocr/tessdata 。TTS 官方文件有模型遷移／淘汰資訊，不硬編舊模型；主路線優先本機朗讀／輔具。這些是候選，並非主辦已認證、已付費或已連通。
@@ -36,7 +36,7 @@ Agent 可以自主生成合成圖、真值、資料切分、批次推論、評�
 | OCR | Tesseract 5.5.2 + `eng.traineddata`，SHA-256 `7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2`。使用裁切後的數字圖塊，圖形證據和刻度驗證由本機程式處理。[Tesseract](https://github.com/tesseract-ocr/tesseract) · [模型](https://github.com/tesseract-ocr/tessdata) |
 | ASR | whisper.cpp 1.9.1 + OpenAI 多語 base 權重，約 148 MB，校驗 SHA-256 `60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe`。本機測試語句分別將「負一點五」記為「付1.50」、將「交點」記為「焦點」。逐字稿確認是查詢流程必要步驟。[Whisper](https://github.com/openai/whisper) · [whisper.cpp 權重下載腳本](https://github.com/ggml-org/whisper.cpp/blob/master/models/download-ggml-model.sh) |
 | TTS | macOS 26.4 的 Meijia（zh-TW），透過 `say` 和 ffmpeg 產生 WAV。播放、停止由工作台控制。 |
-| 可選雲端 | OpenAI Responses 提供視覺候選、白名單意圖及直接作答基線。官方 `gpt-6.2-sol` 支援影像與 Structured Outputs；建議候選先用 `low`，探索性基線記錄 `medium`。OpenAI ASR 預設候選 `gpt-transcribe`，TTS 候選 `gpt-4o-mini-tts`。本機測試未發出 OpenAI API 請求，正式網路評測 A 為 NOT_RUN。[模型](https://developers.openai.com/api/docs/models/gpt-6.2-sol) · [語音轉寫](https://developers.openai.com/api/docs/guides/speech-to-text) |
-| AI 工程工具 | Codex 用於程式、測試、評測、除錯及文件。實際人機貢獻見 [學習與誠信](student-learning-and-integrity.md)。 |
+| 可選雲端 | OpenAI Responses 提供視覺候選、白名單意圖及直接作答基線。官方 `gpt-6.2-sol` 支援影像與 Structured Outputs；建議候選先用 `low`，探索性基線記錄 `medium`。OpenAI ASR 預設候選 `gpt-transcribe`，TTS 候選 `gpt-4o-mini-tts`。本機測試未發出 OpenAI API 請求，API 版正式評測 A 仍為 NOT_RUN。2026-11-30 另經 Codex CLI 0.172.0 以同一模型在 v3 封存集執行條件 A：可答 120/120 正確，超範圍 12 題中 4 題仍給座標。[直接 VLM 對照](research-evaluation.md#2026-11-30-直接-vlm-對照條件-a)[模型](https://developers.openai.com/api/docs/models/gpt-6.2-sol) · [語音轉寫](https://developers.openai.com/api/docs/guides/speech-to-text) |
+| AI 工程工具 | Codex（OpenAI）與 Claude Code（Anthropic）用於程式、測試、評測、除錯及文件。實際人機貢獻見 [學習與誠信](student-learning-and-integrity.md)。 |
 
 第一版開發集 15 張合格圖通過刻度及問答，封存集合可答題 90/90。兩項消融各出現錯答。新版沿用既有權重，在 20 句 Meijia 合成語音上配對比較提示詞，錯誤關鍵檢查由 20/62 降至 4/62。逐字稿仍須核對，例如「負三」仍可能轉成「負30」。真人發音與輔具操作仍需以獲准、具代表性的樣本另行驗證。[最新模型實測](research-evaluation.md)

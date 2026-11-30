@@ -46,7 +46,7 @@
 ## 假設
 
 - 前端 Next.js/TypeScript/pnpm；後端使用已驗證的 Python 3.13、FastAPI/pip 與固定版本
-- 本地單機演示優先，無 DB、登入、CMS、worker 或 Docker 需求
+- 本地單機演示優先，無 DB、登入、CMS 或 worker 需求；另提供可選的本機 Docker Compose 啟動（非部署）
 - 預訓練合規 VLM/OCR/ASR/TTS 加 CV 與確定性運算優先；不預設須自訓
 - 隊伍人數依正式報名確認；四角色是工作分組，不假設恰好四人
 

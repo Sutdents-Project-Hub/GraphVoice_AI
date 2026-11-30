@@ -36,7 +36,7 @@ reason codes 至少 UNSUPPORTED_GRAPH, UNREADABLE_TICKS, INSUFFICIENT_ANCHORS, N
 
 - 本機後端 `http://127.0.0.1:8100`。以 `GET /openapi.json` 的 Pydantic 契約生成前端型別。場景及語音端點須帶每個工作台分頁的 UUID `X-GraphVoice-Session`。過期或其他 session 的場景回 404。
 - `GET /v1/capabilities` 回可用 OCR、候選、意圖、ASR 與 TTS。它表示設定和本機依賴可用。外部模型的健康狀態須以該服務真實呼叫驗證。
-- `GET /v1/evaluation-summary` 回傳 `runs`、`model_sources` 與可選的 `asr`，只讀固定白名單中的 `summary.json`、`manifest.json` 並選取公開欄位。未執行的條件標 `NOT_RUN` 且計數為 `null`。缺檔或不符結構的封存略過。摘要介面不含場景、逐字稿、逐題預測及評分真值。
+- `GET /v1/evaluation-summary` 回傳 `runs`、`model_sources` 與可選的 `asr`，只讀固定白名單中的 `summary.json`、`manifest.json` 並選取公開欄位。未執行的條件標 `NOT_RUN` 且計數為 `null`。對已凍結封存補跑的條件（目前為 v3 的 `A-codex-cli`）只有在補跑紀錄的資料集雜湊與該封存清單相同時才附加，並以 `reason` 說明來源。缺檔或不符結構的封存略過。摘要介面不含場景、逐字稿、逐題預測及評分真值。
 - `GET /v1/examples` 回範例清單，`GET /v1/examples/{id}` 回 PNG。前端接著用 `POST /v1/scenes` 上傳同一張圖並解讀。所有場景操作回 `SceneResponse` 或公開的 error envelope。
 - 證據 ID `image` 為重編碼原圖，`mask-1`、`mask-2` 為辨識色罩，結果附可點查的 evidence IDs。證據、場景及語音回應使用 `Cache-Control: no-store`。
 - 自動模式的 `plot_box` 證據以 `metadata.frame_type` 標示 `rectangle` 或 `l_axis`。已確認的圖例以 `legend` 證據記錄，配對來自短色段的像素色相及鄰接文字 OCR。

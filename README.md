@@ -21,7 +21,21 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-開啟 [本機工作台](http://127.0.0.1:3215)。選「相交的兩條直線」，試問交點、「線 A 在 x 等於負二點五時，y 是多少？」、「另一條呢？」或「x 等於 2 時，哪條線比較高？」。選「刻度不足的座標圖」可查看拒答和換圖流程。範例會產生 PNG，走與上傳相同的辨識流程。
+開啟 [本機工作台](http://127.0.0.1:3215)。
+
+### 用容器啟動（可選）
+
+已安裝 Docker 時，可在根目錄一次啟動兩個服務，不需要本機 Python、Node 或 Tesseract：
+
+```bash
+docker compose up --build -d
+docker compose ps        # backend、web 均顯示 healthy 後開啟工作台
+docker compose down      # 結束並移除容器
+```
+
+連接埠只綁定主機 `127.0.0.1:3215`（工作台）與 `127.0.0.1:8100`（後端）。容器內 Tesseract 為 Debian 5.5.0，與本機驗證的 5.5.2 不同。容器沒有 macOS 系統朗讀與 whisper-cli，答案朗讀改由瀏覽器本機繁中語音（例如 macOS Chrome 的美佳），錄音轉寫顯示不可用，文字查詢、教師核對與評測證據不受影響。容器驗收紀錄見 [交付清單](docs/release-checklist.md)。
+
+工作台開啟後（本機或容器相同）：選「相交的兩條直線」，試問交點、「線 A 在 x 等於負二點五時，y 是多少？」、「另一條呢？」或「x 等於 2 時，哪條線比較高？」。選「刻度不足的座標圖」可查看拒答和換圖流程。範例會產生 PNG，走與上傳相同的辨識流程。
 
 ### 可以處理的圖
 
@@ -35,7 +49,7 @@ pnpm dev
 
 - 後端在 `backend/` 執行 `.venv/bin/python -m pytest`、`.venv/bin/python -m ruff check app scripts tests` 與 `.venv/bin/python -m mypy app`。
 - 前端在 `web/` 執行 `pnpm lint`、`pnpm typecheck`、`pnpm test`、`pnpm build` 與 `pnpm test:e2e`。詳見 [前端說明](web/README.md)。
-- [研究評測](docs/research-evaluation.md) 有資料重建、凍結、預測及評分指令。上傳與推論只見圖像和題目，評分真值由研究腳本讀取。
+- [研究評測](docs/research-evaluation.md) 有資料重建、凍結、預測及評分指令，包含以 Codex CLI 執行的直接 VLM 對照（條件 A）。上傳與推論只見圖像和題目，評分真值由研究腳本讀取。
 - [作品與驗收](docs/competition.md) 保存展示、成果文件與正式交件所需的資料。
 - [2026 競賽簡章整理](docs/competition-rules.md) 記錄高中職組的報名填法、時程、交件格式及公開評分項目。
 
