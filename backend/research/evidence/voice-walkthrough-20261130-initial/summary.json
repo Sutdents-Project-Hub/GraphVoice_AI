@@ -1,0 +1,83 @@
+{
+ "capabilities": {
+  "local_ocr": true,
+  "vision_provider": false,
+  "intent_provider": false,
+  "transcription": "local_whisper",
+  "speech": "system",
+  "voice_tested": false
+ },
+ "voice": "macOS Meijia (zh-TW), synthesised; no correction applied before asking",
+ "phrases": 6,
+ "transcript_exact": 0,
+ "answered_as_heard": 5,
+ "speech_ok": 6,
+ "rows": [
+  {
+   "spoken": "兩條線在哪裡相交？",
+   "expected_intent": "intersection",
+   "transcript": "兩條線在哪裡相交?",
+   "transcript_exact": false,
+   "status": "answered",
+   "intent": "intersection",
+   "display_text": "圖內交點約在 x 等於 0.36，y 等於 0.32。",
+   "speech_http": 200,
+   "speech_seconds": 5.11
+  },
+  {
+   "spoken": "線 A 在 x 等於負二點五時，y 是多少？",
+   "expected_intent": "read_y",
+   "transcript": "線 A在 x等於負 2.50, y是多少?",
+   "transcript_exact": false,
+   "status": "answered",
+   "intent": "read_y",
+   "display_text": "線 A在 x 等於 -2.5 時，y 約為 -1.6。",
+   "speech_http": 200,
+   "speech_seconds": 4.73
+  },
+  {
+   "spoken": "另一條呢？",
+   "expected_intent": "read_y",
+   "transcript": "另一條呢。",
+   "transcript_exact": false,
+   "status": "answered",
+   "intent": "read_y",
+   "display_text": "線 B在 x 等於 -2.5 時，y 約為 1.27。",
+   "speech_http": 200,
+   "speech_seconds": 4.97
+  },
+  {
+   "spoken": "x 等於 2 時，哪條線比較高？",
+   "expected_intent": "compare",
+   "transcript": "x等於兩時,那條線比較高。",
+   "transcript_exact": false,
+   "status": "answered",
+   "intent": "compare_at_x",
+   "display_text": "x 等於 2 時，線 A的 y 約為 1.42，線 B的 y 約為 -0.22。線 A較高，差約 1.6。",
+   "speech_http": 200,
+   "speech_seconds": 9.98
+  },
+  {
+   "spoken": "哪條線比較陡？",
+   "expected_intent": "compare_slope",
+   "transcript": "那條線比較抖。",
+   "transcript_exact": false,
+   "status": "unsupported",
+   "intent": "unsupported",
+   "display_text": "目前可以介紹圖形、查指定 x 的 y、比較兩線高低或斜率，以及查圖內交點與軸交點。",
+   "speech_http": 200,
+   "speech_seconds": 8.86
+  },
+  {
+   "spoken": "請概述這張圖。",
+   "expected_intent": "overview",
+   "transcript": "請蓋數這張圖。",
+   "transcript_exact": false,
+   "status": "answered",
+   "intent": "overview",
+   "display_text": "圖中有 線 A（向右上升）、線 B（向右下降）。自動解析。圖框的 x 約為 -6.01 到 6.03，y 約為 -6 到 6。可查交點或指定 x 的 y。",
+   "speech_http": 200,
+   "speech_seconds": 13.8
+  }
+ ]
+}

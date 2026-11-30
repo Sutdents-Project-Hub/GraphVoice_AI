@@ -5,6 +5,8 @@ const baseURL = "http://127.0.0.1:3215";
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: false,
+  // 所有測試共用同一個 live backend（同時解析上限 2 張），依序執行避免互相占用。
+  workers: 1,
   retries: 0,
   reporter: "list",
   use: {

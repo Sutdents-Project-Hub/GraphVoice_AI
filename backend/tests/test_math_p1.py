@@ -80,6 +80,7 @@ def query(scene, text):
         ("x = 2 時，哪條線比較高？差多少？", "compare_at_x"),
         ("x等於負二點五時哪條線比較高？", "compare_at_x"),
         ("哪條線比較陡？", "compare_slope"),
+        ("那條線比較抖。", "compare_slope"),  # 本機 Whisper 對「陡」的同音轉寫
         ("哪條線上升比較快？", "compare_slope"),
         ("線 A 和 y 軸的交點在哪？", "axis_intercept"),
         ("線 B 的 x 軸截距？", "axis_intercept"),

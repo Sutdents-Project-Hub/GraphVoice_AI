@@ -94,7 +94,7 @@ def understand(text: str, scene: Scene, previous: Result | None) -> Intent:
     typed_x = re.findall(
         rf"(?:(?<![a-z0-9])x(?![a-z])|橫座標)\s*(?:=|等於|是|為|在)?\s*({TOKEN})", normalized
     )
-    if re.search(r"比較陡|哪.{0,8}陡|斜率.{0,10}(?:大|高|比較)|上升.{0,8}快|增加.{0,8}快", normalized):
+    if re.search(r"比較[陡抖]|哪.{0,8}[陡抖]|斜率.{0,10}(?:大|高|比較)|上升.{0,8}快|增加.{0,8}快", normalized):
         if len(all_ids) != 2:
             return clarify("需要兩條可區分的線才能比較斜率。")
         increase = bool(re.search(r"斜率.{0,10}(?:大|高)|上升.{0,8}快|增加.{0,8}快", normalized))
