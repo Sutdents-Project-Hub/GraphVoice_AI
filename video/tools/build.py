@@ -106,6 +106,11 @@ def demo_html(voices: list[dict]) -> str:
             f'data-playback-rate="{rate}" data-track-index="0"></video>'
         )
         t += dur
+    cuts = []
+    acc = DEMO_START
+    for start, end, rate in SEGMENTS[:-1]:
+        acc += (end - start) / rate
+        cuts.append(demo_local(acc))
     cam = []
     prev = None
     for i, (src, cx, cy, s) in enumerate(CAMERA):
@@ -186,9 +191,15 @@ def demo_html(voices: list[dict]) -> str:
     #dm-open { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: #f5f6f8; }
     #dm-open div { display: flex; align-items: center; gap: 22px; font-size: 84px; font-weight: 600; white-space: nowrap; }
     #dm-open b { color: #2443b8; font-weight: 600; }
+    #dm-close { position: absolute; inset: 0; background: #f5f6f8; }
     """
     body = "\n      ".join(videos + rings)
-    script = "\n    ".join(cam + ring_tw)
+    blur = ['tl.set("#dm-cam", { filter: "blur(0px)" }, 0);']
+    for c in cuts:
+        blur.append(f'tl.to("#dm-cam", {{ filter: "blur(10px)", duration: 0.14, ease: "power2.in" }}, {round(c - 0.14, 3)});')
+        blur.append(f'tl.to("#dm-cam", {{ filter: "blur(0px)", duration: 0.22, ease: "power2.out" }}, {c});')
+    blur.append('tl.fromTo("#dm-close", { opacity: 0 }, { opacity: 1, duration: 0.45, ease: "power2.in" }, 59.5);')
+    script = "\n    ".join(cam + ring_tw + blur)
     return f"""<template>
   <style>{css}</style>
   <div id="root" data-composition-id="demo" data-width="1920" data-height="1080">
@@ -196,6 +207,7 @@ def demo_html(voices: list[dict]) -> str:
       {body}
     </div>
     <div id="dm-open"><div><svg class="ruler" style="width:64px;height:46px;color:#2443b8" viewBox="0 0 34 24"><path d="M3 22V2M12 22V11M22 22V11M31 22V2" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" /></svg>實際操作<b>從一張座標圖開始</b></div></div>
+    <div id="dm-close"></div>
   </div>
   <script>
     const tl = gsap.timeline({{ paused: true }});

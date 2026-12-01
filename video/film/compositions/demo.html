@@ -51,6 +51,7 @@
     #dm-open { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: #f5f6f8; }
     #dm-open div { display: flex; align-items: center; gap: 22px; font-size: 84px; font-weight: 600; white-space: nowrap; }
     #dm-open b { color: #2443b8; font-weight: 600; }
+    #dm-close { position: absolute; inset: 0; background: #f5f6f8; }
     </style>
   <div id="root" data-composition-id="demo" data-width="1920" data-height="1080">
     <div id="dm-cam">
@@ -72,6 +73,7 @@
       <svg id="dm-ring5" class="clip dm-ring" data-start="54.2" data-duration="2.6" data-track-index="2" style="left:988.0px;top:664.0px;width:688.0px;height:116.8px" viewBox="0 0 688.0 116.8"><rect x="8" y="8" width="672.0" height="100.8" rx="26.0" pathLength="100" /></svg>
     </div>
     <div id="dm-open"><div><svg class="ruler" style="width:64px;height:46px;color:#2443b8" viewBox="0 0 34 24"><path d="M3 22V2M12 22V11M22 22V11M31 22V2" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" /></svg>實際操作<b>從一張座標圖開始</b></div></div>
+    <div id="dm-close"></div>
   </div>
   <script>
     const tl = gsap.timeline({ paused: true });
@@ -117,6 +119,26 @@
     tl.to("#dm-ring4", { opacity: 0, duration: 0.2 }, 30.68);
     tl.fromTo("#dm-ring5 rect", { strokeDashoffset: 100 }, { strokeDashoffset: 0, duration: 0.55, ease: "power2.out" }, 54.2);
     tl.to("#dm-ring5", { opacity: 0, duration: 0.2 }, 56.58);
+    tl.set("#dm-cam", { filter: "blur(0px)" }, 0);
+    tl.to("#dm-cam", { filter: "blur(10px)", duration: 0.14, ease: "power2.in" }, 7.06);
+    tl.to("#dm-cam", { filter: "blur(0px)", duration: 0.22, ease: "power2.out" }, 7.2);
+    tl.to("#dm-cam", { filter: "blur(10px)", duration: 0.14, ease: "power2.in" }, 19.76);
+    tl.to("#dm-cam", { filter: "blur(0px)", duration: 0.22, ease: "power2.out" }, 19.9);
+    tl.to("#dm-cam", { filter: "blur(10px)", duration: 0.14, ease: "power2.in" }, 26.76);
+    tl.to("#dm-cam", { filter: "blur(0px)", duration: 0.22, ease: "power2.out" }, 26.9);
+    tl.to("#dm-cam", { filter: "blur(10px)", duration: 0.14, ease: "power2.in" }, 31.76);
+    tl.to("#dm-cam", { filter: "blur(0px)", duration: 0.22, ease: "power2.out" }, 31.9);
+    tl.to("#dm-cam", { filter: "blur(10px)", duration: 0.14, ease: "power2.in" }, 34.96);
+    tl.to("#dm-cam", { filter: "blur(0px)", duration: 0.22, ease: "power2.out" }, 35.1);
+    tl.to("#dm-cam", { filter: "blur(10px)", duration: 0.14, ease: "power2.in" }, 38.46);
+    tl.to("#dm-cam", { filter: "blur(0px)", duration: 0.22, ease: "power2.out" }, 38.6);
+    tl.to("#dm-cam", { filter: "blur(10px)", duration: 0.14, ease: "power2.in" }, 45.96);
+    tl.to("#dm-cam", { filter: "blur(0px)", duration: 0.22, ease: "power2.out" }, 46.1);
+    tl.to("#dm-cam", { filter: "blur(10px)", duration: 0.14, ease: "power2.in" }, 50.76);
+    tl.to("#dm-cam", { filter: "blur(0px)", duration: 0.22, ease: "power2.out" }, 50.9);
+    tl.to("#dm-cam", { filter: "blur(10px)", duration: 0.14, ease: "power2.in" }, 56.96);
+    tl.to("#dm-cam", { filter: "blur(0px)", duration: 0.22, ease: "power2.out" }, 57.1);
+    tl.fromTo("#dm-close", { opacity: 0 }, { opacity: 1, duration: 0.45, ease: "power2.in" }, 59.5);
     window.__timelines["demo"] = tl;
   </script>
 </template>

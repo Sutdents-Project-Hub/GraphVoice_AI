@@ -11,6 +11,7 @@ import wave
 from pathlib import Path
 
 import numpy as np
+
 from plan import FILM, to_film
 
 SR = 44100
@@ -141,6 +142,50 @@ def section(bar: int) -> str:
     return "outro"
 
 
+FINAL = 165.0  # the closing chord lands on bar 66 and rings out to the end of the film
+BOUNDARIES = {15.0: 0.5, 40.0: 1.0, 65.0: 1.0, 125.0: 1.0, 155.0: 0.6}  # section start -> transition strength
+
+
+def swell(dur: float, strength: float) -> np.ndarray:
+    """Filtered noise that rises into a section boundary (a soft reverse-cymbal)."""
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    x = rng.standard_normal(n)
+    cutoff = 400 + 7000 * (t / dur) ** 2
+    y = np.zeros(n)
+    acc = 0.0
+    for i in range(n):
+        a = np.exp(-2 * np.pi * cutoff[i] / SR)
+        acc = (1 - a) * x[i] + a * acc
+        y[i] = acc
+    y = y / (np.abs(y).max() + 1e-9)
+    return y * (t / dur) ** 2.2 * 0.16 * strength
+
+
+def impact(strength: float) -> np.ndarray:
+    n = int(1.6 * SR)
+    t = np.arange(n) / SR
+    f = 42 + 50 * np.exp(-t * 18)
+    body = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 5)
+    air = bandnoise(1.6, 2000, 9000) * np.exp(-t * 3.2) * 0.12
+    return (body * 0.35 + air) * strength
+
+
+def final_chord() -> np.ndarray:
+    dur = FILM - FINAL
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    out = np.zeros(n)
+    for k, note in enumerate([53, 57, 60, 64, 67, 72]):  # Fmaj9 voicing
+        f = midi(note)
+        tone = np.sin(2 * np.pi * f * t) + 0.25 * np.sin(2 * np.pi * 2 * f * t) * np.exp(-t * 2)
+        out += tone * np.exp(-t / 1.5) * np.minimum(1, t / (0.004 + 0.01 * k)) * (0.11 if k else 0.13)
+    bass_f = midi(29)
+    out += (np.sin(2 * np.pi * bass_f * t) + 0.4 * np.sin(2 * np.pi * 2 * bass_f * t)) * np.exp(-t / 1.2) * 0.2
+    out += pluck(midi(77), 0.08)[:n] if n <= int(0.9 * SR) else np.pad(pluck(midi(77), 0.08), (0, n - int(0.9 * SR)))
+    return out
+
+
 def music() -> np.ndarray:
     total = int((FILM + 0.5) * SR)
     buf = np.zeros((total, 2))
@@ -148,45 +193,58 @@ def music() -> np.ndarray:
     pad_cache: dict[int, np.ndarray] = {}
     for bar in range(bars):
         start = bar * BAR
-        if start > FILM - 1.5:
+        if start >= FINAL - 1e-6:
             break
         sec = section(bar)
         root, voicing = CHORDS[bar % 4]
-        last = start + BAR > FILM - 4.5  # final ring-out chord region
+        next_start = start + BAR
+        into = BOUNDARIES.get(round(next_start, 3))  # this bar leads into a new section
         if bar % 4 not in pad_cache:
             pad_cache[bar % 4] = pad([midi(v) for v in voicing[:3]], BAR, 1.0)
         add(buf, pad_cache[bar % 4] * (0.10 if sec != "intro" else 0.13), start)
-        # EP comping: beat 1 and the and-of-2
-        for k, (off, vel) in enumerate([(0, 0.11), (1.5 * BEAT, 0.075)]):
-            if last and k:
-                continue
+        for off, vel in [(0, 0.11), (1.5 * BEAT, 0.075)]:
             for i, v in enumerate(voicing):
-                add(buf, ep(midi(v), BEAT * (2.5 if not last else 6), vel * (0.8 if i else 1)), start + off + i * 0.012, pan=-0.25 + i * 0.15)
-        # pluck arpeggio
+                add(buf, ep(midi(v), BEAT * 2.5, vel * (0.8 if i else 1)), start + off + i * 0.012, pan=-0.25 + i * 0.15)
         if sec in ("intro", "build", "full", "lift", "outro") or (sec == "demo" and bar % 2 == 0):
             density = 8 if sec in ("full", "lift") else 4
             for step in range(0, 8, 8 // density):
                 note = voicing[ARP[step]] + 12
-                vel = 0.075 if sec != "lift" else 0.09
-                if sec == "demo":
-                    vel = 0.05
-                if not last:
-                    add(buf, pluck(midi(note), vel), start + step * BEAT / 2, pan=0.35)
-        if sec in ("lift",):
+                vel = {"lift": 0.09, "demo": 0.05}.get(sec, 0.075)
+                add(buf, pluck(midi(note), vel), start + step * BEAT / 2, pan=0.35)
+        if sec == "lift":
             melody = [72, 74, 76, 77, 76, 74, 72, 69]
             add(buf, pluck(midi(melody[bar % 8]), 0.07), start + 3 * BEAT, pan=-0.3)
-        if sec != "intro" and not last:
+        if sec != "intro":
             add(buf, bass(midi(root), BEAT * 1.8, 0.16), start)
             add(buf, bass(midi(root), BEAT * 1.2, 0.12), start + 2 * BEAT)
             add(buf, bass(midi(root + 7), BEAT * 0.6, 0.10), start + 3.5 * BEAT)
-        if sec in ("full", "demo", "lift") and not last:
+        drums = sec in ("full", "demo", "lift")
+        if drums:
             for b in (0, 2):
                 add(buf, kick(0.5), start + b * BEAT)
-            for b in (1, 3):
+            for b in (1, 3) if not into else (1,):
                 add(buf, clap(0.1), start + b * BEAT, pan=0.1)
-        if sec in ("build", "full", "demo", "lift") and not last:
-            for e in range(8):
+        if sec in ("build", "full", "demo", "lift"):
+            for e in range(8 if not into else 6):
                 add(buf, shaker(0.05 if e % 2 else 0.032), start + e * BEAT / 2, pan=0.4)
+        if into:
+            # a short fill on the last beat, then a swell that lands on the next downbeat
+            if drums or sec == "build":
+                for k in range(4):
+                    add(buf, clap(0.05 + 0.025 * k), start + 3 * BEAT + k * BEAT / 4, pan=0.1)
+            sw = swell(BEAT * (2 if into >= 1 else 1), into)
+            add(buf, sw, next_start - len(sw) / SR)
+            if round(next_start, 3) in (40.0, 65.0, 125.0):
+                add(buf, impact(0.9), next_start)
+        if round(next_start, 3) == FINAL:
+            # walk up into the closing chord
+            for k, note in enumerate([65, 67, 69, 72]):
+                add(buf, pluck(midi(note), 0.07), start + 2 * BEAT + k * BEAT / 2, pan=0.2)
+            sw = swell(BEAT * 2, 0.7)
+            add(buf, sw, FINAL - len(sw) / SR)
+    add(buf, final_chord(), FINAL)
+    add(buf, kick(0.45), FINAL)
+    add(buf, impact(0.6), FINAL)
     # ducking under voices
     gain = np.ones(total)
     for e in EVENTS["events"]:
@@ -203,7 +261,7 @@ def music() -> np.ndarray:
         gain[b : b + ramp] = np.minimum(gain[b : b + ramp], np.linspace(0.38, 1, ramp))
     buf *= gain[:, None]
     # fade in/out, soft clip, normalise
-    fade_in, fade_out = int(0.4 * SR), int(3.0 * SR)
+    fade_in, fade_out = int(0.4 * SR), int(0.2 * SR)  # the closing chord decays on its own
     end = int(FILM * SR)
     buf[:fade_in] *= np.linspace(0, 1, fade_in)[:, None]
     buf[end - fade_out : end] *= np.linspace(1, 0, fade_out)[:, None]
