@@ -63,3 +63,6 @@ video/film/.hyperframes/
 video/film/assets/video/
 video/film/assets/audio/music.wav
 video/film/assets/img/wcag-non-text-content.png
+
+# 正式送件文件（含學生姓名、學校與指導老師等個資），只留在本機
+docs/delivery/submission/

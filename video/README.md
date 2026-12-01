@@ -1,6 +1,6 @@
 # 作品影片製作檔
 
-2 分 50 秒、1920 × 1080、30 fps，無旁白，使用背景音樂、點擊與打字音效、綜藝式字幕。成片輸出在 `film/renders/`，不推上 GitHub（另上傳 YouTube）。
+2 分 50 秒、1920 × 1080、30 fps，無旁白，使用背景音樂、點擊與打字音效、綜藝式字幕。已上傳 [YouTube](https://youtu.be/EqlB6Ml-b4g)，縮圖為 `docs/delivery/youtube-thumbnail.png`。成片輸出在 `film/renders/`，不推上 GitHub。
 
 | 時間 | 段落 | 內容 |
 |---|---|---|

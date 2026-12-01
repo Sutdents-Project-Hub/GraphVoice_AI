@@ -31,5 +31,8 @@ D AI/語音：解析 intent JSON、負號更正、API 失效降級，核對來�
 | 2026-11-30 | Claude Code（Anthropic，Claude Opus 5.5） | 查找台灣教育雲與 Wikimedia Commons 開放授權圖，撰寫 `scripts/evaluate_open_materials.py`，事先寫定資格與答案後執行第三方檢查，並在十字軸實作後做獨立檢查。 |
 | 2026-11-30 | OpenAI Codex（`gpt-6.2-sol`，xhigh） | 以合成 v5 開發集實作十字座標軸，凍結並評測 v5 封存，執行 v1／v3／v4 回歸。 |
 | 2026-11-30 | Claude Code（Anthropic，Claude Opus 5.5） | 以自動化方式執行操作測試：只用鍵盤的 A01–A03、200% 縮放、顏色非唯一提示（新增 `web/e2e/operation-walkthrough.spec.ts`），語音全流程 6 句（新增 `backend/scripts/voice_walkthrough.py`），修正「陡／抖」同音轉寫；實體麥克風收音未成功。 [操作測試紀錄](operation-test-log.md) |
+| 2026-12-01 | 使用者 | 要求依 ui-ux-pro-max 與 unslop 規範改版介面、製作無旁白作品影片並提供隊名；團隊撰寫並完成送件版作品說明書、提供 YouTube 縮圖、上傳影片並完成報名送件。 |
+| 2026-12-01 | OpenAI Codex（`gpt-6.2-sol`，high） | 依 Claude Code 撰寫的設計規格改版 `web/` 介面（藍黑墨水配色、自繪圖示、答案卡與證據呈現）。 |
+| 2026-12-01 | Claude Code（Anthropic，Claude Opus 5.5） | 撰寫介面改版規格與版面品質檢查 `web/e2e/visual-quality.spec.ts`，驗收並修正 Codex 改版；製作模擬使用者聲音、重拍素材；以 Playwright 錄製工作台、HyperFrames 合成並以程式合成原創配樂完成作品影片。 [影片製作檔](../video/README.md) |
 
 學生、指導老師與視障參與者的紀錄只在實際發生後填入 [學生實作紀錄](student-work-log.md)。送件資格與工作揭露由學校指導老師依主辦回覆確認。

@@ -52,6 +52,7 @@ docker compose down      # 結束並移除容器
 - 前端在 `web/` 執行 `pnpm lint`、`pnpm typecheck`、`pnpm test`、`pnpm build` 與 `pnpm test:e2e`。詳見 [前端說明](web/README.md)。
 - [研究評測](docs/research-evaluation.md) 有資料重建、凍結、預測及評分指令，包含以 Codex CLI 執行的直接 VLM 對照（條件 A）。上傳與推論只見圖像和題目，評分真值由研究腳本讀取。
 - [作品與驗收](docs/competition.md) 保存展示、成果文件與正式交件所需的資料。
+- [作品展示影片](https://youtu.be/EqlB6Ml-b4g)（YouTube，2 分 50 秒）由 [影片製作檔](video/README.md) 產生；縮圖在 `docs/delivery/youtube-thumbnail.png`。
 - [2026 競賽簡章整理](docs/competition-rules.md) 記錄高中職組的報名填法、時程、交件格式及公開評分項目。
 
 ## 元件與設定
