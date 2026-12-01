@@ -1,0 +1,114 @@
+<template>
+  <style>
+    {{COMMON_CSS}}
+    .pb-beat { position: absolute; inset: 0; }
+    /* beat A */
+    #pb-chart { position: absolute; left: 192px; top: 248px; width: 700px; padding: 28px; }
+    #pb-chart img { display: block; width: 644px; height: 528px; }
+    #pb-reader { position: absolute; left: 1000px; top: 278px; width: 728px; }
+    #pb-reader-label { display: flex; align-items: center; gap: 14px; font-size: 30px; font-weight: 600; color: var(--text-3); }
+    #pb-reader-label svg { width: 34px; height: 34px; }
+    #pb-bubble { margin-top: 22px; padding: 30px 36px; font-size: 52px; font-weight: 600; color: var(--text); background: var(--surface); border-radius: 8px 28px 28px 28px; box-shadow: 0 12px 36px rgb(20 28 56 / 12%); white-space: nowrap; }
+    #pb-bubble .cursor { display: inline-block; width: 4px; height: 52px; margin-left: 6px; vertical-align: -6px; background: var(--ink); }
+    #pb-line1 { margin-top: 76px; font-size: 60px; font-weight: 600; line-height: 1.3; white-space: nowrap; }
+    #pb-line2 { margin-top: 22px; font-size: 60px; font-weight: 600; line-height: 1.3; color: var(--ink); white-space: nowrap; }
+    /* beat B */
+    #pb-wcag { position: absolute; left: 140px; top: 176px; width: 1000px; overflow: hidden; border-radius: 20px; }
+    #pb-wcag-bar { height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 18px; background: #e9ebf1; }
+    #pb-wcag-bar i { width: 13px; height: 13px; border-radius: 50%; background: #c7cbd6; }
+    #pb-wcag-bar span { margin-left: 14px; font-family: "JetBrains Mono", monospace; font-size: 18px; color: var(--text-3); }
+    #pb-wcag img { display: block; width: 1000px; height: 625px; }
+    #pb-wcag-mark { position: absolute; left: 64px; top: 468px; width: 650px; height: 48px; border: 5px solid var(--pop); border-radius: 12px; background: rgb(255 210 63 / 18%); }
+    #pb-wcag-copy { position: absolute; left: 1200px; top: 250px; width: 540px; }
+    #pb-wcag-copy .k { font-size: 32px; font-weight: 600; color: var(--ink); white-space: nowrap; }
+    #pb-wcag-copy .t { margin-top: 26px; font-size: 52px; font-weight: 600; line-height: 1.4; white-space: nowrap; }
+    #pb-wcag-copy .t b { color: var(--ink); font-weight: 600; }
+    #pb-wcag-copy .n { margin-top: 34px; font-size: 40px; font-weight: 500; color: var(--text-2); white-space: nowrap; }
+    #pb-wcag-src { position: absolute; left: 140px; top: 872px; font-size: 28px; color: var(--text-3); white-space: nowrap; }
+    /* beat C */
+    #pb-chat { position: absolute; left: 192px; top: 200px; width: 760px; padding: 40px; }
+    #pb-chat .tag { position: absolute; right: 32px; top: 30px; padding: 4px 14px; font-size: 28px; color: var(--text-3); background: var(--paper); border-radius: 8px; }
+    .pb-msg { max-width: 600px; padding: 24px 30px; font-size: 40px; font-weight: 500; line-height: 1.35; border-radius: 26px; white-space: nowrap; }
+    #pb-ask { margin-top: 64px; margin-left: auto; width: fit-content; color: #fff; background: var(--ink); border-bottom-right-radius: 8px; }
+    #pb-ans { margin-top: 28px; width: fit-content; background: #eef0f5; border-bottom-left-radius: 8px; }
+    #pb-stamp { position: absolute; left: 560px; top: 380px; padding: 10px 26px; font-size: 46px; font-weight: 600; color: var(--error); border: 5px solid var(--error); border-radius: 14px; transform: rotate(-8deg); background: rgb(255 255 255 / 85%); white-space: nowrap; }
+    #pb-stat { position: absolute; left: 1060px; top: 230px; width: 680px; }
+    #pb-stat .big { font-family: Inter, sans-serif; font-size: 190px; font-weight: 700; line-height: 1; color: var(--error); white-space: nowrap; }
+    #pb-stat .lbl { margin-top: 26px; font-size: 44px; font-weight: 600; line-height: 1.4; }
+    #pb-stat .src { margin-top: 18px; font-size: 28px; color: var(--text-3); white-space: nowrap; }
+    #pb-goal { position: absolute; left: 192px; top: 820px; width: 1536px; display: flex; align-items: center; gap: 0; font-size: 54px; font-weight: 600; white-space: nowrap; }
+    #pb-goal b { color: var(--ink); font-weight: 600; }
+  </style>
+  <div id="root" data-composition-id="problem" data-width="1920" data-height="1080">
+    <div id="pb-a" class="pb-beat">
+      <div id="pb-chart" class="card"><img src="assets/img/crossing.png" alt="" /></div>
+      <div id="pb-reader">
+        <div id="pb-reader-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" /><path d="M17 9a4 4 0 0 1 0 6M19.5 6.5a8 8 0 0 1 0 11" /></svg>螢幕閱讀器念出</div>
+        <div id="pb-bubble">「<span id="pb-typed"></span>」<span class="cursor"></span></div>
+        <div id="pb-line1">看不到圖，只聽得到「圖片」</div>
+        <div id="pb-line2">那兩條線，交點在哪裡？</div>
+      </div>
+    </div>
+    <div id="pb-b" class="pb-beat">
+      <div id="pb-wcag" class="card">
+        <div id="pb-wcag-bar" data-layout-ignore><i></i><i></i><i></i><span>w3.org/WAI/WCAG22/Understanding/non-text-content</span></div>
+        <img src="assets/img/wcag-non-text-content.png" alt="" />
+        <div id="pb-wcag-mark"></div>
+      </div>
+      <div id="pb-wcag-copy">
+        <div class="k">WCAG 2.2・成功準則 1.1.1</div>
+        <div class="t">所有非文字內容<br />都要有<b>等效的文字替代</b></div>
+        <div class="n">座標圖也在其中</div>
+      </div>
+      <div id="pb-wcag-src">來源：W3C Web Accessibility Initiative，Understanding SC 1.1.1 Non-text Content</div>
+    </div>
+    <div id="pb-c" class="pb-beat">
+      <div id="pb-chat" class="card">
+        <div class="tag">示意</div>
+        <div id="pb-ask" class="pb-msg">這張圖兩條線的交點在哪？</div>
+        <div id="pb-ans" class="pb-msg">大約在 (0.4, 0.3)。</div>
+        <div id="pb-stamp">根據呢？</div>
+      </div>
+      <div id="pb-stat">
+        <div class="big">4<span style="color: var(--text-3); font-weight: 400"> / </span>12</div>
+        <div class="lbl">不該作答的圖，直接看圖的模型<br />仍然給出座標</div>
+        <div class="src">同一批 52 張封存測試圖・直接問 VLM</div>
+      </div>
+      <div id="pb-goal">我們要的是：<b>算得出根據才回答</b></div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    // beat A
+    tl.fromTo("#pb-chart", { opacity: 0, y: 40, rotation: -2 }, { opacity: 1, y: 0, rotation: 0, duration: 0.7, ease: "expo.out" }, 0.15);
+    tl.fromTo("#pb-reader-label", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 0.8);
+    tl.fromTo("#pb-bubble", { opacity: 0, scale: 0.9, transformOrigin: "0% 0%" }, { opacity: 1, scale: 1, duration: 0.45, ease: "back.out(1.6)" }, 1.0);
+    const typed = "圖片，crossing.png";
+    const obj = { n: 0 };
+    tl.fromTo(obj, { n: 0 }, { n: typed.length, duration: 1.2, ease: "none", onUpdate: () => { document.querySelector("#pb-typed").textContent = typed.slice(0, Math.round(obj.n)); } }, 1.3);
+    tl.fromTo("#pb-line1", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.3 }, 3.0);
+    tl.fromTo("#pb-line2", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.3 }, 4.6);
+    tl.to("#pb-a", { opacity: 0, x: -80, filter: "blur(10px)", duration: 0.35, ease: "power3.in" }, 7.3);
+    // beat B
+    tl.fromTo("#pb-b", { opacity: 0 }, { opacity: 1, duration: 0.01 }, 7.6);
+    tl.fromTo("#pb-wcag", { opacity: 0, x: 120, filter: "blur(10px)" }, { opacity: 1, x: 0, filter: "blur(0px)", duration: 0.6, ease: "expo.out" }, 7.6);
+    tl.fromTo("#pb-wcag-mark", { opacity: 0, scaleX: 0, transformOrigin: "0% 50%" }, { opacity: 1, scaleX: 1, duration: 0.6, ease: "power2.out" }, 8.6);
+    tl.fromTo("#pb-wcag-copy .k", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 9.0);
+    tl.fromTo("#pb-wcag-copy .t", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.35 }, 9.3);
+    tl.fromTo("#pb-wcag-copy .n", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.35 }, 11.2);
+    tl.fromTo("#pb-wcag-src", { opacity: 0 }, { opacity: 1, duration: 0.4 }, 9.6);
+    tl.to("#pb-b", { opacity: 0, x: -80, filter: "blur(10px)", duration: 0.35, ease: "power3.in" }, 14.6);
+    // beat C
+    tl.fromTo("#pb-c", { opacity: 0 }, { opacity: 1, duration: 0.01 }, 14.95);
+    tl.fromTo("#pb-chat", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.6, ease: "expo.out" }, 14.95);
+    tl.fromTo("#pb-ask", { opacity: 0, scale: 0.85, transformOrigin: "100% 100%" }, { opacity: 1, scale: 1, duration: 0.4, ease: "back.out(1.8)" }, 15.5);
+    tl.fromTo("#pb-ans", { opacity: 0, scale: 0.85, transformOrigin: "0% 100%" }, { opacity: 1, scale: 1, duration: 0.4, ease: "back.out(1.8)" }, 16.6);
+    tl.fromTo("#pb-stamp", { opacity: 0, scale: 1.8, rotation: -8 }, { opacity: 1, scale: 1, rotation: -8, duration: 0.3, ease: "power4.out" }, 17.8);
+    tl.fromTo("#pb-stat .big", { opacity: 0, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.35 }, 18.6);
+    tl.fromTo("#pb-stat .lbl", { opacity: 0 }, { opacity: 1, duration: 0.35 }, 19.0);
+    tl.fromTo("#pb-stat .src", { opacity: 0 }, { opacity: 1, duration: 0.35 }, 19.3);
+    tl.fromTo("#pb-goal", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.35 }, 21.6);
+    tl.to("#pb-c", { opacity: 0, filter: "blur(10px)", duration: 0.3, ease: "power3.in" }, 24.6);
+    window.__timelines["problem"] = tl;
+  </script>
+</template>

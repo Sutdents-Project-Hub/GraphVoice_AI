@@ -1,0 +1,37 @@
+@font-face { font-family: "GV Sans"; src: local("PingFangTC-Regular"), local("PingFang TC"); font-weight: 400; }
+@font-face { font-family: "GV Sans"; src: local("PingFangTC-Medium"); font-weight: 500; }
+@font-face { font-family: "GV Sans"; src: local("PingFangTC-Semibold"); font-weight: 600; }
+#root {
+  --paper: #f5f6f8;
+  --surface: #ffffff;
+  --text: #141a2e;
+  --text-2: #3f4862;
+  --text-3: #5b6378;
+  --ink: #2443b8;
+  --ink-soft: #e8ecfa;
+  --line: rgb(20 28 56 / 12%);
+  --review: #8a5a00;
+  --review-soft: #fff1cc;
+  --error: #a3352a;
+  --error-soft: #fcebe6;
+  --line-a: #e4572e;
+  --line-b: #1769aa;
+  --pop: #ffd23f;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  color: var(--text);
+  font-family: "GV Sans", Inter, sans-serif;
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(to right, rgb(36 67 184 / 9%) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(36 67 184 / 9%) 1px, transparent 1px),
+    linear-gradient(to right, rgb(36 67 184 / 4%) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(36 67 184 / 4%) 1px, transparent 1px);
+  background-size: 240px 240px, 240px 240px, 48px 48px, 48px 48px;
+  background-position: -1px -1px;
+}
+.mono { font-family: "JetBrains Mono", monospace; font-variant-numeric: tabular-nums; }
+.eyebrow { display: flex; align-items: center; gap: 14px; color: var(--ink); font-size: 30px; font-weight: 600; line-height: 1; }
+.ruler { width: 34px; height: 24px; flex: 0 0 auto; }
+.card { background: var(--surface); border-radius: 24px; box-shadow: 0 2px 4px rgb(20 28 56 / 6%), 0 18px 48px rgb(20 28 56 / 10%); }

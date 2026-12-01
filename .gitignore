@@ -55,3 +55,11 @@ docs/delivery/GraphVoice_AI-作品說明書.docx
 # 主辦的官方空白範本：著作權屬主辦，可從官網重新下載
 docs/delivery/official-templates/
 *.tsbuildinfo
+
+# 作品影片：成片上傳 YouTube；錄影畫面、轉檔、合成配樂與第三方截圖可用 video/ 內的腳本重建
+video/capture/out/
+video/film/renders/
+video/film/.hyperframes/
+video/film/assets/video/
+video/film/assets/audio/music.wav
+video/film/assets/img/wcag-non-text-content.png

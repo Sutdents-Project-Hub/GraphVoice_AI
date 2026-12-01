@@ -1,0 +1,122 @@
+<template>
+  <style>
+    {{COMMON_CSS}}
+    #tc-head { position: absolute; left: 192px; top: 96px; }
+    #tc-head .h { margin-top: 18px; font-size: 64px; font-weight: 600; white-space: nowrap; }
+    #tc-head .h { position: relative; width: max-content; }
+    #tc-under { position: absolute; left: 0; bottom: -10px; width: 100%; height: 6px; border-radius: 3px; background: var(--pop); }
+    #tc-head .h b { color: var(--ink); font-weight: 600; }
+    #tc-card { position: absolute; left: 192px; top: 270px; width: 868px; height: 724px; padding: 20px; }
+    #tc-stage { position: relative; width: 828px; height: 680px; }
+    #tc-stage img, #tc-stage svg { position: absolute; left: 0; top: 0; width: 828px; height: 680px; }
+    .tc-tick { fill: rgb(36 67 184 / 10%); stroke: #2443b8; stroke-width: 2.5; }
+    .tc-fit { fill: none; stroke: #141a2e; stroke-width: 4; stroke-dasharray: 14 9; }
+    #tc-steps { position: absolute; left: 1150px; top: 272px; width: 600px; }
+    .tc-step { position: relative; display: flex; align-items: center; gap: 28px; height: 116px; }
+    .tc-num { width: 64px; height: 64px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 50%; border: 3px solid rgb(20 28 56 / 18%); font-family: "JetBrains Mono", monospace; font-size: 30px; font-weight: 700; color: var(--text-3); background: var(--surface); }
+    .tc-num-on { position: absolute; left: 0; top: 26px; width: 64px; height: 64px; display: grid; place-items: center; border-radius: 50%; font-family: "JetBrains Mono", monospace; font-size: 30px; font-weight: 700; color: #fff; background: var(--ink); }
+    .tc-txt b { display: block; font-size: 42px; font-weight: 600; line-height: 1.2; white-space: nowrap; }
+    .tc-txt span { display: block; margin-top: 8px; font-size: 28px; color: var(--text-2); white-space: nowrap; }
+    #tc-rail { position: absolute; left: 1181px; top: 330px; width: 3px; height: 464px; background: rgb(20 28 56 / 14%); }
+    #tc-rail-on { position: absolute; left: 1181px; top: 330px; width: 3px; height: 464px; background: var(--ink); }
+    #tc-coord { position: absolute; left: 488px; top: 250px; padding: 10px 18px; font-size: 34px; font-weight: 700; color: var(--ink); background: var(--surface); border-radius: 12px; box-shadow: 0 8px 24px rgb(20 28 56 / 16%); white-space: nowrap; }
+    #tc-loupe { position: absolute; left: 480px; top: 344px; width: 230px; height: 230px; border-radius: 50%; overflow: hidden; border: 6px solid var(--surface); box-shadow: 0 14px 36px rgb(20 28 56 / 22%); background: #fff; }
+    #tc-loupe svg { width: 218px; height: 218px; }
+    #tc-loupe-l { position: absolute; left: 395px; top: 298px; width: 400px; text-align: center; font-size: 28px; font-weight: 600; color: var(--text-2); white-space: nowrap; }
+    #tc-check { position: absolute; padding: 6px 14px; font-size: 28px; font-weight: 600; color: #fff; background: var(--ink); border-radius: 10px; white-space: nowrap; }
+    #tc-banner { position: absolute; left: 1150px; top: 860px; width: 600px; padding: 22px 28px; display: flex; align-items: center; gap: 18px; font-size: 36px; font-weight: 600; color: var(--review); background: var(--review-soft); border-radius: 16px; white-space: nowrap; }
+    #tc-banner2 { position: absolute; left: 1150px; top: 962px; width: 600px; font-size: 30px; font-weight: 500; color: var(--text-2); white-space: nowrap; }
+    #tc-banner svg { width: 40px; height: 40px; flex: 0 0 auto; }
+  </style>
+  <div id="root" data-composition-id="tech" data-width="1920" data-height="1080">
+    <div id="tc-head">
+      <div class="eyebrow"><svg class="ruler" viewBox="0 0 34 24"><path d="M3 22V2M12 22V11M22 22V11M31 22V2" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" /></svg>核心技術</div>
+      <div class="h">先<b>檢查</b>圖，再用數學<b>計算</b><i id="tc-under"></i></div>
+    </div>
+    <div id="tc-card" class="card">
+      <div id="tc-stage">
+        <img src="assets/img/crossing.png" alt="" />
+        <svg viewBox="0 0 880 722">
+          <g id="tc-ticks">
+            <rect class="tc-tick" x="99" y="649" width="26" height="22" rx="4" /><rect class="tc-tick" x="209" y="649" width="26" height="22" rx="4" /><rect class="tc-tick" x="318" y="649" width="25" height="22" rx="4" /><rect id="tc-t0" class="tc-tick" x="431" y="649" width="18" height="22" rx="4" /><rect class="tc-tick" x="541" y="649" width="17" height="22" rx="4" /><rect class="tc-tick" x="651" y="649" width="18" height="22" rx="4" /><rect class="tc-tick" x="760" y="649" width="18" height="22" rx="4" />
+            <rect class="tc-tick" x="85" y="63" width="18" height="22" rx="4" /><rect class="tc-tick" x="85" y="157" width="18" height="22" rx="4" /><rect class="tc-tick" x="85" y="251" width="17" height="22" rx="4" /><rect class="tc-tick" x="85" y="345" width="18" height="22" rx="4" /><rect class="tc-tick" x="77" y="438" width="25" height="22" rx="4" /><rect class="tc-tick" x="77" y="532" width="26" height="22" rx="4" /><rect class="tc-tick" x="77" y="626" width="26" height="22" rx="4" />
+          </g>
+          <g id="tc-anchors" fill="none" stroke="#2443b8" stroke-width="4">
+            <rect x="95" y="645" width="34" height="30" rx="6" /><rect x="756" y="645" width="26" height="30" rx="6" />
+          </g>
+          <g id="tc-verify" fill="none" stroke="#ffb400" stroke-width="5">
+            <rect x="426" y="644" width="28" height="32" rx="6" />
+          </g>
+          <path id="tc-fit-a" class="tc-fit" d="M114 540.06 L767 165.37" pathLength="100" />
+          <path id="tc-fit-b" class="tc-fit" d="M114 242.92 L770 428.64" pathLength="100" />
+          <rect id="tc-sens" x="452" y="333" width="18" height="16" fill="rgb(36 67 184 / 22%)" stroke="#2443b8" stroke-width="2" />
+          <circle id="tc-dot" cx="460.7" cy="341" r="9" fill="#2443b8" stroke="#fff" stroke-width="3" />
+        </svg>
+        <div id="tc-coord" class="mono">(0.36, 0.32)</div>
+        <div id="tc-check" style="left: 360px; top: 588px;">✓ 0 驗算通過</div>
+      </div>
+    </div>
+    <div id="tc-loupe">
+      <svg viewBox="0 0 250 250">
+        <rect width="250" height="250" fill="#fff" />
+        <path d="M0 0 H250 M0 62 H250 M0 125 H250 M0 188 H250 M0 250 H250 M62 0 V250 M125 0 V250 M188 0 V250" stroke="rgb(20 28 56 / 8%)" stroke-width="2" />
+        <path d="M-10 175 L260 70" stroke="#e4572e" stroke-width="8" />
+        <path d="M-10 95 L260 160" stroke="#1769aa" stroke-width="8" />
+        <rect x="70" y="80" width="110" height="80" rx="6" fill="rgb(36 67 184 / 14%)" stroke="#2443b8" stroke-width="4" stroke-dasharray="10 7" />
+        <circle cx="125" cy="121" r="12" fill="#2443b8" stroke="#fff" stroke-width="4" />
+      </svg>
+    </div>
+    <div id="tc-loupe-l" class="mono">x 0.30–0.42　y 0.28–0.36</div>
+    <div id="tc-rail"></div>
+    <div id="tc-rail-on"></div>
+    <div id="tc-steps">
+      <div class="tc-step" id="tc-s1"><div class="tc-num" data-layout-allow-overlap>1</div><div class="tc-num-on" data-layout-allow-overlap>1</div><div class="tc-txt"><b>讀出刻度</b><span>OCR 找到 14 個刻度數字</span></div></div>
+      <div class="tc-step" id="tc-s2"><div class="tc-num" data-layout-allow-overlap>2</div><div class="tc-num-on" data-layout-allow-overlap>2</div><div class="tc-txt"><b>獨立驗算比例</b><span>兩個刻度定比例，第三個來檢查</span></div></div>
+      <div class="tc-step" id="tc-s3"><div class="tc-num" data-layout-allow-overlap>3</div><div class="tc-num-on" data-layout-allow-overlap>3</div><div class="tc-txt"><b>找出兩條直線</b><span>依顏色取樣，再擬合成直線</span></div></div>
+      <div class="tc-step" id="tc-s4"><div class="tc-num" data-layout-allow-overlap>4</div><div class="tc-num-on" data-layout-allow-overlap>4</div><div class="tc-txt"><b>數學程式算交點</b><span>數字不是猜的，是算出來的</span></div></div>
+      <div class="tc-step" id="tc-s5"><div class="tc-num" data-layout-allow-overlap>5</div><div class="tc-num-on" data-layout-allow-overlap>5</div><div class="tc-txt"><b>附上誤差範圍</b><span>像素偏一點，答案會落在哪裡</span></div></div>
+    </div>
+    <div id="tc-banner"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2.5 20h19z" /><path d="M12 10v4M12 17.5v.01" /></svg><span>任何一步不通過，就不回答</span></div>
+    <div id="tc-banner2">改由老師核對，不讓沒根據的數字被念出來</div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#tc-head", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.35 }, 0.1);
+    tl.fromTo("#tc-card", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.7, ease: "expo.out" }, 0.3);
+    tl.fromTo(".tc-step", { opacity: 0.28 }, { opacity: 0.28, duration: 0.01 }, 0);
+    tl.fromTo(".tc-num-on", { scale: 0 }, { scale: 0, duration: 0.01 }, 0);
+    tl.fromTo("#tc-rail", { opacity: 0 }, { opacity: 1, duration: 0.4 }, 0.6);
+    tl.fromTo("#tc-rail-on", { scaleY: 0, transformOrigin: "50% 0%" }, { scaleY: 0, duration: 0.01 }, 0);
+    const steps = [1.2, 5.0, 9.0, 12.6, 16.2];
+    steps.forEach((t, i) => {
+      const id = `#tc-s${i + 1}`;
+      tl.to(id, { opacity: 1, duration: 0.3 }, t);
+      tl.to(`${id} .tc-num-on`, { scale: 1, duration: 0.35, ease: "back.out(2)" }, t);
+      tl.to("#tc-rail-on", { scaleY: i / 4, duration: 0.5, ease: "power2.inOut" }, t - 0.2);
+    });
+    // 1 ticks
+    tl.fromTo("#tc-ticks rect", { opacity: 0, scale: 1.6, transformOrigin: "50% 50%" }, { opacity: 1, scale: 1, duration: 0.25, stagger: 0.06, ease: "back.out(2)" }, 1.5);
+    // 2 anchors + verify
+    tl.fromTo("#tc-anchors", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 5.4);
+    tl.fromTo("#tc-verify", { opacity: 0, scale: 2, transformOrigin: "440px 660px" }, { opacity: 1, scale: 1, duration: 0.4, ease: "back.out(2)" }, 6.4);
+    tl.fromTo("#tc-check", { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.35, ease: "expo.out" }, 6.9);
+    tl.to("#tc-check", { opacity: 0, duration: 0.25 }, 8.8);
+    // 3 fit lines
+    tl.fromTo("#tc-fit-a", { strokeDasharray: "14 9", opacity: 0 }, { opacity: 1, duration: 0.2 }, 9.3);
+    tl.fromTo("#tc-fit-a", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.9, ease: "power2.inOut" }, 9.3);
+    tl.fromTo("#tc-fit-b", { opacity: 0 }, { opacity: 1, duration: 0.2 }, 9.8);
+    tl.fromTo("#tc-fit-b", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.9, ease: "power2.inOut" }, 9.8);
+    // 4 intersection
+    tl.fromTo("#tc-dot", { scale: 0, transformOrigin: "460.7px 341px" }, { scale: 1, duration: 0.4, ease: "back.out(2.4)" }, 13.0);
+    tl.fromTo("#tc-coord", { opacity: 0, y: 14, filter: "blur(6px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.4, ease: "expo.out" }, 13.3);
+    // 5 sensitivity loupe
+    tl.fromTo("#tc-sens", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 16.5);
+    tl.fromTo("#tc-loupe", { opacity: 0, scale: 0.4, transformOrigin: "20% 0%" }, { opacity: 1, scale: 1, duration: 0.55, ease: "back.out(1.6)" }, 16.8);
+    tl.fromTo("#tc-loupe-l", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 17.3);
+    tl.fromTo("#tc-banner", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.5, ease: "expo.out" }, 19.4);
+    tl.fromTo("#tc-banner2", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.35 }, 20.5);
+    tl.fromTo("#tc-under", { scaleX: 0, transformOrigin: "0% 50%" }, { scaleX: 1, duration: 0.6, ease: "power2.inOut" }, 22.6);
+    tl.to(["#tc-head", "#tc-card", "#tc-loupe", "#tc-loupe-l", "#tc-steps", "#tc-rail", "#tc-rail-on", "#tc-banner", "#tc-banner2"], { opacity: 0, filter: "blur(10px)", duration: 0.3, ease: "power3.in", stagger: 0.02 }, 24.5);
+    window.__timelines["tech"] = tl;
+  </script>
+</template>

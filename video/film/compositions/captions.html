@@ -1,0 +1,125 @@
+<template>
+  <style>@font-face { font-family: "GV Sans"; src: local("PingFangTC-Regular"), local("PingFang TC"); font-weight: 400; }
+@font-face { font-family: "GV Sans"; src: local("PingFangTC-Medium"); font-weight: 500; }
+@font-face { font-family: "GV Sans"; src: local("PingFangTC-Semibold"); font-weight: 600; }
+#root {
+  --paper: #f5f6f8;
+  --surface: #ffffff;
+  --text: #141a2e;
+  --text-2: #3f4862;
+  --text-3: #5b6378;
+  --ink: #2443b8;
+  --ink-soft: #e8ecfa;
+  --line: rgb(20 28 56 / 12%);
+  --review: #8a5a00;
+  --review-soft: #fff1cc;
+  --error: #a3352a;
+  --error-soft: #fcebe6;
+  --line-a: #e4572e;
+  --line-b: #1769aa;
+  --pop: #ffd23f;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  color: var(--text);
+  font-family: "GV Sans", Inter, sans-serif;
+  background: transparent;
+  --unused-bg:
+    linear-gradient(to right, rgb(36 67 184 / 9%) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(36 67 184 / 9%) 1px, transparent 1px),
+    linear-gradient(to right, rgb(36 67 184 / 4%) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(36 67 184 / 4%) 1px, transparent 1px);
+  background-size: 240px 240px, 240px 240px, 48px 48px, 48px 48px;
+  background-position: -1px -1px;
+}
+.mono { font-family: "JetBrains Mono", monospace; font-variant-numeric: tabular-nums; }
+.eyebrow { display: flex; align-items: center; gap: 14px; color: var(--ink); font-size: 30px; font-weight: 600; line-height: 1; }
+.ruler { width: 34px; height: 24px; flex: 0 0 auto; }
+.card { background: var(--surface); border-radius: 24px; box-shadow: 0 2px 4px rgb(20 28 56 / 6%), 0 18px 48px rgb(20 28 56 / 10%); }
+
+    .cap { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+    .cap p { position: absolute; left: 0; right: 0; bottom: 92px; text-align: center; font-size: 66px; font-weight: 600; line-height: 1.2; color: #fff; white-space: nowrap;
+      text-shadow: 0 0 1px #141a2e, 4px 0 0 #141a2e, -4px 0 0 #141a2e, 0 4px 0 #141a2e, 0 -4px 0 #141a2e, 3px 3px 0 #141a2e, -3px 3px 0 #141a2e, 3px -3px 0 #141a2e, -3px -3px 0 #141a2e, 0 10px 18px rgb(20 28 56 / 45%); }
+    .cap .hl { display: inline-block; color: #ffd23f; }
+    .cap-user p, .cap-system p { font-size: 58px; }
+    .vlabel { position: absolute; left: 0; right: 0; bottom: 196px; width: max-content; margin: 0 auto; display: flex; align-items: center; gap: 16px; padding: 14px 30px; border-radius: 999px; font-size: 38px; font-weight: 600; line-height: 1; color: #fff; white-space: nowrap; box-shadow: 0 12px 32px rgb(20 28 56 / 30%); }
+    .vlabel svg { width: 40px; height: 40px; flex: 0 0 auto; }
+    .cap-user .vlabel { background: #2443b8; }
+    .cap-system .vlabel { background: #141a2e; }
+    .cap-busy .vlabel { top: 64px; bottom: auto; color: #141a2e; background: #fff; }
+    .wave { display: flex; align-items: center; gap: 6px; height: 36px; }
+    .wave i { display: block; width: 6px; height: 32px; border-radius: 3px; background: currentColor; }
+    
+    #root { background: transparent !important; background-image: none !important; }
+  </style>
+  <div id="root" data-composition-id="captions" data-width="1920" data-height="1080">
+    <div id="cap0" class="clip cap cap-say" data-start="2.6" data-duration="3.4" data-track-index="0"><p>選一張座標圖，先自動<span class="hl">檢查</span></p></div><div id="cap1" class="clip cap cap-say" data-start="6.1" data-duration="2.3" data-track-index="0"><p>刻度、線條都<span class="hl">通過</span>才開始算</p></div><div id="cap2" class="clip cap cap-user" data-start="8.387" data-duration="2.55" data-track-index="0"><div class="vlabel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z"/><path d="M19 11a7 7 0 0 1-14 0M12 18v3"/></svg><span>用戶說話中…</span><b class="wave"><i class="w0"></i><i class="w1"></i><i class="w2"></i><i class="w3"></i><i class="w4"></i></b></div><p>「兩條線在哪裡相交？」</p></div><div id="cap3" class="clip cap cap-say" data-start="11.4" data-duration="4.0" data-track-index="0"><p>錄音轉成逐字稿，<span class="hl">可以先改</span>再送</p></div><div id="cap4" class="clip cap cap-busy" data-start="13.693" data-duration="2.224" data-track-index="0"><div class="vlabel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h10M4 18h13"/></svg><span>本機語音辨識中…</span></div></div><div id="cap5" class="clip cap cap-say" data-start="19.5" data-duration="1.9" data-track-index="0"><p>交點由<span class="hl">數學程式</span>算出</p></div><div id="cap6" class="clip cap cap-system" data-start="21.417" data-duration="5.765" data-track-index="0"><div class="vlabel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9a4 4 0 0 1 0 6M19.5 6.5a8 8 0 0 1 0 11"/></svg><span>系統回話中…</span><b class="wave"><i class="w0"></i><i class="w1"></i><i class="w2"></i><i class="w3"></i><i class="w4"></i></b></div><p>「圖內交點約在 x 等於 0.36，y 等於 0.32」</p></div><div id="cap7" class="clip cap cap-say" data-start="27.4" data-duration="4.0" data-track-index="0"><p><span class="hl">負小數</span>也能用打字問</p></div><div id="cap8" class="clip cap cap-user" data-start="32.515" data-duration="1.552" data-track-index="0"><div class="vlabel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z"/><path d="M19 11a7 7 0 0 1-14 0M12 18v3"/></svg><span>用戶說話中…</span><b class="wave"><i class="w0"></i><i class="w1"></i><i class="w2"></i><i class="w3"></i><i class="w4"></i></b></div><p>「另一條呢？」</p></div><div id="cap9" class="clip cap cap-busy" data-start="35.878" data-duration="1.9" data-track-index="0"><div class="vlabel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h10M4 18h13"/></svg><span>本機語音辨識中…</span></div></div><div id="cap10" class="clip cap cap-say" data-start="37.0" data-duration="3.9" data-track-index="0"><p>說「<span class="hl">另一條呢</span>？」也聽得懂</p></div><div id="cap11" class="clip cap cap-system" data-start="40.853" data-duration="5.615" data-track-index="0"><div class="vlabel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9a4 4 0 0 1 0 6M19.5 6.5a8 8 0 0 1 0 11"/></svg><span>系統回話中…</span><b class="wave"><i class="w0"></i><i class="w1"></i><i class="w2"></i><i class="w3"></i><i class="w4"></i></b></div><p>「線 B 在 x 等於 −2.5 時，y 約為 1.27」</p></div><div id="cap12" class="clip cap cap-say" data-start="46.6" data-duration="4.2" data-track-index="0"><p><span class="hl">方向鍵</span>沿 x 軸，一步一步比較</p></div><div id="cap13" class="clip cap cap-say" data-start="51.2" data-duration="3.4" data-track-index="0"><p>刻度<span class="hl">看不清楚</span>？</p></div><div id="cap14" class="clip cap cap-say" data-start="54.8" data-duration="5.2" data-track-index="0"><p><span class="hl">不亂猜</span>，直接轉給老師核對</p></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+        tl.fromTo("#cap0 p", { opacity: 0, scale: 0.7, rotation: -2 }, { opacity: 1, scale: 1, rotation: 0, duration: 0.32, ease: "back.out(2.4)" }, 2.6);
+    tl.fromTo("#cap0 .hl", { scale: 1 }, { scale: 1.12, duration: 0.18, ease: "power2.out" }, 2.92);
+    tl.to("#cap0 p", { opacity: 0, scale: 0.92, duration: 0.14, ease: "power2.in" }, 5.85);
+    tl.fromTo("#cap1 p", { opacity: 0, scale: 0.7, rotation: -2 }, { opacity: 1, scale: 1, rotation: 0, duration: 0.32, ease: "back.out(2.4)" }, 6.1);
+    tl.fromTo("#cap1 .hl", { scale: 1 }, { scale: 1.12, duration: 0.18, ease: "power2.out" }, 6.42);
+    tl.to("#cap1 p", { opacity: 0, scale: 0.92, duration: 0.14, ease: "power2.in" }, 8.25);
+    tl.fromTo("#cap2 .vlabel", { opacity: 0, y: 24, scale: 0.85 }, { opacity: 1, y: 0, scale: 1, duration: 0.3, ease: "back.out(2)" }, 8.387);
+    tl.fromTo("#cap2 p", { opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2)" }, 8.507);
+    tl.fromTo("#cap2 .w0", { scaleY: 0.3 }, { scaleY: 1, duration: 0.13, ease: "sine.inOut", yoyo: true, repeat: 14 }, 8.387);
+    tl.fromTo("#cap2 .w1", { scaleY: 0.3 }, { scaleY: 1, duration: 0.16, ease: "sine.inOut", yoyo: true, repeat: 14 }, 8.437);
+    tl.fromTo("#cap2 .w2", { scaleY: 0.3 }, { scaleY: 1, duration: 0.19, ease: "sine.inOut", yoyo: true, repeat: 14 }, 8.487);
+    tl.fromTo("#cap2 .w3", { scaleY: 0.3 }, { scaleY: 1, duration: 0.22, ease: "sine.inOut", yoyo: true, repeat: 14 }, 8.537);
+    tl.fromTo("#cap2 .w4", { scaleY: 0.3 }, { scaleY: 1, duration: 0.25, ease: "sine.inOut", yoyo: true, repeat: 14 }, 8.587);
+    tl.to("#cap2 > *", { opacity: 0, duration: 0.15, ease: "power2.in" }, 10.777);
+    tl.fromTo("#cap3 p", { opacity: 0, scale: 0.7, rotation: -2 }, { opacity: 1, scale: 1, rotation: 0, duration: 0.32, ease: "back.out(2.4)" }, 11.4);
+    tl.fromTo("#cap3 .hl", { scale: 1 }, { scale: 1.12, duration: 0.18, ease: "power2.out" }, 11.72);
+    tl.to("#cap3 p", { opacity: 0, scale: 0.92, duration: 0.14, ease: "power2.in" }, 15.25);
+    tl.fromTo("#cap4 .vlabel", { opacity: 0, y: 24, scale: 0.85 }, { opacity: 1, y: 0, scale: 1, duration: 0.3, ease: "back.out(2)" }, 13.693);
+    tl.to("#cap4 > *", { opacity: 0, duration: 0.15, ease: "power2.in" }, 15.757);
+    tl.fromTo("#cap5 p", { opacity: 0, scale: 0.7, rotation: -2 }, { opacity: 1, scale: 1, rotation: 0, duration: 0.32, ease: "back.out(2.4)" }, 19.5);
+    tl.fromTo("#cap5 .hl", { scale: 1 }, { scale: 1.12, duration: 0.18, ease: "power2.out" }, 19.82);
+    tl.to("#cap5 p", { opacity: 0, scale: 0.92, duration: 0.14, ease: "power2.in" }, 21.25);
+    tl.fromTo("#cap6 .vlabel", { opacity: 0, y: 24, scale: 0.85 }, { opacity: 1, y: 0, scale: 1, duration: 0.3, ease: "back.out(2)" }, 21.417);
+    tl.fromTo("#cap6 p", { opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2)" }, 21.537);
+    tl.fromTo("#cap6 .w0", { scaleY: 0.3 }, { scaleY: 1, duration: 0.13, ease: "sine.inOut", yoyo: true, repeat: 33 }, 21.417);
+    tl.fromTo("#cap6 .w1", { scaleY: 0.3 }, { scaleY: 1, duration: 0.16, ease: "sine.inOut", yoyo: true, repeat: 33 }, 21.467);
+    tl.fromTo("#cap6 .w2", { scaleY: 0.3 }, { scaleY: 1, duration: 0.19, ease: "sine.inOut", yoyo: true, repeat: 33 }, 21.517);
+    tl.fromTo("#cap6 .w3", { scaleY: 0.3 }, { scaleY: 1, duration: 0.22, ease: "sine.inOut", yoyo: true, repeat: 33 }, 21.567);
+    tl.fromTo("#cap6 .w4", { scaleY: 0.3 }, { scaleY: 1, duration: 0.25, ease: "sine.inOut", yoyo: true, repeat: 33 }, 21.617);
+    tl.to("#cap6 > *", { opacity: 0, duration: 0.15, ease: "power2.in" }, 27.022);
+    tl.fromTo("#cap7 p", { opacity: 0, scale: 0.7, rotation: -2 }, { opacity: 1, scale: 1, rotation: 0, duration: 0.32, ease: "back.out(2.4)" }, 27.4);
+    tl.fromTo("#cap7 .hl", { scale: 1 }, { scale: 1.12, duration: 0.18, ease: "power2.out" }, 27.72);
+    tl.to("#cap7 p", { opacity: 0, scale: 0.92, duration: 0.14, ease: "power2.in" }, 31.25);
+    tl.fromTo("#cap8 .vlabel", { opacity: 0, y: 24, scale: 0.85 }, { opacity: 1, y: 0, scale: 1, duration: 0.3, ease: "back.out(2)" }, 32.515);
+    tl.fromTo("#cap8 p", { opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2)" }, 32.635);
+    tl.fromTo("#cap8 .w0", { scaleY: 0.3 }, { scaleY: 1, duration: 0.13, ease: "sine.inOut", yoyo: true, repeat: 9 }, 32.515);
+    tl.fromTo("#cap8 .w1", { scaleY: 0.3 }, { scaleY: 1, duration: 0.16, ease: "sine.inOut", yoyo: true, repeat: 9 }, 32.565);
+    tl.fromTo("#cap8 .w2", { scaleY: 0.3 }, { scaleY: 1, duration: 0.19, ease: "sine.inOut", yoyo: true, repeat: 9 }, 32.615);
+    tl.fromTo("#cap8 .w3", { scaleY: 0.3 }, { scaleY: 1, duration: 0.22, ease: "sine.inOut", yoyo: true, repeat: 9 }, 32.665);
+    tl.fromTo("#cap8 .w4", { scaleY: 0.3 }, { scaleY: 1, duration: 0.25, ease: "sine.inOut", yoyo: true, repeat: 9 }, 32.715);
+    tl.to("#cap8 > *", { opacity: 0, duration: 0.15, ease: "power2.in" }, 33.907);
+    tl.fromTo("#cap9 .vlabel", { opacity: 0, y: 24, scale: 0.85 }, { opacity: 1, y: 0, scale: 1, duration: 0.3, ease: "back.out(2)" }, 35.878);
+    tl.to("#cap9 > *", { opacity: 0, duration: 0.15, ease: "power2.in" }, 37.618);
+    tl.fromTo("#cap10 p", { opacity: 0, scale: 0.7, rotation: -2 }, { opacity: 1, scale: 1, rotation: 0, duration: 0.32, ease: "back.out(2.4)" }, 37.0);
+    tl.fromTo("#cap10 .hl", { scale: 1 }, { scale: 1.12, duration: 0.18, ease: "power2.out" }, 37.32);
+    tl.to("#cap10 p", { opacity: 0, scale: 0.92, duration: 0.14, ease: "power2.in" }, 40.75);
+    tl.fromTo("#cap11 .vlabel", { opacity: 0, y: 24, scale: 0.85 }, { opacity: 1, y: 0, scale: 1, duration: 0.3, ease: "back.out(2)" }, 40.853);
+    tl.fromTo("#cap11 p", { opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2)" }, 40.973);
+    tl.fromTo("#cap11 .w0", { scaleY: 0.3 }, { scaleY: 1, duration: 0.13, ease: "sine.inOut", yoyo: true, repeat: 33 }, 40.853);
+    tl.fromTo("#cap11 .w1", { scaleY: 0.3 }, { scaleY: 1, duration: 0.16, ease: "sine.inOut", yoyo: true, repeat: 33 }, 40.903);
+    tl.fromTo("#cap11 .w2", { scaleY: 0.3 }, { scaleY: 1, duration: 0.19, ease: "sine.inOut", yoyo: true, repeat: 33 }, 40.953);
+    tl.fromTo("#cap11 .w3", { scaleY: 0.3 }, { scaleY: 1, duration: 0.22, ease: "sine.inOut", yoyo: true, repeat: 33 }, 41.003);
+    tl.fromTo("#cap11 .w4", { scaleY: 0.3 }, { scaleY: 1, duration: 0.25, ease: "sine.inOut", yoyo: true, repeat: 33 }, 41.053);
+    tl.to("#cap11 > *", { opacity: 0, duration: 0.15, ease: "power2.in" }, 46.308);
+    tl.fromTo("#cap12 p", { opacity: 0, scale: 0.7, rotation: -2 }, { opacity: 1, scale: 1, rotation: 0, duration: 0.32, ease: "back.out(2.4)" }, 46.6);
+    tl.fromTo("#cap12 .hl", { scale: 1 }, { scale: 1.12, duration: 0.18, ease: "power2.out" }, 46.92);
+    tl.to("#cap12 p", { opacity: 0, scale: 0.92, duration: 0.14, ease: "power2.in" }, 50.65);
+    tl.fromTo("#cap13 p", { opacity: 0, scale: 0.7, rotation: -2 }, { opacity: 1, scale: 1, rotation: 0, duration: 0.32, ease: "back.out(2.4)" }, 51.2);
+    tl.fromTo("#cap13 .hl", { scale: 1 }, { scale: 1.12, duration: 0.18, ease: "power2.out" }, 51.52);
+    tl.to("#cap13 p", { opacity: 0, scale: 0.92, duration: 0.14, ease: "power2.in" }, 54.45);
+    tl.fromTo("#cap14 p", { opacity: 0, scale: 0.7, rotation: -2 }, { opacity: 1, scale: 1, rotation: 0, duration: 0.32, ease: "back.out(2.4)" }, 54.8);
+    tl.fromTo("#cap14 .hl", { scale: 1 }, { scale: 1.12, duration: 0.18, ease: "power2.out" }, 55.12);
+    tl.to("#cap14 p", { opacity: 0, scale: 0.92, duration: 0.14, ease: "power2.in" }, 59.85);
+    window.__timelines["captions"] = tl;
+  </script>
+</template>

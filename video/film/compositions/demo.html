@@ -1,0 +1,122 @@
+<template>
+  <style>@font-face { font-family: "GV Sans"; src: local("PingFangTC-Regular"), local("PingFang TC"); font-weight: 400; }
+@font-face { font-family: "GV Sans"; src: local("PingFangTC-Medium"); font-weight: 500; }
+@font-face { font-family: "GV Sans"; src: local("PingFangTC-Semibold"); font-weight: 600; }
+#root {
+  --paper: #f5f6f8;
+  --surface: #ffffff;
+  --text: #141a2e;
+  --text-2: #3f4862;
+  --text-3: #5b6378;
+  --ink: #2443b8;
+  --ink-soft: #e8ecfa;
+  --line: rgb(20 28 56 / 12%);
+  --review: #8a5a00;
+  --review-soft: #fff1cc;
+  --error: #a3352a;
+  --error-soft: #fcebe6;
+  --line-a: #e4572e;
+  --line-b: #1769aa;
+  --pop: #ffd23f;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  color: var(--text);
+  font-family: "GV Sans", Inter, sans-serif;
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(to right, rgb(36 67 184 / 9%) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(36 67 184 / 9%) 1px, transparent 1px),
+    linear-gradient(to right, rgb(36 67 184 / 4%) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(36 67 184 / 4%) 1px, transparent 1px);
+  background-size: 240px 240px, 240px 240px, 48px 48px, 48px 48px;
+  background-position: -1px -1px;
+}
+.mono { font-family: "JetBrains Mono", monospace; font-variant-numeric: tabular-nums; }
+.eyebrow { display: flex; align-items: center; gap: 14px; color: var(--ink); font-size: 30px; font-weight: 600; line-height: 1; }
+.ruler { width: 34px; height: 24px; flex: 0 0 auto; }
+.card { background: var(--surface); border-radius: 24px; box-shadow: 0 2px 4px rgb(20 28 56 / 6%), 0 18px 48px rgb(20 28 56 / 10%); }
+
+    #dm-cam { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+    .dm-video { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; object-fit: cover; }
+    .dm-ring { position: absolute; overflow: visible; }
+    .dm-ring rect { fill: none; stroke: #ffb400; stroke-width: 7; stroke-dasharray: 100 120; filter: drop-shadow(0 2px 6px rgb(20 28 56 / 35%)); }
+    .dm-pill { position: absolute; left: 0; right: 0; top: 64px; width: max-content; margin: 0 auto; display: flex; align-items: center; gap: 18px; padding: 18px 34px; border-radius: 999px; font-size: 40px; font-weight: 600; color: #fff; box-shadow: 0 14px 40px rgb(20 28 56 / 28%); white-space: nowrap; }
+    .dm-pill svg { width: 44px; height: 44px; flex: 0 0 auto; }
+    .dm-user { background: #2443b8; }
+    .dm-system { background: #141a2e; }
+    .dm-busy { background: #ffffff; color: #141a2e; }
+    .dm-wave { display: flex; align-items: center; gap: 6px; height: 40px; }
+    .dm-wave i { display: block; width: 7px; height: 36px; border-radius: 4px; background: currentColor; transform-origin: 50% 50%; }
+    #dm-open { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: #f5f6f8; }
+    #dm-open div { display: flex; align-items: center; gap: 22px; font-size: 84px; font-weight: 600; white-space: nowrap; }
+    #dm-open b { color: #2443b8; font-weight: 600; }
+    </style>
+  <div id="root" data-composition-id="demo" data-width="1920" data-height="1080">
+    <div id="dm-cam">
+      <video id="dm-v0" class="clip dm-video" src="assets/video/operation.mp4" muted playsinline data-start="0.0" data-duration="7.2" data-media-start="2.2" data-playback-rate="1.0" data-track-index="0"></video>
+      <video id="dm-v1" class="clip dm-video" src="assets/video/operation.mp4" muted playsinline data-start="7.2" data-duration="12.7" data-media-start="11.9" data-playback-rate="1.0" data-track-index="0"></video>
+      <video id="dm-v2" class="clip dm-video" src="assets/video/operation.mp4" muted playsinline data-start="19.9" data-duration="7.0" data-media-start="24.6" data-playback-rate="1.0" data-track-index="0"></video>
+      <video id="dm-v3" class="clip dm-video" src="assets/video/operation.mp4" muted playsinline data-start="26.9" data-duration="5.0" data-media-start="33.6" data-playback-rate="1.0" data-track-index="0"></video>
+      <video id="dm-v4" class="clip dm-video" src="assets/video/operation.mp4" muted playsinline data-start="31.9" data-duration="3.2" data-media-start="42.3" data-playback-rate="1.0" data-track-index="0"></video>
+      <video id="dm-v5" class="clip dm-video" src="assets/video/operation.mp4" muted playsinline data-start="35.1" data-duration="3.5" data-media-start="45.5" data-playback-rate="2.0" data-track-index="0"></video>
+      <video id="dm-v6" class="clip dm-video" src="assets/video/operation.mp4" muted playsinline data-start="38.6" data-duration="7.5" data-media-start="52.5" data-playback-rate="1.0" data-track-index="0"></video>
+      <video id="dm-v7" class="clip dm-video" src="assets/video/operation.mp4" muted playsinline data-start="46.1" data-duration="4.8" data-media-start="62.5" data-playback-rate="1.0" data-track-index="0"></video>
+      <video id="dm-v8" class="clip dm-video" src="assets/video/operation.mp4" muted playsinline data-start="50.9" data-duration="6.2" data-media-start="75.3" data-playback-rate="1.0" data-track-index="0"></video>
+      <video id="dm-v9" class="clip dm-video" src="assets/video/operation.mp4" muted playsinline data-start="57.1" data-duration="2.9" data-media-start="81.8" data-playback-rate="1.0" data-track-index="0"></video>
+      <svg id="dm-ring0" class="clip dm-ring" data-start="1.8" data-duration="1.6" data-track-index="2" style="left:412.0px;top:406.0px;width:442.0px;height:97.6px" viewBox="0 0 442.0 97.6"><rect x="8" y="8" width="426.0" height="81.6" rx="26.0" pathLength="100" /></svg>
+      <svg id="dm-ring1" class="clip dm-ring" data-start="7.6" data-duration="2.6" data-track-index="2" style="left:277.6px;top:311.2px;width:174.4px;height:88.0px" viewBox="0 0 174.4 88.0"><rect x="8" y="8" width="158.4" height="72.0" rx="26.0" pathLength="100" /></svg>
+      <svg id="dm-ring2" class="clip dm-ring" data-start="15.8" data-duration="1.7" data-track-index="2" style="left:289.6px;top:436.0px;width:544.0px;height:112.0px" viewBox="0 0 544.0 112.0"><rect x="8" y="8" width="528.0" height="96.0" rx="26.0" pathLength="100" /></svg>
+      <svg id="dm-ring3" class="clip dm-ring" data-start="20.9" data-duration="3.2" data-track-index="2" style="left:280.0px;top:688.0px;width:436.0px;height:148.0px" viewBox="0 0 436.0 148.0"><rect x="8" y="8" width="420.0" height="132.0" rx="26.0" pathLength="100" /></svg>
+      <svg id="dm-ring4" class="clip dm-ring" data-start="29.4" data-duration="1.5" data-track-index="2" style="left:263.2px;top:114.4px;width:772.0px;height:95.2px" viewBox="0 0 772.0 95.2"><rect x="8" y="8" width="756.0" height="79.2" rx="26.0" pathLength="100" /></svg>
+      <svg id="dm-ring5" class="clip dm-ring" data-start="54.2" data-duration="2.6" data-track-index="2" style="left:988.0px;top:664.0px;width:688.0px;height:116.8px" viewBox="0 0 688.0 116.8"><rect x="8" y="8" width="672.0" height="100.8" rx="26.0" pathLength="100" /></svg>
+    </div>
+    <div id="dm-open"><div><svg class="ruler" style="width:64px;height:46px;color:#2443b8" viewBox="0 0 34 24"><path d="M3 22V2M12 22V11M22 22V11M31 22V2" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" /></svg>實際操作<b>從一張座標圖開始</b></div></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#dm-open div", { opacity: 0, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.3 }, 0.05);
+    tl.to("#dm-open", { clipPath: "inset(0 0 0 100%)", duration: 0.45, ease: "power3.inOut" }, 1.95);
+    tl.set("#dm-cam", { x: 0.0, y: 0.0, scale: 1.0 }, 0.0);
+    tl.to("#dm-cam", { x: -84.0, y: -156.0, scale: 1.45, duration: 0.85, ease: "power2.inOut" }, 1.8);
+    tl.to("#dm-cam", { x: 0.0, y: 0.0, scale: 1.0, duration: 0.85, ease: "power2.inOut" }, 3.7);
+    tl.to("#dm-cam", { x: 0.0, y: -208.2, scale: 1.45, duration: 0.85, ease: "power2.inOut" }, 5.5);
+    tl.set("#dm-cam", { x: 0.0, y: 0.0, scale: 1.0 }, 7.2);
+    tl.to("#dm-cam", { x: -115.2, y: -112.8, scale: 1.6, duration: 0.85, ease: "power2.inOut" }, 7.55);
+    tl.to("#dm-cam", { x: -536.4, y: -156.0, scale: 1.45, duration: 0.85, ease: "power2.inOut" }, 13.0);
+    tl.to("#dm-cam", { x: -115.2, y: -249.6, scale: 1.4, duration: 0.85, ease: "power2.inOut" }, 15.7);
+    tl.to("#dm-cam", { x: -686.4, y: -199.2, scale: 1.4, duration: 0.84, ease: "power2.inOut" }, 18.5);
+    tl.set("#dm-cam", { x: -192.0, y: -216.0, scale: 1.2 }, 19.9);
+    tl.to("#dm-cam", { x: -48.0, y: -540.0, scale: 1.5, duration: 0.85, ease: "power2.inOut" }, 20.5);
+    tl.to("#dm-cam", { x: 0.0, y: -324.0, scale: 1.3, duration: 0.85, ease: "power2.inOut" }, 24.7);
+    tl.set("#dm-cam", { x: -192.0, y: 0.0, scale: 1.2 }, 26.9);
+    tl.to("#dm-cam", { x: -422.4, y: 0.0, scale: 1.6, duration: 0.85, ease: "power2.inOut" }, 27.3);
+    tl.to("#dm-cam", { x: -780.0, y: 0.0, scale: 1.45, duration: 0.6, ease: "power2.inOut" }, 30.2);
+    tl.to("#dm-cam", { x: 0.0, y: 0.0, scale: 1.0, duration: 0.45, ease: "power2.inOut" }, 31.2);
+    tl.set("#dm-cam", { x: 0.0, y: 0.0, scale: 1.0 }, 31.9);
+    tl.to("#dm-cam", { x: -115.2, y: -112.8, scale: 1.6, duration: 0.85, ease: "power2.inOut" }, 32.2);
+    tl.to("#dm-cam", { x: -174.0, y: -189.0, scale: 1.35, duration: 0.85, ease: "power2.inOut" }, 35.25);
+    tl.set("#dm-cam", { x: -144.0, y: -162.0, scale: 1.15 }, 38.6);
+    tl.to("#dm-cam", { x: -14.4, y: -434.4, scale: 1.45, duration: 0.85, ease: "power2.inOut" }, 39.5);
+    tl.set("#dm-cam", { x: 0.0, y: 0.0, scale: 1.0 }, 46.1);
+    tl.to("#dm-cam", { x: -336.0, y: 0.0, scale: 1.35, duration: 0.85, ease: "power2.inOut" }, 46.6);
+    tl.set("#dm-cam", { x: -768.0, y: -132.0, scale: 1.4 }, 50.9);
+    tl.to("#dm-cam", { x: 0.0, y: 0.0, scale: 1.0, duration: 0.85, ease: "power2.inOut" }, 52.5);
+    tl.to("#dm-cam", { x: -768.0, y: -333.6, scale: 1.4, duration: 0.85, ease: "power2.inOut" }, 54.0);
+    tl.set("#dm-cam", { x: -480.0, y: -270.0, scale: 1.25 }, 57.1);
+    tl.to("#dm-cam", { x: 0.0, y: 0.0, scale: 1.0, duration: 0.85, ease: "power2.inOut" }, 58.0);
+    tl.fromTo("#dm-ring0 rect", { strokeDashoffset: 100 }, { strokeDashoffset: 0, duration: 0.55, ease: "power2.out" }, 1.8);
+    tl.to("#dm-ring0", { opacity: 0, duration: 0.2 }, 3.18);
+    tl.fromTo("#dm-ring1 rect", { strokeDashoffset: 100 }, { strokeDashoffset: 0, duration: 0.55, ease: "power2.out" }, 7.6);
+    tl.to("#dm-ring1", { opacity: 0, duration: 0.2 }, 9.98);
+    tl.fromTo("#dm-ring2 rect", { strokeDashoffset: 100 }, { strokeDashoffset: 0, duration: 0.55, ease: "power2.out" }, 15.8);
+    tl.to("#dm-ring2", { opacity: 0, duration: 0.2 }, 17.28);
+    tl.fromTo("#dm-ring3 rect", { strokeDashoffset: 100 }, { strokeDashoffset: 0, duration: 0.55, ease: "power2.out" }, 20.9);
+    tl.to("#dm-ring3", { opacity: 0, duration: 0.2 }, 23.88);
+    tl.fromTo("#dm-ring4 rect", { strokeDashoffset: 100 }, { strokeDashoffset: 0, duration: 0.55, ease: "power2.out" }, 29.4);
+    tl.to("#dm-ring4", { opacity: 0, duration: 0.2 }, 30.68);
+    tl.fromTo("#dm-ring5 rect", { strokeDashoffset: 100 }, { strokeDashoffset: 0, duration: 0.55, ease: "power2.out" }, 54.2);
+    tl.to("#dm-ring5", { opacity: 0, duration: 0.2 }, 56.58);
+    window.__timelines["demo"] = tl;
+  </script>
+</template>

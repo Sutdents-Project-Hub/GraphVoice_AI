@@ -1,0 +1,106 @@
+<template>
+  <style>
+    @font-face { font-family: "GV Sans"; src: local("PingFangTC-Regular"), local("PingFang TC"); font-weight: 400; }
+@font-face { font-family: "GV Sans"; src: local("PingFangTC-Medium"); font-weight: 500; }
+@font-face { font-family: "GV Sans"; src: local("PingFangTC-Semibold"); font-weight: 600; }
+#root {
+  --paper: #f5f6f8;
+  --surface: #ffffff;
+  --text: #141a2e;
+  --text-2: #3f4862;
+  --text-3: #5b6378;
+  --ink: #2443b8;
+  --ink-soft: #e8ecfa;
+  --line: rgb(20 28 56 / 12%);
+  --review: #8a5a00;
+  --review-soft: #fff1cc;
+  --error: #a3352a;
+  --error-soft: #fcebe6;
+  --line-a: #e4572e;
+  --line-b: #1769aa;
+  --pop: #ffd23f;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  color: var(--text);
+  font-family: "GV Sans", Inter, sans-serif;
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(to right, rgb(36 67 184 / 9%) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(36 67 184 / 9%) 1px, transparent 1px),
+    linear-gradient(to right, rgb(36 67 184 / 4%) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(36 67 184 / 4%) 1px, transparent 1px);
+  background-size: 240px 240px, 240px 240px, 48px 48px, 48px 48px;
+  background-position: -1px -1px;
+}
+.mono { font-family: "JetBrains Mono", monospace; font-variant-numeric: tabular-nums; }
+.eyebrow { display: flex; align-items: center; gap: 14px; color: var(--ink); font-size: 30px; font-weight: 600; line-height: 1; }
+.ruler { width: 34px; height: 24px; flex: 0 0 auto; }
+.card { background: var(--surface); border-radius: 24px; box-shadow: 0 2px 4px rgb(20 28 56 / 6%), 0 18px 48px rgb(20 28 56 / 10%); }
+
+    #intro-graph { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+    #intro-copy { position: absolute; left: 192px; top: 250px; width: 820px; }
+    #intro-title { margin-top: 36px; font-family: Inter, sans-serif; font-weight: 900; font-size: 150px; line-height: 1; letter-spacing: -0.03em; color: var(--text); white-space: nowrap; }
+    #intro-title span { display: inline-block; }
+    #intro-sub { margin-top: 28px; font-size: 68px; font-weight: 600; line-height: 1.2; color: var(--text); white-space: nowrap; }
+    #intro-team { margin-top: 56px; display: flex; align-items: center; gap: 20px; font-size: 42px; font-weight: 500; color: var(--text-2); white-space: nowrap; }
+    #intro-team b { color: var(--ink); font-weight: 600; }
+    #intro-team i { width: 56px; height: 4px; background: var(--ink); border-radius: 2px; }
+    #intro-tag { position: absolute; left: 192px; top: 850px; font-size: 36px; font-weight: 500; color: var(--text-2); white-space: nowrap; }
+    #intro-tag i { position: absolute; left: 0; bottom: -14px; width: 100%; height: 5px; border-radius: 3px; background: var(--pop); }
+    #intro-xr, #intro-yr { position: absolute; padding: 6px 14px; font-size: 30px; font-weight: 700; color: #fff; background: var(--ink); border-radius: 10px; white-space: nowrap; }
+    #intro-xr { left: 1360px; top: 722px; }
+    #intro-yr { left: 1062px; top: 576px; }
+    #intro-coord { position: absolute; left: 1282px; top: 392px; padding: 12px 20px; font-size: 36px; font-weight: 700; color: var(--ink); background: var(--surface); border-radius: 14px; box-shadow: 0 10px 30px rgb(20 28 56 / 14%); white-space: nowrap; }
+  </style>
+  <div id="root" data-composition-id="intro" data-width="1920" data-height="1080">
+    <svg id="intro-graph" viewBox="0 0 1920 1080">
+      <g stroke="#141a2e" stroke-width="3" stroke-linecap="round">
+        <path id="intro-xaxis" d="M1090 700 H1780" pathLength="100" />
+        <path id="intro-yaxis" d="M1240 930 V170" pathLength="100" />
+      </g>
+      <g id="intro-ticks" stroke="#141a2e" stroke-width="3" stroke-linecap="round">
+        <path d="M1120 690v20M1180 690v20M1300 690v20M1360 690v20M1420 690v20M1480 690v20M1540 690v20M1600 690v20M1660 690v20M1720 690v20" />
+        <path d="M1230 220h20M1230 280h20M1230 340h20M1230 400h20M1230 460h20M1230 520h20M1230 580h20M1230 640h20M1230 760h20M1230 820h20M1230 880h20" />
+      </g>
+      <path id="intro-line-a" d="M1110 850 L1740 350" stroke="#e4572e" stroke-width="9" stroke-linecap="round" fill="none" pathLength="100" stroke-dasharray="100 120" stroke-dashoffset="110" />
+      <path id="intro-line-b" d="M1110 450 L1740 750" stroke="#1769aa" stroke-width="9" stroke-linecap="round" fill="none" pathLength="100" stroke-dasharray="100 120" stroke-dashoffset="110" />
+      <g id="intro-guides" stroke="#2443b8" stroke-width="3" stroke-dasharray="10 10" opacity="0">
+        <path d="M1425 600 V700" /><path d="M1425 600 H1240" />
+      </g>
+      <circle id="intro-dot" cx="1425" cy="600" r="18" fill="#2443b8" stroke="#fff" stroke-width="6" />
+    </svg>
+    <div id="intro-coord" class="mono">(0.36, 0.32)</div>
+    <div id="intro-copy">
+      <div id="intro-eyebrow" class="eyebrow"><svg class="ruler" viewBox="0 0 34 24"><path d="M3 22V2M12 22V11M22 22V11M31 22V2" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" /></svg>2026 全國 AI 專題創意競賽｜高中組</div>
+      <div id="intro-title"><span>G</span><span>r</span><span>a</span><span>p</span><span>h</span><span>V</span><span>o</span><span>i</span><span>c</span><span>e</span></div>
+      <div id="intro-sub">數理圖表語音助手</div>
+      <div id="intro-team"><i></i>隊伍　<b>聲而有數</b></div>
+    </div>
+    <div id="intro-tag">讓看不到圖的學生，也能自己查出交點<i id="intro-under"></i></div>
+    <div id="intro-xr" class="mono">x = 0.36</div>
+    <div id="intro-yr" class="mono">y = 0.32</div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#intro-xaxis", { strokeDasharray: "100 120", strokeDashoffset: 100 }, { strokeDashoffset: 0, duration: 0.8, ease: "power2.inOut" }, 0);
+    tl.fromTo("#intro-yaxis", { strokeDasharray: "100 120", strokeDashoffset: 100 }, { strokeDashoffset: 0, duration: 0.8, ease: "power2.inOut" }, 0.1);
+    tl.fromTo("#intro-ticks", { opacity: 0 }, { opacity: 1, duration: 0.4 }, 0.6);
+    tl.fromTo("#intro-line-a", { strokeDashoffset: 110 }, { strokeDashoffset: 0, duration: 1.1, ease: "power3.inOut" }, 0.9);
+    tl.fromTo("#intro-line-b", { strokeDashoffset: 110 }, { strokeDashoffset: 0, duration: 1.1, ease: "power3.inOut" }, 1.25);
+    tl.fromTo("#intro-dot", { scale: 0, transformOrigin: "1425px 600px" }, { scale: 1, duration: 0.5, ease: "back.out(2.2)" }, 2.35);
+    tl.fromTo("#intro-guides", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 2.6);
+    tl.fromTo("#intro-coord", { opacity: 0, y: 16, filter: "blur(6px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.45, ease: "expo.out" }, 2.75);
+    tl.fromTo("#intro-eyebrow", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.25 }, 3.4);
+    tl.fromTo("#intro-title span", { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.3, stagger: 0.07, ease: "power2.out" }, 3.7);
+    tl.fromTo("#intro-sub", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.3 }, 4.7);
+    tl.fromTo("#intro-team", { opacity: 0, x: -24 }, { opacity: 1, x: 0, duration: 0.6, ease: "expo.out" }, 6.0);
+    tl.fromTo("#intro-xr", { opacity: 0, y: -12 }, { opacity: 1, y: 0, duration: 0.35, ease: "back.out(2)" }, 8.0);
+    tl.fromTo("#intro-yr", { opacity: 0, x: 12 }, { opacity: 1, x: 0, duration: 0.35, ease: "back.out(2)" }, 8.4);
+    tl.fromTo("#intro-tag", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.35 }, 10.2);
+    tl.fromTo("#intro-under", { scaleX: 0, transformOrigin: "0% 50%" }, { scaleX: 1, duration: 0.6, ease: "power2.inOut" }, 12.2);
+    tl.to(["#intro-copy", "#intro-tag", "#intro-coord", "#intro-xr", "#intro-yr"], { opacity: 0, filter: "blur(10px)", duration: 0.25, ease: "power2.in", stagger: 0.05 }, 14.45);
+    tl.to("#intro-graph", { opacity: 0, scale: 1.08, transformOrigin: "1425px 600px", duration: 0.35, ease: "power3.in" }, 14.5);
+    window.__timelines["intro"] = tl;
+  </script>
+</template>

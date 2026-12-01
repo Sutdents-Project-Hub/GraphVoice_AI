@@ -1,0 +1,95 @@
+<template>
+  <style>
+    @font-face { font-family: "GV Sans"; src: local("PingFangTC-Regular"), local("PingFang TC"); font-weight: 400; }
+@font-face { font-family: "GV Sans"; src: local("PingFangTC-Medium"); font-weight: 500; }
+@font-face { font-family: "GV Sans"; src: local("PingFangTC-Semibold"); font-weight: 600; }
+#root {
+  --paper: #f5f6f8;
+  --surface: #ffffff;
+  --text: #141a2e;
+  --text-2: #3f4862;
+  --text-3: #5b6378;
+  --ink: #2443b8;
+  --ink-soft: #e8ecfa;
+  --line: rgb(20 28 56 / 12%);
+  --review: #8a5a00;
+  --review-soft: #fff1cc;
+  --error: #a3352a;
+  --error-soft: #fcebe6;
+  --line-a: #e4572e;
+  --line-b: #1769aa;
+  --pop: #ffd23f;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  color: var(--text);
+  font-family: "GV Sans", Inter, sans-serif;
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(to right, rgb(36 67 184 / 9%) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(36 67 184 / 9%) 1px, transparent 1px),
+    linear-gradient(to right, rgb(36 67 184 / 4%) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(36 67 184 / 4%) 1px, transparent 1px);
+  background-size: 240px 240px, 240px 240px, 48px 48px, 48px 48px;
+  background-position: -1px -1px;
+}
+.mono { font-family: "JetBrains Mono", monospace; font-variant-numeric: tabular-nums; }
+.eyebrow { display: flex; align-items: center; gap: 14px; color: var(--ink); font-size: 30px; font-weight: 600; line-height: 1; }
+.ruler { width: 34px; height: 24px; flex: 0 0 auto; }
+.card { background: var(--surface); border-radius: 24px; box-shadow: 0 2px 4px rgb(20 28 56 / 6%), 0 18px 48px rgb(20 28 56 / 10%); }
+
+    #ot-a { position: absolute; inset: 0; }
+    #ot-l1 { position: absolute; left: 192px; top: 330px; font-size: 84px; font-weight: 600; line-height: 1.15; white-space: nowrap; }
+    #ot-l2 { position: absolute; left: 192px; top: 450px; font-size: 84px; font-weight: 600; line-height: 1.15; color: var(--ink); white-space: nowrap; }
+    #ot-card { position: absolute; left: 1248px; top: 280px; width: 480px; padding: 20px 20px 28px; }
+    #ot-card svg { display: block; width: 440px; height: 254px; }
+    #ot-card .row { margin-top: 20px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 0 8px; }
+    #ot-card .row span { font-size: 44px; font-weight: 700; color: var(--ink); white-space: nowrap; }
+    #ot-card .row em { font-style: normal; font-size: 30px; font-weight: 600; color: var(--ink); white-space: nowrap; }
+    #ot-values { position: absolute; left: 192px; top: 616px; display: grid; grid-template-columns: repeat(2, max-content); column-gap: 64px; row-gap: 22px; font-size: 40px; font-weight: 600; color: var(--text-2); white-space: nowrap; }
+    #ot-values span { display: flex; align-items: center; gap: 14px; }
+    #ot-values i { width: 14px; height: 14px; border-radius: 50%; background: var(--ink); }
+    #ot-b { position: absolute; inset: 0; }
+    #ot-mark { position: absolute; left: 864px; top: 210px; width: 192px; height: 192px; border-radius: 40px; background: var(--ink); box-shadow: 0 20px 50px rgb(36 67 184 / 28%); }
+    #ot-mark svg { width: 192px; height: 192px; }
+    #ot-name { position: absolute; left: 0; top: 452px; width: 1920px; text-align: center; font-family: Inter, sans-serif; font-weight: 900; font-size: 120px; letter-spacing: -0.03em; line-height: 1; }
+    #ot-sub { position: absolute; left: 0; top: 600px; width: 1920px; text-align: center; font-size: 56px; font-weight: 600; white-space: nowrap; }
+    #ot-team { position: absolute; left: 0; top: 708px; width: 1920px; display: flex; justify-content: center; align-items: center; gap: 20px; font-size: 40px; font-weight: 500; color: var(--text-2); white-space: nowrap; }
+    #ot-team b { color: var(--ink); font-weight: 600; }
+    #ot-team i { width: 6px; height: 6px; border-radius: 50%; background: var(--text-3); }
+    #ot-credit { position: absolute; left: 0; top: 916px; width: 1920px; text-align: center; font-size: 28px; color: var(--text-3); white-space: nowrap; }
+  </style>
+  <div id="root" data-composition-id="outro" data-width="1920" data-height="1080">
+    <div id="ot-a">
+      <div id="ot-l1">讓圖表，說得清楚</div>
+      <div id="ot-l2">也知道什麼時候不該亂說</div>
+      <div id="ot-card" class="card">
+        <svg viewBox="0 0 520 300"><path d="M0 60H520M0 120H520M0 180H520M0 240H520M65 0V300M130 0V300M195 0V300M260 0V300M325 0V300M390 0V300M455 0V300" stroke="rgb(36 67 184 / 8%)" stroke-width="2" /><path d="M20 200H500M190 280V20" stroke="#141a2e" stroke-width="3" stroke-linecap="round" /><path d="M40 270L490 40" stroke="#e4572e" stroke-width="7" stroke-linecap="round" /><path d="M40 70L490 250" stroke="#1769aa" stroke-width="7" stroke-linecap="round" /><circle cx="255" cy="157" r="12" fill="#2443b8" stroke="#fff" stroke-width="4" /></svg>
+        <div class="row"><span class="mono">(0.36, 0.32)</span><em>✓ 已檢查刻度</em></div>
+      </div>
+      <div id="ot-values"><span><i></i>離線運作</span><span><i></i>每個數字可追查</span><span><i></i>老師可以核對</span><span><i></i>語音與鍵盤都能用</span></div>
+    </div>
+    <div id="ot-b">
+      <div id="ot-mark"><svg viewBox="0 0 64 64"><path d="M18 15v32h31M23 38l9-10 8 5 9-12" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="4" /></svg></div>
+      <div id="ot-name">GraphVoice</div>
+      <div id="ot-sub">數理圖表語音助手</div>
+      <div id="ot-team">隊伍 <b>聲而有數</b><i></i>2026 全國 AI 專題創意競賽・高中組</div>
+      <div id="ot-credit">示範語音為合成語音・配樂為本作品原創・規範截圖來源 W3C WAI</div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#ot-l1", { opacity: 0, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.4 }, 0.3);
+    tl.fromTo("#ot-l2", { opacity: 0, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.4 }, 1.6);
+    tl.fromTo("#ot-card", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.7, ease: "expo.out" }, 0.9);
+    tl.fromTo("#ot-values span", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.4, ease: "expo.out", stagger: 0.35 }, 3.0);
+    tl.to("#ot-a", { opacity: 0, filter: "blur(12px)", duration: 0.35, ease: "power3.in" }, 6.9);
+    tl.fromTo("#ot-b", { opacity: 0 }, { opacity: 1, duration: 0.01 }, 7.3);
+    tl.fromTo("#ot-mark", { opacity: 0, scale: 0.6, rotation: -8 }, { opacity: 1, scale: 1, rotation: 0, duration: 0.7, ease: "back.out(1.7)" }, 7.3);
+    tl.fromTo("#ot-name", { opacity: 0, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.4 }, 7.8);
+    tl.fromTo("#ot-sub", { opacity: 0 }, { opacity: 1, duration: 0.4 }, 8.3);
+    tl.fromTo("#ot-team", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.5, ease: "expo.out" }, 8.9);
+    tl.fromTo("#ot-credit", { opacity: 0 }, { opacity: 1, duration: 0.5 }, 9.6);
+    window.__timelines["outro"] = tl;
+  </script>
+</template>

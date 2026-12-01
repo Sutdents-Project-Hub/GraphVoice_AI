@@ -1,0 +1,133 @@
+<template>
+  <style>
+    {{COMMON_CSS}}
+    .dt-beat { position: absolute; inset: 0; }
+    .dt-head { position: absolute; left: 192px; top: 110px; }
+    .dt-head .h { margin-top: 18px; font-size: 60px; font-weight: 600; white-space: nowrap; }
+    .dt-head .h b { color: var(--ink); font-weight: 600; }
+    .dt-src { position: absolute; left: 192px; top: 950px; font-size: 28px; color: var(--text-3); white-space: nowrap; }
+    /* beat 1 */
+    .dt-group { position: absolute; left: 192px; width: 1536px; }
+    .dt-group .q { font-size: 38px; font-weight: 600; color: var(--text-2); white-space: nowrap; }
+    .dt-row { margin-top: 22px; display: grid; grid-template-columns: 260px 1fr 220px; align-items: center; column-gap: 28px; height: 72px; }
+    .dt-row .who { font-size: 36px; font-weight: 600; white-space: nowrap; }
+    .dt-track { position: relative; height: 56px; border-radius: 12px; background: rgb(20 28 56 / 6%); }
+    .dt-bar { position: absolute; left: 0; top: 0; height: 56px; border-radius: 12px; }
+    .dt-val { font-family: "JetBrains Mono", monospace; font-size: 46px; font-weight: 700; text-align: right; white-space: nowrap; }
+    #dt-g1 { top: 270px; }
+    #dt-g2 { top: 540px; }
+    #dt-zero { position: absolute; left: 24px; top: 8px; display: flex; align-items: center; gap: 12px; font-size: 32px; font-weight: 600; color: var(--ink); white-space: nowrap; }
+    #dt-note1 { position: absolute; left: 192px; top: 926px; font-size: 30px; color: var(--text-3); white-space: nowrap; }
+    #dt-note2 { position: absolute; right: 192px; top: 150px; width: 560px; padding: 18px 24px; font-size: 30px; line-height: 1.45; color: var(--text-2); background: var(--surface); border-radius: 14px; box-shadow: 0 8px 24px rgb(20 28 56 / 10%); }
+    #dt-key3 { position: absolute; left: 192px; top: 852px; font-size: 44px; font-weight: 600; white-space: nowrap; }
+    #dt-key3 b { color: var(--ink); font-weight: 600; }
+    #dt-key { position: absolute; left: 192px; top: 846px; font-size: 44px; font-weight: 600; white-space: nowrap; }
+    #dt-key b { color: var(--ink); font-weight: 600; }
+    /* beat 2 */
+    #dt-cols { position: absolute; left: 192px; top: 300px; width: 1536px; height: 560px; display: grid; grid-template-columns: repeat(4, 1fr); column-gap: 64px; align-items: end; }
+    .dt-col { position: relative; height: 560px; }
+    .dt-colbar { position: absolute; left: 50px; right: 50px; bottom: 96px; border-radius: 14px 14px 4px 4px; background: var(--ink); }
+    .dt-colnum { position: absolute; left: 0; right: 0; text-align: center; font-family: "JetBrains Mono", monospace; font-size: 46px; font-weight: 700; white-space: nowrap; }
+    .dt-colname { position: absolute; left: 0; right: 0; bottom: 32px; text-align: center; font-size: 34px; font-weight: 600; white-space: nowrap; }
+    .dt-stamp { position: absolute; left: 50%; width: 170px; margin-left: -85px; padding: 6px 0; text-align: center; font-size: 30px; font-weight: 600; color: #fff; background: var(--text); border-radius: 10px; white-space: nowrap; }
+    #dt-base { position: absolute; left: 192px; top: 762px; width: 1536px; height: 3px; background: rgb(20 28 56 / 30%); }
+    /* beat 3 */
+    .dt-ab { position: absolute; left: 192px; width: 1536px; display: grid; grid-template-columns: 520px 1fr 200px; align-items: center; column-gap: 36px; height: 120px; }
+    .dt-ab .name { font-size: 42px; font-weight: 600; white-space: nowrap; }
+    .dt-ab .name small { display: block; margin-top: 4px; font-size: 26px; font-weight: 500; color: var(--text-3); }
+    .dt-dots { display: flex; gap: 18px; }
+    .dt-dot { width: 52px; height: 52px; border-radius: 50%; border: 4px solid rgb(20 28 56 / 22%); background: var(--surface); }
+    .dt-dot.bad { border-color: var(--error); background: var(--error); }
+    .dt-ab .n { font-family: "JetBrains Mono", monospace; font-size: 52px; font-weight: 700; text-align: right; white-space: nowrap; }
+    #dt-ab1 { top: 330px; } #dt-ab2 { top: 490px; } #dt-ab3 { top: 650px; }
+    #dt-ab-legend { position: absolute; left: 748px; top: 268px; font-size: 30px; color: var(--text-2); white-space: nowrap; }
+  </style>
+  <div id="root" data-composition-id="data" data-width="1920" data-height="1080">
+    <div id="dt-b1" class="dt-beat">
+      <div class="dt-head">
+        <div class="eyebrow"><svg class="ruler" viewBox="0 0 34 24"><path d="M3 22V2M12 22V11M22 22V11M31 22V2" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" /></svg>研究數據・同一批 52 張封存測試圖</div>
+        <div class="h">直接問 VLM，和 GraphVoice 比一比</div>
+      </div>
+      <div id="dt-g1" class="dt-group">
+        <div class="q">可以回答的 120 題，答對幾題</div>
+        <div class="dt-row"><div class="who" style="color: var(--text-2)">直接問 VLM</div><div class="dt-track"><div id="dt-b1a" class="dt-bar" style="width: 100%; background: #b7bdcb"></div></div><div class="dt-val" id="dt-v1a">120</div></div>
+        <div class="dt-row"><div class="who" style="color: var(--ink)">GraphVoice</div><div class="dt-track"><div id="dt-b1b" class="dt-bar" style="width: 66.67%; background: var(--ink)"></div></div><div class="dt-val" id="dt-v1b" style="color: var(--ink)">80</div></div>
+      </div>
+      <div id="dt-g2" class="dt-group">
+        <div class="q">不該回答的 12 張圖，仍給出座標</div>
+        <div class="dt-row"><div class="who" style="color: var(--text-2)">直接問 VLM</div><div class="dt-track"><div id="dt-b2a" class="dt-bar" style="width: 33.33%; background: var(--error)"></div></div><div class="dt-val" id="dt-v2a" style="color: var(--error)">4</div></div>
+        <div class="dt-row"><div class="who" style="color: var(--ink)">GraphVoice</div><div class="dt-track"><div id="dt-zero"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4.5 4.5L19 7" /></svg>12 張全部拒答</div></div><div class="dt-val" id="dt-v2b" style="color: var(--ink)">0</div></div>
+      </div>
+      <div id="dt-note1">兩邊回答出來的題目，都沒有答錯</div>
+      <div id="dt-key">VLM 答得比較多，但<b>不該答的時候，我們一次都沒亂答</b></div>
+    </div>
+    <div id="dt-b2" class="dt-beat">
+      <div class="dt-head">
+        <div class="eyebrow"><svg class="ruler" viewBox="0 0 34 24"><path d="M3 22V2M12 22V11M22 22V11M31 22V2" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" /></svg>四批獨立封存測試</div>
+        <div class="h">答出來的題目，<b>錯答都是 0</b></div>
+      </div>
+      <div id="dt-base"></div>
+      <div id="dt-cols">
+        <div class="dt-col"><div class="dt-colbar" id="dt-c1" style="height: 360px"></div><div class="dt-colnum" style="bottom: 472px">90/90</div><div class="dt-stamp" style="bottom: 400px" id="dt-s1">錯答 0</div><div class="dt-colname">v1</div></div>
+        <div class="dt-col"><div class="dt-colbar" id="dt-c2" style="height: 276px"></div><div class="dt-colnum" style="bottom: 388px">92/120</div><div class="dt-stamp" style="bottom: 316px" id="dt-s2">錯答 0</div><div class="dt-colname">v3 回歸</div></div>
+        <div class="dt-col"><div class="dt-colbar" id="dt-c3" style="height: 210px"></div><div class="dt-colnum" style="bottom: 322px">70/120</div><div class="dt-stamp" style="bottom: 250px" id="dt-s3">錯答 0</div><div class="dt-colname">v4</div></div>
+        <div class="dt-col"><div class="dt-colbar" id="dt-c4" style="height: 204px"></div><div class="dt-colnum" style="bottom: 316px">68/120</div><div class="dt-stamp" style="bottom: 244px" id="dt-s4">錯答 0</div><div class="dt-colname">v5 十字軸</div></div>
+      </div>
+      <div id="dt-note2">v4、v5 是全新產生的圖，答得出來的比例較低，但答出來的沒有一題錯</div>
+      <div class="dt-src" id="dt-src2">長條為可答題的答對數；其餘題目系統選擇不回答，轉給老師核對</div>
+    </div>
+    <div id="dt-b3" class="dt-beat">
+      <div class="dt-head">
+        <div class="eyebrow"><svg class="ruler" viewBox="0 0 34 24"><path d="M3 22V2M12 22V11M22 22V11M31 22V2" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" /></svg>消融實驗・v1 封存</div>
+        <div class="h">拿掉一道檢查，就出現<b>沒根據的數字</b></div>
+      </div>
+      <div id="dt-ab-legend">10 張不該回答的圖中，給出數字的張數</div>
+      <div id="dt-ab1" class="dt-ab"><div class="name">完整管線</div><div class="dt-dots"><i class="dt-dot"></i><i class="dt-dot"></i><i class="dt-dot"></i><i class="dt-dot"></i><i class="dt-dot"></i><i class="dt-dot"></i><i class="dt-dot"></i><i class="dt-dot"></i><i class="dt-dot"></i><i class="dt-dot"></i></div><div class="n" style="color: var(--ink)">0</div></div>
+      <div id="dt-ab2" class="dt-ab"><div class="name">拿掉敏感度檢查</div><div class="dt-dots"><i class="dt-dot bad"></i><i class="dt-dot"></i><i class="dt-dot"></i><i class="dt-dot"></i><i class="dt-dot"></i><i class="dt-dot"></i><i class="dt-dot"></i><i class="dt-dot"></i><i class="dt-dot"></i><i class="dt-dot"></i></div><div class="n" style="color: var(--error)">1</div></div>
+      <div id="dt-ab3" class="dt-ab"><div class="name">拿掉第三刻度檢查</div><div class="dt-dots"><i class="dt-dot bad"></i><i class="dt-dot bad"></i><i class="dt-dot"></i><i class="dt-dot"></i><i class="dt-dot"></i><i class="dt-dot"></i><i class="dt-dot"></i><i class="dt-dot"></i><i class="dt-dot"></i><i class="dt-dot"></i></div><div class="n" style="color: var(--error)">2</div></div>
+      <div id="dt-key3">所以，<b>每一道檢查都要留著</b></div>
+      <div class="dt-src">資料：本專案封存評測（程式繪製的測試圖），詳見 GitHub 專案 docs/research-evaluation.md</div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const count = (sel, to, at, dur = 1.2) => {
+      const o = { v: 0 };
+      tl.fromTo(o, { v: 0 }, { v: to, duration: dur, ease: "power2.out", onUpdate: () => { document.querySelector(sel).textContent = String(Math.round(o.v)); } }, at);
+    };
+    // beat 1
+    tl.fromTo("#dt-b1 .dt-head", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.35 }, 0.1);
+    tl.fromTo("#dt-g1", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 0.6);
+    tl.fromTo(["#dt-b1a", "#dt-b1b"], { scaleX: 0, transformOrigin: "0% 50%" }, { scaleX: 1, duration: 1.2, ease: "power3.out", stagger: 0.25 }, 0.9);
+    count("#dt-v1a", 120, 0.9); count("#dt-v1b", 80, 1.15);
+    tl.fromTo("#dt-g2", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 3.4);
+    tl.fromTo("#dt-b2a", { scaleX: 0, transformOrigin: "0% 50%" }, { scaleX: 1, duration: 0.9, ease: "power3.out" }, 3.7);
+    count("#dt-v2a", 4, 3.7, 0.9);
+    tl.fromTo("#dt-zero", { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.5, ease: "expo.out" }, 4.8);
+    tl.fromTo("#dt-v2b", { opacity: 0, scale: 1.8 }, { opacity: 1, scale: 1, duration: 0.35, ease: "back.out(2)" }, 4.8);
+    tl.fromTo("#dt-key", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.35 }, 6.6);
+    tl.fromTo("#dt-note1", { opacity: 0 }, { opacity: 1, duration: 0.4 }, 8.8);
+    tl.to("#dt-b1", { opacity: 0, x: -80, filter: "blur(10px)", duration: 0.35, ease: "power3.in" }, 11.2);
+    // beat 2
+    tl.fromTo("#dt-b2", { opacity: 0 }, { opacity: 1, duration: 0.01 }, 11.55);
+    tl.fromTo("#dt-b2 .dt-head", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.35 }, 11.6);
+    tl.fromTo("#dt-base", { scaleX: 0, transformOrigin: "0% 50%" }, { scaleX: 1, duration: 0.5, ease: "power2.out" }, 11.8);
+    tl.fromTo(".dt-colbar", { scaleY: 0, transformOrigin: "50% 100%" }, { scaleY: 1, duration: 0.9, ease: "power3.out", stagger: 0.2 }, 12.1);
+    tl.fromTo(".dt-colnum, .dt-colname", { opacity: 0 }, { opacity: 1, duration: 0.3, stagger: 0.1 }, 12.6);
+    tl.fromTo(".dt-stamp", { opacity: 0, scale: 1.8 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2.2)", stagger: 0.45 }, 14.2);
+    tl.fromTo("#dt-src2", { opacity: 0 }, { opacity: 1, duration: 0.4 }, 16.4);
+    tl.fromTo("#dt-note2", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.45, ease: "expo.out" }, 14.8);
+    tl.to(".dt-stamp", { backgroundColor: "#2443b8", duration: 0.3, stagger: 0.12 }, 18.4);
+    tl.to("#dt-b2", { opacity: 0, x: -80, filter: "blur(10px)", duration: 0.35, ease: "power3.in" }, 21.0);
+    // beat 3
+    tl.fromTo("#dt-b3", { opacity: 0 }, { opacity: 1, duration: 0.01 }, 21.35);
+    tl.fromTo("#dt-b3 .dt-head", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.35 }, 21.4);
+    tl.fromTo("#dt-ab-legend", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 21.8);
+    tl.fromTo(".dt-ab", { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: 0.5, ease: "expo.out", stagger: 0.5 }, 22.0);
+    tl.fromTo(".dt-dot.bad", { scale: 0.2 }, { scale: 1, duration: 0.35, ease: "back.out(2.4)", stagger: 0.25 }, 23.8);
+    tl.fromTo("#dt-b3 .dt-src", { opacity: 0 }, { opacity: 1, duration: 0.4 }, 23.0);
+    tl.fromTo("#dt-key3", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.35 }, 26.0);
+    tl.to("#dt-b3", { opacity: 0, filter: "blur(10px)", duration: 0.3, ease: "power3.in" }, 29.6);
+    window.__timelines["data"] = tl;
+  </script>
+</template>
