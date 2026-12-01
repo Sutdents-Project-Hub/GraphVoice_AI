@@ -32,6 +32,10 @@
 
 第一次 5/6 直接答對；把「陡」的同音轉寫「抖」加入斜率問句後，6/6 直接答對，6/6 朗讀成功。逐字轉寫（忽略標點）完全相同 2/6，其餘為同音字或數字格式差異，仍需提醒使用者核對逐字稿。第一次紀錄的 `transcript_exact` 連標點都比對，數值偏低，以修正後的比對為準。 [第一次](../backend/research/evidence/voice-walkthrough-20261130-initial/summary.json) · [修正後](../backend/research/evidence/voice-walkthrough-20261130-after-fix/summary.json)
 
+### 模擬使用者聲音（2026-12-01）
+
+為了影片，把美佳的音高與共振峰降到 0.8 倍當作「提問者」，同一支腳本加上 `--user-pitch 0.8 --save-audio` 重跑。6 句中 5 句不更正就答對，6/6 朗讀成功；「哪條線比較陡？」被聽成「哪條線比較多？」，系統回覆不支援，沒有給出數字。「多」太常見，沒有加進斜率問句，改用逐字稿更正流程處理；更正後正確回答線 A 較陡。另試過 0.78、0.84、0.9 倍，0.84 與 0.9 倍會把「x 等於 2 時」聽成「x 等於兩十」，系統回覆超出可見範圍，也沒有給錯數字。 [證據](../backend/research/evidence/voice-walkthrough-20261201-user-voice/summary.json) · [音檔](delivery/video-kit/audio/)
+
 ## 未完成
 
 - **實體喇叭播放、麥克風收音**：以 `say` 從 MacBook 喇叭播放、ffmpeg 從內建麥克風錄音，兩次錄音都只有約 -41.5 dB 的底噪，與完全不播放時相同。可能是終端機沒有麥克風權限或音訊路由問題，這次沒有得到可用的錄音，因此沒有實體收音結果。

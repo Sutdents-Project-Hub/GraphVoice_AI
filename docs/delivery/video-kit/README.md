@@ -21,6 +21,34 @@
 | `chart-vlm-vs-graphvoice.png` | VLM vs GraphVoice 對照圖 | 對照實驗 |
 | `chart-holdouts.png` | 四批封存答對率與 0 錯答 | 成果總結 |
 
+## 模擬使用者聲音（`audio/`）
+
+影片裡「學生提問」的聲音是**合成語音**，不是真人：macOS 唯一的繁中系統語音是美佳，系統朗讀答案也是用她，所以把美佳的音高與共振峰降到 0.8 倍（ffmpeg rubberband），讓提問者和系統回答聽得出是兩個不同的聲音。
+
+| 檔案 | 內容 |
+|---|---|
+| `01-使用者-intersection.wav` → `01-系統回答-intersection.wav` | 「兩條線在哪裡相交？」→ 交點 (0.36, 0.32) |
+| `02-使用者-read_y.wav` → `02-系統回答-read_y.wav` | 「線 A 在 x 等於負二點五時，y 是多少？」→ y 約 -1.6 |
+| `03-使用者-read_y.wav` → `03-系統回答-read_y.wav` | 「另一條呢？」→ 線 B 的 y 約 1.27 |
+| `04-使用者-compare.wav` → `04-系統回答-compare.wav` | 「x 等於 2 時，哪條線比較高？」→ 線 A 較高 |
+| `05-使用者-compare_slope.wav` → `05-系統回答-compare_slope.wav` | 「哪條線比較陡？」被聽成「哪條線比較多」→ 系統說明不支援，**沒有亂給數字** |
+| `05-系統回答-compare_slope-更正逐字稿後.wav` | 逐字稿改回「哪條線比較陡？」後的回答：線 A 較陡 |
+| `06-使用者-overview.wav` → `06-系統回答-overview.wav` | 「請概述這張圖。」→ 圖形概述 |
+
+使用者片段為 48 kHz、系統回答為 22.05 kHz，都是單聲道 WAV。這組聲音已實際送進本機 Whisper 辨識：6 句中 5 句不更正就答對，第 5 句正好可以拍「聽錯時先看逐字稿、改正再送出」的畫面（證據：[voice-walkthrough-20261201-user-voice](../../../backend/research/evidence/voice-walkthrough-20261201-user-voice/summary.json)）。片尾要註明「提問與回答聲音皆為合成語音」。
+
+重新產生（需先啟動後端）：
+
+```bash
+cd backend
+.venv/bin/python -m scripts.voice_walkthrough --user-pitch 0.8 \
+  --output research/runs/voice-<日期> --save-audio ../docs/delivery/video-kit/audio
+```
+
+想讓聲音更低沉可改 `--user-pitch 0.75`；高於 0.85 和美佳原聲太像。
+
+## 錄製
+
 錄動態畫面時，用根目錄的 `開啟展示.command` 啟動工作台。朗讀答案需要喇叭或錄製系統音訊；macOS 使用系統的美佳中文語音。
 
 ## 建議分鏡與旁白（約 2 分 40 秒）
@@ -41,7 +69,7 @@
 - 不要說「比 ChatGPT 更準」：在乾淨的合成圖上，直接問 VLM 的可答題答對數更高。
 - 不要說「能讀任何課本圖」：符合範圍的真實教科書圖目前 0/6 自動作答。
 - 不要說已經有視障學生或老師實際使用過，目前還沒有真人試用。
-- 影片若用合成語音或後製音訊，片尾要註明。
+- 不要把 `audio/` 的提問聲音說成學生或視障使用者本人的聲音；片尾要註明是合成語音。
 
 ## 來源與授權
 
