@@ -5,6 +5,8 @@
 - 工作台以一個流程為主：選圖、狀態、概述、提問、答案。系列以 f/g 或穩定 A/B 命名附方向描述，不能要求先看紅線。圖片短 alt + 完整可導覽長描述及可選抽樣數值表；原圖不當作唯一證據。
 - loading/error 用 role=status 或適量 live region，重大錯誤適當 alert；答案區不強制焦點跳轉，避免長文自動讀與 TTS 同時搶話。Tab、Shift+Tab、Enter、Space 可完整操作；錄音、播放中亦可停止。模態需 trap/esc/焦點返回。
 - 錄音按下才請求麥克風，顯示錄音狀態及停止/取消。30 秒上限（計畫）、逾時停止；MediaRecorder format feature detection；逐字稿可讀可改，特別確認負號、小數與線名。音訊只在確認後送出，未完成可改文字。
+- 視覺設計（2026-12-01 改版）：方格紙與藍黑墨水的筆記本風格，中性底色加一個強調色 `#2443B8`（白底對比約 8:1），不使用綠色；狀態一律「文字＋圖示＋顏色」三重提示，檢查通過用藍墨色、需要核對用赭黃、拒答／錯誤用磚紅。介面最小字級 14px、內文 17px，數字用等寬字。圖示是自繪單色線條 SVG（`web/app/icons.tsx`），不用字元或 emoji 充當圖示。設計參考 [unslop](https://github.com/heydamir/unslop)（Damir Sokolovsky，CC BY 4.0）與 [ui-ux-pro-max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill)（MIT）的檢查清單，未複製其程式碼。
+- 版面品質以 `web/e2e/visual-quality.spec.ts` 自動量測：在 1440／1024／768／390 CSS px 走過首頁、解析、兩種答案、教師核對、證據、評測、清除對話框與拒答，檢查孤字（換行後最後一行只剩 1–2 字）、行首標點、圖示與文字垂直對齊（容許 2px）、文字溢出、破圖與整頁水平捲動。
 - 預設不自動播放，螢幕閱讀器直接讀文字；本機 speechSynthesis 能力偵測、可選雲端 TTS（來源/費用核對後）、播放/暫停或停止/重播。不假設內建語音必離線。新圖、離頁、取消都釋放 media track/object URL。明確揭露合成語音及傳輸情況。
 ## 驗收矩陣（實際結果另存）
 | ID | 任務 | 失敗判定 |

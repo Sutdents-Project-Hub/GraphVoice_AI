@@ -1,6 +1,6 @@
 # 作品影片素材包
 
-2026-11-30 以目前 `main` 的本機工作台擷取（1440 × 900 視窗、2 倍解析度）。影片長度須為 **2 至 3 分鐘**（官網 FAQ 12）。所有數字都出自 [研究評測](../../research-evaluation.md)，請勿改寫成更強的說法。
+2026-12-01 介面改版後，以本機正式版工作台重新擷取（1440 × 900 視窗、2 倍解析度）。影片長度須為 **2 至 3 分鐘**（官網 FAQ 12）。所有數字都出自 [研究評測](../../research-evaluation.md)，請勿改寫成更強的說法。
 
 ## 素材清單
 
@@ -74,5 +74,5 @@ cd backend
 ## 來源與授權
 
 - `09-真實課本圖轉教師核對.png` 中的座標圖：Dimitrios Vrettos，*Matematica C3 Algebra 1*，「Algebra1 stm fig005 car.svg」，[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)，取自 [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Algebra1_stm_fig005_car.svg)。影片中出現時請在畫面或片尾標示。
-- 其餘畫面中的座標圖是本專案程式繪製；圖表由 `backend/.venv` 的 Matplotlib 產生，字型為 macOS 隨附的 Arial Unicode。
+- 其餘畫面中的座標圖是本專案程式繪製。兩張統計圖由 `backend/scripts/video_charts.py`（Matplotlib，配色與網站一致）產生，字型為 macOS 隨附的 Arial Unicode；重新產生：`cd backend && .venv/bin/python -m scripts.video_charts`。
 - 影片須依競賽規則揭露生成式 AI 的使用方式（見 [學生學習、貢獻與競賽誠信](../../student-learning-and-integrity.md)）。
