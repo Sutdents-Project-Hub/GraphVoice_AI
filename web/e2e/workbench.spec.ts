@@ -5,7 +5,7 @@ const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL || "http://127.0.0.1:8100";
 
 test("首頁可鍵盤操作，axe 未發現嚴重或重大問題", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "讓圖表，說得清楚。" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "讓圖表，說得清楚" })).toBeVisible();
 
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "跳到主要內容" })).toBeFocused();
@@ -98,7 +98,7 @@ test("DELETE 服務中斷時仍清除本頁資料並告知後端暫存狀態未�
 
   await expect(page.getByRole("heading", { name: "選擇一張座標圖" })).toBeVisible();
   expect(deleteWasInterrupted).toBe(true);
-  await expect(page.locator(".error-banner")).toContainText("暫存可能會依服務設定的 TTL 回收");
+  await expect(page.locator(".error-banner")).toContainText("暫存可能會在保存時間到期後自動清除");
   await expect(page.getByRole("heading", { name: /相交的兩條直線/ })).toHaveCount(0);
   await expect(page.getByRole("textbox", { name: "輸入問題" })).toHaveCount(0);
 });

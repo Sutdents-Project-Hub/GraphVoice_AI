@@ -2,6 +2,7 @@
 
 import { ChangeEvent, FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import { Icon } from "./icons";
 import {
   ApiError,
   asArray,
@@ -30,6 +31,7 @@ type TickDraft = { pixel: string; value: string };
 type LineDraft = { display_name: string; color_hex: string; x1: string; y1: string; x2: string; y2: string };
 type PickTarget = "plot-left-top" | "plot-right-bottom" | `x-tick-${number}` | `y-tick-${number}` | `line-${number}-point-${number}`;
 type EvidenceLayers = { frame: boolean; ticks: boolean; fittedLines: boolean; latestResult: boolean };
+const DEFAULT_LINE_COLORS = ["#2443B8", "#A3352A"];
 const EVIDENCE_LAYER_DEFAULTS: EvidenceLayers = { frame: true, ticks: true, fittedLines: true, latestResult: true };
 
 const PICK_TARGETS: { value: PickTarget; label: string }[] = [
@@ -100,7 +102,7 @@ function number(value: unknown): number | undefined {
 function formatNumeric(value: unknown, maximumFractionDigits = 6): string {
   const numeric = number(value);
   if (numeric === undefined) return "未提供";
-  return new Intl.NumberFormat("zh-Hant-TW", { maximumFractionDigits: Math.max(0, Math.min(8, maximumFractionDigits)) }).format(numeric);
+  return new Intl.NumberFormat("zh-Hant-TW", { maximumFractionDigits: Math.max(0, Math.min(8, maximumFractionDigits)), signDisplay: "negative" }).format(numeric);
 }
 
 function responseScene(value: SceneResponse): Record<string, unknown> {
@@ -112,9 +114,9 @@ function axesOf(scene: Record<string, unknown>) {
   return { x: record(axes.x), y: record(axes.y) };
 }
 
-function rangeLabel(value: unknown): string {
+function rangeLabel(value: unknown, minimumFractionDigits = 0): string {
   if (!Array.isArray(value) || value.length !== 2 || typeof value[0] !== "number" || typeof value[1] !== "number") return "尚未確認";
-  const formatter = new Intl.NumberFormat("zh-Hant-TW", { maximumFractionDigits: 3 });
+  const formatter = new Intl.NumberFormat("zh-Hant-TW", { minimumFractionDigits, maximumFractionDigits: 2, signDisplay: "negative" });
   return `${formatter.format(value[0])} 至 ${formatter.format(value[1])}`;
 }
 
@@ -155,7 +157,7 @@ function apiErrorMessage(error: unknown) {
     return `${error.message}${error.requestId ? `（請求編號 ${error.requestId}）` : ""}`;
   }
   if (error instanceof DOMException && error.name === "AbortError") return "請求已取消。";
-  return "無法連上本機分析服務。請確認後端已啟動，再重新操作。";
+  return "無法連上本機分析服務。請確認服務已啟動，再試一次。";
 }
 
 function reasonLabel(code: string): string {
@@ -191,8 +193,8 @@ export default function Workbench() {
   const [yTicks, setYTicks] = useState<TickDraft[]>([{ pixel: "", value: "" }, { pixel: "", value: "" }, { pixel: "", value: "" }]);
   const [plotBox, setPlotBox] = useState({ left: "", top: "", right: "", bottom: "" });
   const [lines, setLines] = useState<LineDraft[]>([
-    { display_name: "線 A", color_hex: "#167A70", x1: "", y1: "", x2: "", y2: "" },
-    { display_name: "線 B", color_hex: "#B7563B", x1: "", y1: "", x2: "", y2: "" },
+    { display_name: "線 A", color_hex: DEFAULT_LINE_COLORS[0], x1: "", y1: "", x2: "", y2: "" },
+    { display_name: "線 B", color_hex: DEFAULT_LINE_COLORS[1], x1: "", y1: "", x2: "", y2: "" },
   ]);
   const [audioDraft, setAudioDraft] = useState<Blob>();
   const [transcript, setTranscript] = useState("");
@@ -452,7 +454,7 @@ export default function Workbench() {
       const p2 = endpoints[1] ?? {};
       return {
         display_name: text(row.display_name, index ? "線 B" : "線 A"),
-        color_hex: text(row.color_hex, index ? "#B7563B" : "#167A70"),
+        color_hex: text(row.color_hex, DEFAULT_LINE_COLORS[index]),
         x1: inputNum(p1.x), y1: inputNum(p1.y), x2: inputNum(p2.x), y2: inputNum(p2.y),
       };
     }));
@@ -559,7 +561,10 @@ export default function Workbench() {
   }
 
   async function exploreAtStep(index: number, domain: [number, number]) {
-    const x = stepValue(domain, index, 10);
+    // 查詢位置取到小數第 2 位，朗讀與畫面一致；兩端往可見範圍內側取整，避免超出範圍。
+    const raw = stepValue(domain, index, 10);
+    const round = index === 0 ? Math.ceil : index === 10 ? Math.floor : Math.round;
+    const x = raw === undefined ? undefined : round(raw * 100) / 100;
     setExploreIndex(index);
     if (x === undefined) return;
     stopAudio();
@@ -861,7 +866,7 @@ export default function Workbench() {
       } catch (reason) {
         if (reason instanceof DOMException && reason.name === "AbortError") return;
         if (playId !== speechRunId.current || currentEpoch !== epoch.current || controller.signal.aborted) return;
-        setAudioMessage("後端語音目前無法播放，改用瀏覽器語音（文字留在本機）。");
+        setAudioMessage("本機服務暫時無法播放，改用瀏覽器朗讀。文字會留在裝置上。");
       } finally {
         if (controllers.current.get("speech") === controller) controllers.current.delete("speech");
       }
@@ -960,7 +965,7 @@ export default function Workbench() {
       try {
         await deleteScene(id, AbortSignal.any([controller.signal, timeout]));
       } catch {
-        setError("本頁的圖表、問答與語音暫存已清除；本機 API 未確認後端刪除，暫存可能會依服務設定的 TTL 回收。請確認本機服務狀態。");
+        setError("本頁的圖表、問答與語音已清除。無法確認本機服務是否也已刪除暫存，暫存可能會在保存時間到期後自動清除。");
       } finally {
         if (controllers.current.get("delete") === controller) controllers.current.delete("delete");
       }
@@ -1044,13 +1049,15 @@ export default function Workbench() {
     <>
       <a className="skip-link" href="#main-content">跳到主要內容</a>
       <header className="topbar">
-        <a className="brand" href="#top">
-          <span className="brand-mark" aria-hidden="true">gv</span>
-          <span><strong>GraphVoice</strong><small>數理圖表語音助手</small></span>
-        </a>
-        <nav aria-label="主要導覽"><a href="#workflow">工作台</a><a href="#evaluation">評測證據</a><a href="#guide">使用說明</a></nav>
+        <div className="brand-lockup">
+          <a className="brand" href="#top" aria-label="GraphVoice 數理圖表語音助手"><span className="brand-mark"><Icon name="chart" /></span>GraphVoice</a>
+          <small>數理圖表語音助手</small>
+        </div>
+        <nav aria-label="主要導覽">
+          <a href="#workflow">工作台</a><a href="#evaluation">評測證據</a><a href="#guide">使用說明</a>
+        </nav>
         <div className={`service-state ${backendReady === true ? "is-online" : backendReady === false ? "is-offline" : ""}`} role="status">
-          <span aria-hidden="true" className="service-dot" />
+          <Icon name={backendReady === true ? "check" : backendReady === false ? "warning" : "info"} />
           {backendReady === true ? "本機服務已連線" : backendReady === false ? "本機服務未連線" : "檢查本機服務中"}
         </div>
       </header>
@@ -1058,61 +1065,60 @@ export default function Workbench() {
       <main id="main-content" className="workspace" tabIndex={-1}>
         <section className="hero" id="top" aria-labelledby="page-title">
           <div className="hero-copy">
-            <p className="eyebrow"><span className="eyebrow-rule" />自主查圖工作台</p>
-            <h1 id="page-title">讓圖表，<span>說得清楚。</span></h1>
-            <p className="hero-intro">選一張清晰的座標圖，先檢查刻度與線條，再用文字或語音詢問圖上的數學關係。</p>
+            <p className="eyebrow"><Icon name="ruler" />自主查圖工作台</p>
+            <h1 id="page-title">讓圖表，說得清楚</h1>
+            <p className="hero-intro">用文字或語音查座標圖上的交點、數值與兩條直線的關係。</p>
+            <div className="hero-note" aria-label="使用原則"><Icon name="info" /><p>只用通過檢查的圖表資料回答，證據不足時會說明原因。</p></div>
+            <div className="hero-actions">
+              {!scene && <>
+                <button className="primary-button" type="button" onClick={() => uploadInputRef.current?.click()}><Icon name="upload" />從裝置選擇圖片</button>
+                <a className="quiet-button" href="#examples">看範例<Icon name="right" /></a>
+              </>}
+              {scene && <a className="quiet-button" href="#workflow">前往學生工作台<Icon name="right" /></a>}
+            </div>
           </div>
-          <div className="hero-note" aria-label="使用原則">
-            <span className="note-icon" aria-hidden="true">i</span>
-            <p>答案只依已檢查的圖表資料計算。遇到看不清楚或超出可見範圍時，系統會說明限制。</p>
-          </div>
+          <HeroPreview />
         </section>
 
         <div className="workflow-head" id="workflow">
-          <div><p className="eyebrow">圖表分析</p><h2>學生工作台</h2></div>
-          <span className="privacy-note"><span aria-hidden="true">⌂</span> 本機服務 · 不需登入</span>
+          <div><p className="eyebrow"><Icon name="ruler" />圖表分析</p><h2>學生工作台</h2></div>
+          <span className="privacy-note">本機服務 · 不需登入</span>
         </div>
 
         {!scene && (
           <section className="intake-card" aria-labelledby="choose-title">
             <div className="intake-main">
-              <div className="step-number" aria-hidden="true">01</div>
               <div className="intake-content">
                 <h3 id="choose-title">選擇一張座標圖</h3>
-                <p>支援 PNG、JPEG。請使用清晰、完整，且含有兩條不同顏色直線的線性座標圖。</p>
+                <p>請選用清晰、含兩條不同色直線的 PNG 或 JPEG 座標圖。</p>
                 <label className="upload-button">
                   <input ref={uploadInputRef} type="file" accept="image/png,image/jpeg" onChange={onFileChange} aria-describedby="file-guidance" />
-                  <span aria-hidden="true">↑</span> 從裝置選擇圖片
+                  <Icon name="upload" />從裝置選擇圖片
                 </label>
-                <p id="file-guidance" className="microcopy">圖片會傳至此頁設定的本機分析服務。請勿上傳含有個人資料或敏感教材的圖片。</p>
-                  {capabilities.vision_provider === true && <label className="provider-consent"><input type="checkbox" checked={allowProviderForImage} onChange={(event) => setAllowProviderForImage(event.target.checked)} />我同意本次上傳將影像提供給管理者已設定的外部視覺服務。服務來源、條款及費用請先由管理者確認。</label>}
-              </div>
-              <div className="intake-illustration" aria-hidden="true">
-                <span className="axis x-axis"/><span className="axis y-axis"/><span className="plot-line plot-line-a"/><span className="plot-line plot-line-b"/>
-                <i className="point point-one"/><i className="point point-two"/>
+                <p id="file-guidance" className="microcopy">圖片會送至本機分析服務。請勿上傳個人資料或敏感教材。</p>
+                {capabilities.vision_provider === true && <label className="provider-consent"><input type="checkbox" checked={allowProviderForImage} onChange={(event) => setAllowProviderForImage(event.target.checked)} /><span>我同意將這張圖片傳給管理者設定的外部視覺服務。請先向管理者確認來源、條款與費用。</span></label>}
               </div>
             </div>
-            <div className="example-strip">
-              <div><span className="example-label">或使用實際範例</span><span className="microcopy">範例圖片會送到同一個解析流程。</span></div>
+            <div className="example-strip" id="examples">
+              <h4 className="example-label">或使用實際範例</h4>
               <div className="example-list" aria-label="可用圖表範例">
-                {examples.length ? examples.map((item) => <button key={item.id} className="example-button" onClick={() => void chooseExample(item)} disabled={Boolean(busy)}>{item.title}<span aria-hidden="true">↗</span></button>) : <span className="microcopy">{backendReady === false ? "連線後會載入可用範例。" : "載入範例中…"}</span>}
+                {examples.length ? examples.map((item) => <button key={item.id} className="example-button" onClick={() => void chooseExample(item)} disabled={Boolean(busy)}>{item.title}<Icon name="right" /></button>) : <span className="microcopy">{backendReady === false ? "連線後會載入可用範例。" : "載入範例中…"}</span>}
               </div>
             </div>
           </section>
         )}
 
         {busy && <div className="progress-banner" role="status" aria-live="polite"><span className="progress-mark" aria-hidden="true" />{busy}</div>}
-        {error && <div className="error-banner" role="alert"><strong>目前無法完成</strong><p>{error}</p><button type="button" className="text-button" onClick={() => setError("")}>關閉訊息</button></div>}
+        {error && <div className="error-banner" role="alert"><strong>目前無法完成</strong><p>{error}</p><button type="button" className="text-button" onClick={() => setError("")}><Icon name="close" />關閉訊息</button></div>}
 
         {(scene || previewUrl) && (
           <section className="scene-card" aria-labelledby="scene-title">
             <div className="scene-heading">
-              <div className="step-number" aria-hidden="true">02</div>
               <div className="scene-title-group">
-                <p className="eyebrow">目前圖表</p>
+                <p className="eyebrow"><Icon name="ruler" />目前圖表</p>
                 <h3 id="scene-title">{scene ? text(scene.title, previewName) : previewName}</h3>
                 <div className="scene-tags">
-                  <span className={`status-tag ${text(quality?.status)}`}>{scene ? qualityLabel(scene) : "等待解析"}</span>
+                  <span className={`status-tag ${text(quality?.status)}`}><Icon name={quality?.status === "ready" ? "check" : scene ? "warning" : "info"} />{scene ? qualityLabel(scene) : "等待解析"}</span>
                   {scene && <span className="mode-tag">{text(scene.input_mode) === "teacher_prepared" ? "教師核對模式" : "自動解析模式"}</span>}
                 </div>
               </div>
@@ -1122,69 +1128,89 @@ export default function Workbench() {
             <div className="scene-content">
               <div className="image-pane">
                 {previewUrl && <div className="graph-frame"><div className="graph-media"><Image ref={graphImageRef} src={previewUrl} alt="使用者選擇的座標圖原圖；解析框與證據標示可在下方展開查看。" width={number(record(scene?.image_size).width) || 880} height={number(record(scene?.image_size).height) || 722} unoptimized />{scene && <Overlay scene={scene} layers={evidenceLayers} latestResult={results.at(-1)} teacherOpen={teacherOpen} plotBox={plotBox} xTicks={xTicks} yTicks={yTicks} lines={lines} />}{teacherOpen && <button type="button" className="graph-pick-surface" onClick={handleGraphPick} aria-label={`在原圖點選以標定${PICK_TARGETS.find((target) => target.value === teacherPickTarget)?.label ?? "位置"}`}><span className="visually-hidden">點選圖片標定目前選取的位置</span></button>}</div></div>}
-                <p className="image-caption">{previewName}{scene && number(record(scene.image_size).width) ? ` · ${record(scene.image_size).width} × ${record(scene.image_size).height} 像素` : ""}</p>
-                {scene && <fieldset className="evidence-layer-controls"><legend>圖表證據圖層</legend>{([["frame", "圖框"], ["ticks", "刻度 OCR 框與讀值"], ["fittedLines", "擬合直線與端點"], ["latestResult", "最新答案與敏感度範圍"]] as const).map(([key, label]) => <label key={key}><input type="checkbox" checked={evidenceLayers[key]} onChange={(event) => setEvidenceLayers((layers) => ({ ...layers, [key]: event.target.checked }))} />{label}</label>)}</fieldset>}
+                <p className="image-caption"><span>{previewName}</span>{scene && number(record(scene.image_size).width) ? <span className="tabular-nums">{`${record(scene.image_size).width} × ${record(scene.image_size).height} 像素`}</span> : null}</p>
+                {scene && <fieldset className="evidence-layer-controls"><legend>圖表證據圖層</legend>{([["frame", "圖框"], ["ticks", "刻度辨識框"], ["fittedLines", "擬合直線與端點"], ["latestResult", "最新答案與敏感度範圍"]] as const).map(([key, label]) => <label key={key}><input type="checkbox" checked={evidenceLayers[key]} onChange={(event) => setEvidenceLayers((layers) => ({ ...layers, [key]: event.target.checked }))} />{label}</label>)}</fieldset>}
               </div>
-              {scene ? <SceneSummary scene={scene} onTeacher={openTeacherPicker} teacherOpen={teacherOpen} /> : <div className="summary-skeleton" aria-label="等待後端分析完成"><span/><span/><span/><span/></div>}
+              {scene ? <SceneSummary scene={scene} onTeacher={openTeacherPicker} teacherOpen={teacherOpen} /> : <div className="summary-skeleton" aria-label="等待分析完成"><span/><span/><span/><span/></div>}
             </div>
 
-            {scene && reasons.length > 0 && <div className="reason-list" aria-label="解析限制"><strong>需要留意</strong>{reasons.map((reason) => <span key={reason}>{reasonLabel(reason)}</span>)}</div>}
+            {scene && reasons.length > 0 && <div className={`reason-list ${quality?.status === "rejected" ? "reason-error" : ""}`} aria-label="解析限制"><strong className="icon-label"><Icon name="warning" />需要留意</strong>{reasons.map((reason) => <span key={reason}>{reasonLabel(reason)}</span>)}</div>}
+
+            {scene && (
+              <section className="question-area" aria-labelledby="question-title">
+                <div className="subsection-heading"><div><p className="eyebrow"><Icon name="ruler" />圖表問答</p><h3 id="question-title">你想知道什麼？</h3></div></div>
+                <div className="suggestions" aria-label="問題範例">
+                  {["請概述這張圖。", "兩條線在哪裡相交？", "x = 2 時，線 A 的 y 是多少？", "x = 2 時，哪條線比較高？差多少？", "哪條線比較陡？", "線 A 與 y 軸的交點在哪裡？"].map((suggestion) => <button key={suggestion} type="button" className="suggestion" onClick={() => setQuestion(suggestion)} disabled={Boolean(busy)} aria-label={suggestion}>{suggestion.replace(/。$/, "")}</button>)}
+                </div>
+                <form className="question-form" onSubmit={(event) => void submitQuestion(event)}>
+                  <label htmlFor="question-input">輸入問題</label>
+                  <div className="question-entry"><textarea id="question-input" value={question} onChange={(event) => setQuestion(event.target.value)} maxLength={280} rows={2} placeholder="例如：x 等於負 0.5 時，線 B 的 y 是多少？" aria-describedby="question-help" /><button className="primary-button" type="submit" disabled={Boolean(busy) || !question.trim()}><Icon name="right" />送出問題</button></div>
+                  <p id="question-help" className="microcopy">可詢問概述、指定 x 的 y 值、交點、線條高低／斜率與座標軸交點；超出可見範圍時會明確告知。</p>
+                  {capabilities.intent_provider === true && <label className="provider-consent question-provider-consent"><input type="checkbox" checked={allowProviderForQuestion} onChange={(event) => setAllowProviderForQuestion(event.target.checked)} /><span>我同意本次問題文字提供給管理者已設定的外部意圖服務。未勾選時由本機規則處理。</span></label>}
+                </form>
+
+                <div className="answer-list" aria-label="回答記錄">
+                  {results.length === 0 ? <div className="answer-empty"><strong>答案會顯示在這裡</strong></div> : results.map((result, index) => {
+                    const resultId = text(result.result_id, String(index));
+                    return <AnswerCard key={resultId} result={result} scene={scene} speechCapability={text(capabilities.speech, "browser")} speechConsent={speechConsent[resultId] === true} onSpeechConsent={(checked) => setSpeechConsent((consent) => ({ ...consent, [resultId]: checked }))} onPlay={() => void playResult(result, speechConsent[resultId] === true)} onStop={stopAudio} playing={audioBusy === "playing"} />;
+                  })}
+                </div>
+
+                <AudioTools recording={recording} recordSeconds={recordSeconds} audioDraft={audioDraft} transcript={transcript} transcriptHints={transcriptHints} transcriptConfirmed={transcriptConfirmed} audioMessage={audioMessage} audioBusy={audioBusy} transcriptionCapability={text(capabilities.transcription, "unavailable")} onStart={() => void startRecording()} onStop={() => stopRecorder(false)} onCancel={cancelRecording} onConfirm={(checked) => setTranscriptConfirmed(checked)} onSend={() => void sendRecording()} onTranscript={setTranscript} onUseTranscript={useTranscript} />
+
+                {quality?.status === "ready" && explorationDomain && <section className="exploration-panel" aria-labelledby="exploration-title"><div><p className="eyebrow"><Icon name="ruler" />非視覺探索</p><h4 id="exploration-title">沿 x 軸比較兩條線</h4></div><p className="microcopy">沿共同可見範圍分成 10 步。每一步都可查兩條線的 y 值與高低。</p><div className="exploration-controls"><button type="button" className="quiet-button" aria-label="向左移動一個 x 步驟" onClick={() => void exploreAtStep(Math.max(0, exploreIndex - 1), explorationDomain)} disabled={exploreIndex === 0}><Icon name="minus" /></button><label className="exploration-range" htmlFor="exploration-step">x 位置：{formatNumeric(stepValue(explorationDomain, exploreIndex, 10), 2)}<input id="exploration-step" aria-label="沿 x 軸探索位置" type="range" min={0} max={10} step={1} value={exploreIndex} aria-valuetext={`x 約為 ${formatNumeric(stepValue(explorationDomain, exploreIndex, 10), 2)}`} onChange={(event) => void exploreAtStep(Number(event.target.value), explorationDomain)} /></label><button type="button" className="quiet-button" aria-label="向右移動一個 x 步驟" onClick={() => void exploreAtStep(Math.min(10, exploreIndex + 1), explorationDomain)} disabled={exploreIndex === 10}><Icon name="plus" /></button></div><div className="exploration-options"><label><input type="checkbox" checked={explorationSoundOn} onChange={(event) => changeExplorationSound(event.target.checked)} />啟用雙音提示（預設關閉）</label><button type="button" className="text-button" onClick={stopExplorationSound}>停止音調提示並關閉</button></div><p className="microcopy">啟用音調時會停止答案朗讀；停止音調也會取消尚未播放的提示。</p><p className="exploration-readout" role="status" aria-live="polite">{exploreResult ? text(exploreResult.display_text, "未取得文字結果。") : "移動滑桿，查兩條線在該位置的數值與高低。"}</p>{explorationResultHasComparison(exploreResult) && <ComparisonView comparison={record(exploreResult?.comparison)} scene={scene ?? {}} />}</section>}
+              </section>
+            )}
 
             {teacherOpen && scene && (
-              <section className="teacher-panel" aria-labelledby="teacher-title">
-                <div className="subsection-heading"><div><p className="eyebrow">教師備援</p><h3 id="teacher-title">核對圖框、刻度與線段</h3></div><button type="button" className="quiet-button" onClick={() => setTeacherOpen(false)}>收合核對表單</button></div>
+              <section className="teacher-panel" id="teacher-panel" aria-labelledby="teacher-title">
+                <div className="subsection-heading"><div><p className="eyebrow"><Icon name="ruler" />教師備援</p><h3 id="teacher-title">核對圖框、刻度與線段</h3></div><button type="button" className="quiet-button" onClick={() => setTeacherOpen(false)}>收合核對表單</button></div>
                 <p className="teacher-explainer">以下座標均以原圖左上角為 (0, 0) 的像素值填寫。校正後會重新驗證，並以新的教師核對場景保存；沒有填入的資訊不會自動補猜。</p>
                 <fieldset className="teacher-pick-control"><legend>點圖標定輔助</legend><p className="microcopy">選擇目標後點選原圖；系統只填入原圖像素位置，刻度數值仍須由教師核對。下方數字欄位可用鍵盤精調。</p><label htmlFor="teacher-pick-target">目前標定目標</label><select id="teacher-pick-target" value={teacherPickTarget} onChange={(event) => setTeacherPickTarget(event.target.value as PickTarget)}>{PICK_TARGETS.map((target) => <option key={target.value} value={target.value}>{target.label}</option>)}</select><p className="pick-help">點選目標：{PICK_TARGETS.find((target) => target.value === teacherPickTarget)?.label}。x、y 刻度的數值請在表單中輸入。</p><p className="pick-status" role="status" aria-live="polite">{teacherPickMessage}</p></fieldset>
                 <form className="teacher-form" onSubmit={(event) => void submitTeacher(event)}>
                   <fieldset><legend>圖框像素位置</legend><div className="field-grid four-columns">{(["left", "top", "right", "bottom"] as const).map((key) => <label key={key}>{({ left: "左", top: "上", right: "右", bottom: "下" })[key]}<input id={`teacher-box-${key}`} inputMode="numeric" type="number" value={plotBox[key]} onChange={(event) => setPlotBox((box) => ({ ...box, [key]: event.target.value }))} required /></label>)}</div></fieldset>
                   <div className="tick-groups"><TickEditor title="x 軸刻度" rows={xTicks} axis="x" onChange={updateTick} /><TickEditor title="y 軸刻度" rows={yTicks} axis="y" onChange={updateTick} /></div>
-                  <fieldset><legend>兩條直線端點（像素）</legend><p className="microcopy">每條線請提供不同 x 的兩個端點，並核對線名與實際顏色。</p>{lines.map((line, index) => <div className="line-editor" key={index}><div className="line-editor-title"><strong>線 {index === 0 ? "A" : "B"}</strong><label>顯示名稱<input maxLength={24} value={line.display_name} onChange={(event) => updateLine(index, "display_name", event.target.value)} required /></label><label>顏色<input type="color" value={line.color_hex} onChange={(event) => updateLine(index, "color_hex", event.target.value)} aria-label={`線 ${index === 0 ? "A" : "B"} 顏色`} /></label></div><div className="field-grid four-columns">{(["x1", "y1", "x2", "y2"] as const).map((key) => <label key={key}>{({ x1: "端點一 x", y1: "端點一 y", x2: "端點二 x", y2: "端點二 y" })[key]}<input id={`teacher-line-${index}-point-${key === "x1" || key === "y1" ? 0 : 1}`} type="number" step="any" inputMode="decimal" value={line[key]} onChange={(event) => updateLine(index, key, event.target.value)} required /></label>)}</div></div>)}</fieldset>
+                  <fieldset><legend>兩條直線端點（像素）</legend><p className="microcopy">每條線請提供不同 x 的兩個端點，並核對線名與實際顏色。</p>{lines.map((line, index) => <div className="line-editor" key={index}><div className="line-editor-title"><strong>線 {index === 0 ? "A" : "B"}</strong><label>顯示名稱<input maxLength={24} value={line.display_name} onChange={(event) => updateLine(index, "display_name", event.target.value)} required /></label><label>顏色<input type="color" value={line.color_hex} onChange={(event) => updateLine(index, "color_hex", event.target.value)} aria-label={`線 ${index === 0 ? "A" : "B"} 顏色`} /></label></div><div className="field-grid four-columns">{(["x1", "y1", "x2", "y2"] as const).map((key) => <label key={key}>{({ x1: "端點一 x", y1: "端點一 y", x2: "端點二 x", y2: "端點二 y" })[key]}<input id={key === "x1" || key === "x2" ? `teacher-line-${index}-point-${key === "x1" ? 0 : 1}` : undefined} type="number" step="any" inputMode="decimal" value={line[key]} onChange={(event) => updateLine(index, key, event.target.value)} required /></label>)}</div></div>)}</fieldset>
                   <label className="reason-field">核對原因<textarea maxLength={200} minLength={3} value={teacherReason} onChange={(event) => setTeacherReason(event.target.value)} placeholder="例如：原圖刻度辨識錯誤，依教師版教材重新核對。" required /></label>
-                  <label className="confirm-field"><input type="checkbox" checked={confirmedTeacher} onChange={(event) => setConfirmedTeacher(event.target.checked)} />我已依原圖核對上述資料，並確認送出教師校正。</label>
+                  <label className="confirm-field"><input type="checkbox" checked={confirmedTeacher} onChange={(event) => setConfirmedTeacher(event.target.checked)} /><span>我已依原圖核對上述資料，並確認送出教師校正。</span></label>
                   <div className="teacher-actions"><p>此場景將標示為「教師核對模式」，不會列入自動解析結果。</p><button className="primary-button" type="submit" disabled={Boolean(busy) || !confirmedTeacher}>送出並重新驗證</button></div>
                 </form>
               </section>
             )}
 
-            {scene && (
-              <section className="question-area" aria-labelledby="question-title">
-                <div className="subsection-heading"><div><p className="eyebrow">圖表問答</p><h3 id="question-title">你想知道什麼？</h3></div><span className="microcopy">只回答支援的圖內問題</span></div>
-                <div className="suggestions" aria-label="問題範例">
-                  {["請概述這張圖。", "兩條線在哪裡相交？", "x = 2 時，線 A 的 y 是多少？", "x = 2 時，哪條線比較高？差多少？", "哪條線比較陡？", "線 A 與 y 軸的交點在哪裡？"].map((suggestion) => <button key={suggestion} type="button" className="suggestion" onClick={() => setQuestion(suggestion)} disabled={Boolean(busy)}>{suggestion}<span aria-hidden="true">＋</span></button>)}
-                </div>
-                <form className="question-form" onSubmit={(event) => void submitQuestion(event)}>
-                  <label htmlFor="question-input">輸入問題</label>
-                  <div className="question-entry"><textarea id="question-input" value={question} onChange={(event) => setQuestion(event.target.value)} maxLength={280} rows={2} placeholder="例如：x 等於負 0.5 時，線 B 的 y 是多少？" aria-describedby="question-help" /><button className="primary-button" type="submit" disabled={Boolean(busy) || !question.trim()}><span aria-hidden="true">↗</span> 送出問題</button></div>
-                  <p id="question-help" className="microcopy">可詢問概述、指定 x 的 y 值、交點、線條高低／斜率與座標軸交點；超出可見範圍時會明確告知。</p>
-                  {capabilities.intent_provider === true && <label className="provider-consent question-provider-consent"><input type="checkbox" checked={allowProviderForQuestion} onChange={(event) => setAllowProviderForQuestion(event.target.checked)} />我同意本次問題文字提供給管理者已設定的外部意圖服務；未勾選時由本機規則處理。</label>}
-                </form>
-
-                {quality?.status === "ready" && explorationDomain && <section className="exploration-panel" aria-labelledby="exploration-title"><div><p className="eyebrow">非視覺探索</p><h4 id="exploration-title">沿 x 軸比較兩條線</h4></div><p className="microcopy">沿共同可見範圍分成 10 步。每個位置會向後端查詢兩線 y 值與比較範圍。</p><div className="exploration-controls"><button type="button" className="quiet-button" aria-label="向左移動一個 x 步驟" onClick={() => void exploreAtStep(Math.max(0, exploreIndex - 1), explorationDomain)} disabled={exploreIndex === 0}>−</button><label className="exploration-range" htmlFor="exploration-step">x 位置：{formatNumeric(stepValue(explorationDomain, exploreIndex, 10), 4)}<input id="exploration-step" aria-label="沿 x 軸探索位置" type="range" min={0} max={10} step={1} value={exploreIndex} aria-valuetext={`x 約為 ${formatNumeric(stepValue(explorationDomain, exploreIndex, 10), 4)}`} onChange={(event) => void exploreAtStep(Number(event.target.value), explorationDomain)} /></label><button type="button" className="quiet-button" aria-label="向右移動一個 x 步驟" onClick={() => void exploreAtStep(Math.min(10, exploreIndex + 1), explorationDomain)} disabled={exploreIndex === 10}>＋</button></div><div className="exploration-options"><label><input type="checkbox" checked={explorationSoundOn} onChange={(event) => changeExplorationSound(event.target.checked)} />啟用雙音提示（預設關閉）</label><button type="button" className="text-button" onClick={stopExplorationSound}>停止音調提示並關閉</button></div><p className="microcopy">啟用音調時會停止答案朗讀；停止音調也會取消尚未播放的提示。</p><p className="exploration-readout" role="status" aria-live="polite">{exploreResult ? text(exploreResult.display_text, "後端未提供文字結果。") : "移動 x 位置滑桿，取得後端提供的數值與高低判斷。"}</p>{explorationResultHasComparison(exploreResult) && <ComparisonView comparison={record(exploreResult?.comparison)} scene={scene ?? {}} />}</section>}
-
-              <AudioTools recording={recording} recordSeconds={recordSeconds} audioDraft={audioDraft} transcript={transcript} transcriptHints={transcriptHints} transcriptConfirmed={transcriptConfirmed} audioMessage={audioMessage} audioBusy={audioBusy} transcriptionCapability={text(capabilities.transcription, "unavailable")} onStart={() => void startRecording()} onStop={() => stopRecorder(false)} onCancel={cancelRecording} onConfirm={(checked) => setTranscriptConfirmed(checked)} onSend={() => void sendRecording()} onTranscript={setTranscript} onUseTranscript={useTranscript} />
-
-                <div className="answer-list" aria-label="回答記錄">
-                  {results.length === 0 ? <div className="answer-empty"><span aria-hidden="true">↳</span><div><strong>答案會顯示在這裡</strong><p>文字會保留在頁面上，不會只靠語音傳達。</p></div></div> : results.map((result, index) => {
-                    const resultId = text(result.result_id, String(index));
-                    return <AnswerCard key={resultId} result={result} scene={scene} speechCapability={text(capabilities.speech, "browser")} speechConsent={speechConsent[resultId] === true} onSpeechConsent={(checked) => setSpeechConsent((consent) => ({ ...consent, [resultId]: checked }))} onPlay={() => void playResult(result, speechConsent[resultId] === true)} onStop={stopAudio} playing={audioBusy === "playing"} />;
-                  })}
-                </div>
-              </section>
-            )}
-
-            {scene && <section className="evidence-section" aria-labelledby="evidence-title"><div className="subsection-heading"><div><p className="eyebrow">可追查資料</p><h3 id="evidence-title">圖表證據與檢查</h3></div><button type="button" className="text-button" aria-expanded={expandedEvidence} aria-controls="evidence-content" onClick={() => setExpandedEvidence((open) => !open)}>{expandedEvidence ? "收合證據" : "展開證據"}</button></div><p className="evidence-intro">以下只呈現後端實際提供的來源、區域、刻度檢查與影像附件；沒有回傳的項目會標示未提供。</p>{expandedEvidence && <div id="evidence-content" className="evidence-content"><EvidenceView scene={scene} evidence={evidence} imageUrl={previewUrl} evidenceUrls={evidenceUrls} onToggle={toggleEvidence} /></div>}</section>}
+            {scene && <section className="evidence-section" aria-labelledby="evidence-title"><div className="subsection-heading"><div><p className="eyebrow"><Icon name="ruler" />可追查資料</p><h3 id="evidence-title">圖表證據與檢查</h3></div><button type="button" className="text-button" aria-expanded={expandedEvidence} aria-controls="evidence-content" onClick={() => setExpandedEvidence((open) => !open)}>{expandedEvidence ? "收合證據" : "展開證據"}</button></div><p className="evidence-intro">查看圖框、刻度檢查、線條擬合與影像附件。</p>{expandedEvidence && <div id="evidence-content" className="evidence-content"><EvidenceView scene={scene} evidence={evidence} imageUrl={previewUrl} evidenceUrls={evidenceUrls} onToggle={toggleEvidence} /></div>}</section>}
           </section>
         )}
 
-        <section className="evaluation-section" id="evaluation" aria-labelledby="evaluation-title"><div className="subsection-heading"><div><p className="eyebrow">可追查研究資料</p><h2 id="evaluation-title">封存評測與消融證據</h2></div><button type="button" className="quiet-button" aria-expanded={evaluationOpen} aria-controls="evaluation-content" onClick={() => void toggleEvaluationPanel()}>{evaluationOpen ? "收合評測證據" : "載入評測證據"}</button></div><p className="evidence-intro">內容由本機 API 讀取封存摘要，顯示實際分母、執行狀態、檔案雜湊與來源紀錄。</p>{evaluationOpen && <div id="evaluation-content" className="evaluation-body">{evaluationLoading && <p role="status" aria-live="polite">正在讀取封存評測摘要…</p>}{evaluationError && <div className="evaluation-error" role="alert"><p>{evaluationError}</p><button type="button" className="text-button" onClick={() => void loadEvaluationPanel()}>重試讀取</button></div>}{evaluationSummary && <EvaluationView summary={evaluationSummary} />}</div>}</section>
-        <section className="guide-card" id="guide" aria-labelledby="guide-title"><div className="guide-mark" aria-hidden="true">?</div><div><p className="eyebrow">使用小提醒</p><h2 id="guide-title">圖表要清楚，答案才可靠。</h2><p>目前聚焦在完整、清晰的高中線性座標圖。若刻度或線條無法檢查，請換一張圖，或請教師使用核對模式；系統不會替看不清楚的數字補答案。</p></div><a href="#top" className="guide-link">回到工作台 <span aria-hidden="true">↑</span></a></section>
-        <footer className="footer"><span>GraphVoice · 學生工作台</span><span>本機展示版 · 功能依實際後端能力顯示</span></footer>
+        <section className="evaluation-section" id="evaluation" aria-labelledby="evaluation-title"><div className="subsection-heading"><div><p className="eyebrow"><Icon name="ruler" />可追查研究資料</p><h2 id="evaluation-title">封存評測與消融證據</h2></div><button type="button" className="quiet-button" aria-expanded={evaluationOpen} aria-controls="evaluation-content" onClick={() => void toggleEvaluationPanel()}>{evaluationOpen ? "收合評測證據" : "載入評測證據"}</button></div><p className="evidence-intro">查閱各項測試的題數、結果、檔案雜湊與模型來源。</p>{evaluationOpen && <div id="evaluation-content" className="evaluation-body">{evaluationLoading && <p role="status" aria-live="polite">正在讀取封存評測摘要…</p>}{evaluationError && <div className="evaluation-error" role="alert"><p>{evaluationError}</p><button type="button" className="text-button" onClick={() => void loadEvaluationPanel()}>重試讀取</button></div>}{evaluationSummary && <EvaluationView summary={evaluationSummary} />}</div>}</section>
+        <section className="guide-card" id="guide" aria-labelledby="guide-title"><div><p className="eyebrow"><Icon name="ruler" />使用小提醒</p><h2 id="guide-title">圖表要清楚，答案才可靠</h2><p>目前聚焦在完整、清晰的高中線性座標圖。若刻度或線條無法檢查，請換一張圖，或請教師使用核對模式；系統不會替看不清楚的數字補答案。</p></div><a href="#top" className="guide-link">回到工作台<Icon name="up" /></a></section>
+        <footer className="footer"><span>GraphVoice · 學生工作台</span><span>本機展示版</span></footer>
       </main>
 
       <dialog className="confirm-dialog" ref={dialogRef} aria-labelledby="clear-title" onCancel={(event) => { event.preventDefault(); closeClearDialog(); }}>
-        <div className="dialog-content"><p className="eyebrow">清除本次工作階段</p><h2 id="clear-title">要清除目前圖表嗎？</h2><p>場景、問答記錄、原圖與語音暫存會一併清除。這項操作無法復原。</p><div className="dialog-actions"><button type="button" className="quiet-button" onClick={() => closeClearDialog()}>保留圖表</button><button type="button" className="danger-button" onClick={() => void clearScene()}>清除所有資料</button></div></div>
+        <div className="dialog-content"><p className="eyebrow"><Icon name="ruler" />清除本次工作階段</p><h2 id="clear-title">要清除目前圖表嗎？</h2><p>場景、問答記錄、原圖與語音暫存會一併清除。這項操作無法復原。</p><div className="dialog-actions"><button type="button" className="quiet-button" autoFocus onClick={() => closeClearDialog()}>保留圖表</button><button type="button" className="danger-button" onClick={() => void clearScene()}>清除所有資料</button></div></div>
       </dialog>
     </>
+  );
+}
+
+function HeroPreview() {
+  return (
+    <div className="hero-preview" role="img" aria-label="產品預覽：兩直線相交於 x 0.36、y 0.32，刻度已檢查">
+      <svg className="preview-plot" viewBox="0 0 432 260" aria-hidden="true" focusable="false">
+        <path className="preview-axes" d="M28 152h372M184 228V24M40 148v8m36-8v8m36-8v8m36-8v8m36-8v8m36-8v8m36-8v8m36-8v8m36-8v8m36-8v8M180 44h8m-8 36h8m-8 36h8m-8 72h8m-8 36h8"/>
+        <path className="preview-line-a" d="M56 195 380 33"/>
+        <path className="preview-line-b" d="M60 44.67 396 156.67"/>
+        <path className="preview-projection" d="M184 104h54v48"/>
+        <circle className="preview-point" cx="238" cy="104" r="6"/>
+        <text x="399" y="140">x</text><text x="197" y="32">y</text>
+      </svg>
+      <div className="preview-answer" aria-hidden="true">
+        <span className="preview-caption">交點座標</span>
+        <strong className="tabular-nums">(0.36, 0.32)</strong>
+        <span className="icon-label"><Icon name="check" />已檢查刻度</span>
+      </div>
+    </div>
   );
 }
 
@@ -1192,20 +1218,50 @@ function SceneSummary({ scene, onTeacher, teacherOpen }: { scene: Record<string,
   const { x, y } = axesOf(scene);
   const series = array(scene.series);
   const queries = asArray(scene.supported_queries).filter((query): query is string => typeof query === "string");
+  const status = text(record(scene.quality).status);
   return <div className="summary-pane">
-    <div className="summary-title"><div><p className="eyebrow">解析概述</p><h4>{text(scene.title, "座標圖")}</h4></div><span className={`quality-mark ${text(record(scene.quality).status)}`}><i aria-hidden="true" />{qualityLabel(scene)}</span></div>
+    <div className="summary-title">
+      <p className="eyebrow"><Icon name="ruler" />解析概述</p>
+      <span className={`quality-mark ${status}`}><Icon name={status === "ready" ? "check" : "warning"} />{qualityLabel(scene)}</span>
+    </div>
     <p className="summary-description">{describeScene(scene)}</p>
     <div className="axis-grid"><AxisSummary label="x 軸" axis={x} /><AxisSummary label="y 軸" axis={y} /></div>
-    <div className="series-list"><h5>辨識到的線條 <span>{series.length} 條</span></h5>{series.length ? series.map((line, index) => <div className="series-row" key={text(line.id, String(index))}><span className="series-swatch" style={{ "--line-color": text(line.color_hex, "#167A70") } as React.CSSProperties} aria-hidden="true"/><div><strong>{text(line.display_name, `線 ${index === 0 ? "A" : "B"}`)}</strong><small>{text(line.name_status) === "confirmed" ? "名稱已確認" : "暫用名稱"} · x 可見範圍 {visibleRangesLabel(line.visible_x_intervals)}</small></div><span className="family-tag">直線</span></div>) : <p className="empty-inline">目前沒有通過檢查的線條資料。</p>}</div>
-    <div className="supported"><h5>可詢問的內容</h5><div className="chip-list">{queries.length ? queries.map((query) => <span key={query}>{queryLabel(query)}</span>) : <span>後端尚未提供支援題型。</span>}</div></div>
-    <button type="button" className="teacher-link" aria-expanded={teacherOpen} onClick={onTeacher}><span className="teacher-icon" aria-hidden="true">✎</span><span><strong>{teacherOpen ? "收合教師核對" : "開啟教師核對模式"}</strong><small>需由教師確認圖框、刻度與直線端點</small></span><span aria-hidden="true">→</span></button>
+    <div className="series-list">
+      <h5>辨識到的線條 <span>{series.length} 條</span></h5>
+      {series.length ? series.map((line, index) => (
+        <div className="series-row" key={text(line.id, String(index))}>
+          <strong className="series-name">
+            <span className="series-swatch" style={{ "--line-color": text(line.color_hex, DEFAULT_LINE_COLORS[index]) } as React.CSSProperties} aria-hidden="true" />
+            {text(line.display_name, `線 ${index === 0 ? "A" : "B"}`)}
+          </strong>
+          <span className="series-range">x 可見範圍 <span className="tabular-nums">{visibleRangesLabel(line.visible_x_intervals)}</span></span>
+          <small>{text(line.name_status) === "confirmed" ? "名稱已確認" : "暫用名稱"} · 直線</small>
+        </div>
+      )) : <p className="empty-inline">目前沒有通過檢查的線條資料。</p>}
+    </div>
+    <div className="supported">
+      <h5>可詢問的內容</h5>
+      {queries.length ? <div className="chip-list">{queries.map((query) => <span key={query}>{queryLabel(query)}</span>)}</div>
+        : <p className="review-note">{status === "needs_review" && (x.scale !== "linear" || y.scale !== "linear")
+          ? "刻度無法確認，暫時不能自動回答。請老師核對後再提問"
+          : "圖表資料尚未通過檢查。請換一張清楚的圖，或請老師核對"}</p>}
+    </div>
+    <button type="button" className="teacher-link" aria-expanded={teacherOpen} aria-controls={teacherOpen ? "teacher-panel" : undefined} onClick={onTeacher}>
+      <span className="icon-label"><Icon name="right" /><strong>{teacherOpen ? "收合教師核對" : "開啟教師核對模式"}</strong></span>
+      <small>需由教師確認圖框、刻度與直線端點</small>
+    </button>
   </div>;
 }
 
 function AxisSummary({ label, axis }: { label: string; axis: Record<string, unknown> }) {
   const anchors = array(axis.anchors);
   const checks = array(axis.independent_checks);
-  return <div className="axis-card"><span>{label}</span><strong>{text(axis.label, "名稱未確認")}{text(axis.unit) ? `（${text(axis.unit)}）` : ""}</strong><span>可見範圍 <b>{rangeLabel(axis.domain)}</b></span><small>線性狀態：{text(axis.scale) === "linear" ? "已檢查" : text(axis.scale) === "unsupported" ? "不支援" : "尚未確認"}</small><small>校準刻度 {anchors.length} 個 · 獨立檢查 {checks.length} 個</small></div>;
+  return <div className="axis-card">
+    <strong>{label}<span className="axis-name">{text(axis.label, "名稱未確認")}{text(axis.unit) ? `（${text(axis.unit)}）` : ""}</span></strong>
+    <span>可見範圍 <b className="tabular-nums">{rangeLabel(axis.domain)}</b></span>
+    <small>線性狀態：{text(axis.scale) === "linear" ? "已檢查" : text(axis.scale) === "unsupported" ? "不支援" : "尚未確認"}</small>
+    <div className="axis-counts"><small>校準刻度 {anchors.length} 個</small><small>獨立檢查 {checks.length} 個</small></div>
+  </div>;
 }
 
 function queryLabel(query: string) {
@@ -1222,10 +1278,10 @@ function ComparisonView({ comparison, scene }: { comparison: Record<string, unkn
   };
   const metric = text(comparison.metric);
   return <section className="comparison-view" aria-label={metric === "slope" ? "斜率比較細節" : "指定位置線條比較細節"}>
-    <h5>{metric === "slope" ? `斜率比較${comparison.slope_mode === "increase" ? "（上升方向）" : "（陡峭程度）"}` : `x = ${formatNumeric(comparison.x, 4)} 的 y 值比較`}</h5>
-    <dl>{rows.map((item, index) => <div key={text(item.series_id, String(index))}><dt>{nameFor(item.series_id)}</dt><dd>{metric === "slope" ? "斜率 " : "估計值 "}{formatNumeric(item.value, 4)}；範圍 {rangeLabel(item.range)}{text(item.direction) ? `；${directionLabel(text(item.direction))}` : ""}</dd></div>)}</dl>
+    <h5>{metric === "slope" ? `斜率比較${comparison.slope_mode === "increase" ? "（上升方向）" : "（陡峭程度）"}` : `x = ${formatNumeric(comparison.x, 2)} 的 y 值比較`}</h5>
+    <dl>{rows.map((item, index) => <div key={text(item.series_id, String(index))}><dt>{nameFor(item.series_id)}</dt><dd>{metric === "slope" ? "斜率 " : "估計值 "}{formatNumeric(item.value, 2)}；範圍 {rangeLabel(item.range)}{text(item.direction) ? `；${directionLabel(text(item.direction))}` : ""}</dd></div>)}</dl>
     {text(comparison.higher) && <p>較高／較陡：{nameFor(comparison.higher)}</p>}
-    {number(comparison.difference) !== undefined && <p>差值：{formatNumeric(comparison.difference, 4)}{comparison.difference_range ? `（範圍 ${rangeLabel(comparison.difference_range)}）` : ""}</p>}
+    {number(comparison.difference) !== undefined && <p>差值：{formatNumeric(comparison.difference, 2)}{comparison.difference_range ? `（範圍 ${rangeLabel(comparison.difference_range)}）` : ""}</p>}
   </section>;
 }
 
@@ -1318,8 +1374,11 @@ function Overlay({ scene, layers, latestResult, teacherOpen, plotBox, xTicks, yT
       const tickBox = record(item.bbox_px);
       const left = number(tickBox.left); const top = number(tickBox.top); const right = number(tickBox.right); const bottom = number(tickBox.bottom);
       if (left === undefined || top === undefined || right === undefined || bottom === undefined) return null;
-      const label = text(item.raw_text) || (number(item.numeric_candidate) !== undefined ? formatNumeric(item.numeric_candidate, 3) : "刻度候選");
-      return <g key={text(item.id)}><rect x={left} y={top} width={right - left} height={bottom - top} className="overlay-tick"/><text x={left} y={Math.max(12, top - 3)} className="overlay-tick-label">{label}</text></g>;
+      const label = text(item.raw_text) || (number(item.numeric_candidate) !== undefined ? formatNumeric(item.numeric_candidate, 2) : "刻度候選");
+      const boxPadding = 2;
+      return <g key={text(item.id)}>
+        <rect x={left - boxPadding} y={top - boxPadding} width={right - left + 2 * boxPadding} height={bottom - top + 2 * boxPadding} className="overlay-tick"><title>{`OCR 讀值 ${label}`}</title></rect>
+      </g>;
     })}
     {layers.fittedLines && fittedLines.flatMap((line, index) => {
       const endpoints = asArray(line.pixel_endpoints).map(record);
@@ -1328,15 +1387,15 @@ function Overlay({ scene, layers, latestResult, teacherOpen, plotBox, xTicks, yT
       const x1 = number(first.x); const y1 = number(first.y); const x2 = number(last.x); const y2 = number(last.y);
       if (x1 === undefined || y1 === undefined || x2 === undefined || y2 === undefined) return [];
       const label = text(line.display_name, index === 0 ? "線 A" : "線 B");
-      return [<g key={text(line.id, label)} className={index === 0 ? "overlay-series overlay-series-a" : "overlay-series overlay-series-b"}><line x1={x1} y1={y1} x2={x2} y2={y2}/><circle cx={x1} cy={y1} r={4}/><circle cx={x2} cy={y2} r={4}/><text x={x1 + 5} y={y1 - 6}>{label}</text></g>];
+      return [<g key={text(line.id, label)} className="overlay-series"><line className="overlay-line-outline" x1={x1} y1={y1} x2={x2} y2={y2}/><line className="overlay-fitted-line" x1={x1} y1={y1} x2={x2} y2={y2}/><circle cx={x1} cy={y1} r={4}/><circle cx={x2} cy={y2} r={4}/><text x={x1 + 5} y={y1 - 6}>{label}</text></g>];
     })}
     {sensitivityRect && <rect className="overlay-sensitivity" {...sensitivityRect}/>}
-    {projectedPoints.map((point, index) => <g key={`${point.seriesId ?? "result"}-${index}`} className={point.seriesId === "series_b" ? "overlay-result overlay-result-b" : "overlay-result"}><circle cx={point.x} cy={point.y} r={6}/><text x={point.x + 8} y={point.y - 8}>{point.label}</text></g>)}
+    {projectedPoints.map((point, index) => <g key={`${point.seriesId ?? "result"}-${index}`} className="overlay-result"><circle cx={point.x} cy={point.y} r={6}/><text x={point.x + 8} y={point.y - 8}>{point.label}</text></g>)}
     {teacherOpen && lines.map((line, index) => {
       const x1 = line.x1.trim() ? Number(line.x1) : undefined; const y1 = line.y1.trim() ? Number(line.y1) : undefined;
       const x2 = line.x2.trim() ? Number(line.x2) : undefined; const y2 = line.y2.trim() ? Number(line.y2) : undefined;
       return x1 !== undefined && y1 !== undefined && x2 !== undefined && y2 !== undefined && [x1, y1, x2, y2].every(Number.isFinite)
-        ? <line key={`draft-${index}`} x1={x1} y1={y1} x2={x2} y2={y2} className={index === 0 ? "overlay-draft-line overlay-draft-a" : "overlay-draft-line overlay-draft-b"}/>
+        ? <line key={`draft-${index}`} x1={x1} y1={y1} x2={x2} y2={y2} className="overlay-draft-line"/>
         : null;
     })}
     {teacherPoints.map((point, index) => <g className="overlay-teacher-point" key={`${point.label}-${index}`}><circle cx={point.x} cy={point.y} r={5}/><text x={point.x + 6} y={point.y - 6}>{point.label}</text></g>)}
@@ -1367,10 +1426,10 @@ function EvidenceView({ scene, evidence, imageUrl, evidenceUrls, onToggle }: { s
   const corrections = array(scene.corrections);
   const residuals = [x, y].flatMap((axis, index) => array(axis.independent_checks).map((item) => ({ axis: index === 0 ? "x" : "y", pixel: item.pixel, value: item.value, residual: item.residual, evidence_id: item.evidence_id })));
   return <>
-    <div className="evidence-summary"><div><strong>品質結果</strong><span>{qualityLabel(scene)}</span></div><div><strong>設定版本</strong><span>{text(quality.config_version, "後端未提供")}</span></div><div><strong>校正檢查</strong><span>{Object.keys(checks).length ? `${Object.keys(checks).length} 項檢查資料` : "後端未提供檢查摘要"}</span></div></div>
+    <div className="evidence-summary"><div><strong>品質結果</strong><span>{qualityLabel(scene)}</span></div><div><strong>設定版本</strong><span>{text(quality.config_version, "未提供")}</span></div><div><strong>校正檢查</strong><span>{Object.keys(checks).length ? `${Object.keys(checks).length} 項檢查資料` : "沒有檢查摘要"}</span></div></div>
     <section className="evidence-block"><h4>教師核對稽核</h4>{corrections.length ? <div className="table-scroll" role="region" aria-label="教師核對稽核表" tabIndex={0}><table><thead><tr><th scope="col">欄位</th><th scope="col">原值</th><th scope="col">核對後</th><th scope="col">原因</th><th scope="col">時間</th></tr></thead><tbody>{corrections.map((item, index) => <tr key={`${text(item.field_path)}-${index}`}><th scope="row">{text(item.field_path, "未提供")}</th><td>{auditValue(item.old_value)}</td><td>{auditValue(item.new_value)}</td><td>{text(item.reason, "未提供")}</td><td>{text(item.confirmed_at, "未提供")}</td></tr>)}</tbody></table></div> : <p className="empty-inline">此場景沒有教師核對紀錄。</p>}</section>
-    <section className="evidence-block"><h4>刻度與殘差</h4>{residuals.length ? <div className="table-scroll" role="region" aria-label="刻度殘差表" tabIndex={0}><table><thead><tr><th scope="col">座標軸</th><th scope="col">像素位置</th><th scope="col">刻度值</th><th scope="col">殘差</th><th scope="col">證據編號</th></tr></thead><tbody>{residuals.map((item, index) => <tr key={`${item.axis}-${index}`}><th scope="row">{item.axis} 軸檢查點</th><td className="tabular-nums">{number(item.pixel) ?? "未提供"}</td><td className="tabular-nums">{number(item.value) ?? "未提供"}</td><td className="tabular-nums">{number(item.residual) ?? "未提供"}</td><td>{text(item.evidence_id, "未提供")}</td></tr>)}</tbody></table></div> : <p className="empty-inline">後端沒有回傳刻度殘差資料。</p>}</section>
-    <section className="evidence-block"><h4>直線擬合檢查</h4>{fittedSeries.length ? <div className="table-scroll" role="region" aria-label="直線擬合檢查表" tabIndex={0}><table><thead><tr><th scope="col">線條</th><th scope="col">有效抽樣點</th><th scope="col">擬合殘差（px）</th><th scope="col">誤差範圍（px）</th><th scope="col">品質狀態</th><th scope="col">證據編號</th></tr></thead><tbody>{fittedSeries.map((line, index) => <tr key={text(line.id, String(index))}><th scope="row">{text(line.display_name, `線 ${index === 0 ? "A" : "B"}`)}</th><td className="tabular-nums">{number(line.point_count) ?? "未提供"}</td><td className="tabular-nums">{number(line.fit_residual_px) ?? "未提供"}</td><td className="tabular-nums">{number(line.error_px) ?? "未提供"}</td><td>{text(line.quality_status, "未提供")}</td><td>{asArray(line.evidence_ids).filter((id): id is string => typeof id === "string").join("、") || "未提供"}</td></tr>)}</tbody></table></div> : <p className="empty-inline">後端沒有回傳直線擬合資料。</p>}</section>
+    <section className="evidence-block"><h4>刻度與殘差</h4>{residuals.length ? <div className="table-scroll" role="region" aria-label="刻度殘差表" tabIndex={0}><table><thead><tr><th scope="col">座標軸</th><th scope="col">像素位置</th><th scope="col">刻度值</th><th scope="col">殘差</th><th scope="col">證據編號</th></tr></thead><tbody>{residuals.map((item, index) => <tr key={`${item.axis}-${index}`}><th scope="row">{item.axis} 軸檢查點</th><td className="tabular-nums">{number(item.pixel) ?? "未提供"}</td><td className="tabular-nums">{number(item.value) ?? "未提供"}</td><td className="tabular-nums">{number(item.residual) ?? "未提供"}</td><td>{text(item.evidence_id, "未提供")}</td></tr>)}</tbody></table></div> : <p className="empty-inline">沒有刻度殘差資料。</p>}</section>
+    <section className="evidence-block"><h4>直線擬合檢查</h4>{fittedSeries.length ? <div className="table-scroll" role="region" aria-label="直線擬合檢查表" tabIndex={0}><table><thead><tr><th scope="col">線條</th><th scope="col">有效抽樣點</th><th scope="col">擬合殘差（px）</th><th scope="col">誤差範圍（px）</th><th scope="col">品質狀態</th><th scope="col">證據編號</th></tr></thead><tbody>{fittedSeries.map((line, index) => <tr key={text(line.id, String(index))}><th scope="row">{text(line.display_name, `線 ${index === 0 ? "A" : "B"}`)}</th><td className="tabular-nums">{number(line.point_count) ?? "未提供"}</td><td className="tabular-nums">{number(line.fit_residual_px) ?? "未提供"}</td><td className="tabular-nums">{number(line.error_px) ?? "未提供"}</td><td>{text(line.quality_status, "未提供")}</td><td>{asArray(line.evidence_ids).filter((id): id is string => typeof id === "string").join("、") || "未提供"}</td></tr>)}</tbody></table></div> : <p className="empty-inline">沒有直線擬合資料。</p>}</section>
     <section className="evidence-block">
       <h4>原圖與可用影像證據</h4>
       {imageUrl && <figure className="original-evidence"><Image src={imageUrl} alt="原始座標圖；上方解析摘要提供長描述。" width={imageWidth} height={imageHeight} unoptimized /><figcaption>原始上傳圖片</figcaption></figure>}
@@ -1382,9 +1441,9 @@ function EvidenceView({ scene, evidence, imageUrl, evidenceUrls, onToggle }: { s
         return <li key={id}>
           <div className="evidence-meta"><strong>{evidenceKind(text(item.kind))}</strong><span>來源：{text(item.source, "未提供")}</span><span>區域：{bbox.left !== undefined ? `${bbox.left}, ${bbox.top} 到 ${bbox.right}, ${bbox.bottom} px` : "無座標框"}</span>{text(item.raw_text) && <span>原始文字候選：{text(item.raw_text)}</span>}{number(item.numeric_candidate) !== undefined && <span>數值候選：{number(item.numeric_candidate)}</span>}</div>
           {artifactId ? <button type="button" className="text-button" onClick={() => void onToggle(item)}>{url ? "隱藏附件" : "載入附件"}</button> : <span className="microcopy">未提供影像附件</span>}
-          {url && <figure className="artifact-image"><Image src={url} alt={`${evidenceKind(text(item.kind))}影像證據，來源 ${text(item.source, "未提供")}`} width={imageWidth} height={imageHeight} unoptimized /><figcaption>後端提供的影像附件 · {artifactId}</figcaption></figure>}
+          {url && <figure className="artifact-image"><Image src={url} alt={`${evidenceKind(text(item.kind))}影像證據，來源 ${text(item.source, "未提供")}`} width={imageWidth} height={imageHeight} unoptimized /><figcaption>影像附件 · {artifactId}</figcaption></figure>}
         </li>;
-      })}</ul> : <p className="empty-inline">後端尚未提供影像證據項目。</p>}
+      })}</ul> : <p className="empty-inline">目前沒有影像證據。</p>}
     </section>
   </>;
 }
@@ -1404,19 +1463,62 @@ function AnswerCard({ result, scene, speechCapability, speechConsent, onSpeechCo
   const status = text(result.status);
   const values = record(result.values);
   const precision = record(result.precision);
-  const sensitivity = asRecord(result.sensitivity);
+  const sensitivity = record(result.sensitivity);
   const ids = asArray(result.evidence_ids).filter((id): id is string => typeof id === "string");
-  return <article className="answer-card" aria-labelledby={`answer-${text(result.result_id, "latest")}`}>
-    <div className="answer-header"><span className={`answer-status status-${status}`}>{RESULT_LABELS[status] || "分析結果"}</span><span className="answer-source">{text(result.source_mode) === "teacher_prepared" ? "教師核對資料" : "自動解析資料"}</span></div>
+  const idsUsed = new Set(ids);
+  const axes = axesOf(scene);
+  const tickBasis = (["x", "y"] as const).flatMap((axis) => {
+    const ticks = [...array(axes[axis].anchors), ...array(axes[axis].independent_checks)];
+    const count = new Set(ticks.map((tick) => text(tick.evidence_id)).filter((id) => idsUsed.has(id))).size;
+    return count ? [`${axis} 軸 ${count} 個刻度`] : [];
+  });
+  const series = array(scene.series);
+  const lineBasis = series
+    .filter((line) => asArray(line.evidence_ids).some((id) => idsUsed.has(text(id))))
+    .map((line) => text(line.display_name, "已辨識的直線"));
+  const basis = [...tickBasis, ...lineBasis];
+  const x = number(values.x) !== undefined ? formatNumeric(values.x, number(precision.x) ?? 6) : undefined;
+  const y = number(values.y) !== undefined ? formatNumeric(values.y, number(precision.y) ?? 6) : undefined;
+  const lineName = series.find((line) => line.id === values.series_id)?.display_name;
+  const hasXRange = Array.isArray(sensitivity.x_range);
+  const hasYRange = Array.isArray(sensitivity.y_range);
+  const answerId = `answer-${text(result.result_id, "latest")}`;
+  return <article className={`answer-card answer-${status}`} aria-labelledby={answerId}>
+    <div className="answer-header">
+      <span className={`answer-status status-${status}`}><Icon name={status === "answered" ? "check" : "warning"} />{RESULT_LABELS[status] || "分析結果"}</span>
+      <span className="answer-source">{text(result.source_mode) === "teacher_prepared" ? "教師核對資料" : "自動解析資料"}</span>
+    </div>
     <p className="answer-question">你的問題：{text(result.question_text, text(record(result.intent).intent))}</p>
-    <h4 id={`answer-${text(result.result_id, "latest")}`}>{text(result.display_text, "後端沒有提供文字答案。")}</h4>
+    <h4 id={answerId}>{text(result.display_text, "沒有可顯示的文字答案。")}</h4>
+    {(x !== undefined || y !== undefined) && <div className="answer-values">
+      <p className="answer-coordinate tabular-nums">{x !== undefined && y !== undefined ? `(${x}, ${y})` : x !== undefined ? `x = ${x}` : `y = ${y}`}</p>
+      {typeof lineName === "string" && <span>{lineName}</span>}
+    </div>}
     {explorationResultHasComparison(result) && <ComparisonView comparison={record(result.comparison)} scene={scene} />}
-    {(number(values.x) !== undefined || number(values.y) !== undefined) && <dl className="answer-values">{number(values.x) !== undefined && <div><dt>x</dt><dd className="tabular-nums">{formatNumeric(values.x, number(precision.x) ?? 6)}</dd></div>}{number(values.y) !== undefined && <div><dt>y</dt><dd className="tabular-nums">{formatNumeric(values.y, number(precision.y) ?? 6)}</dd></div>}{text(values.series_id) && <div><dt>線條</dt><dd>{text(values.series_id)}</dd></div>}</dl>}
-    {sensitivity && <p className="sensitivity-note">敏感度範圍（依後端回傳）：x {rangeLabel(sensitivity.x_range)}；y {rangeLabel(sensitivity.y_range)}。此為像素／校準擾動範圍，不是統計信賴區間。</p>}
-    {ids.length > 0 && <p className="answer-evidence">參照圖表證據：{ids.join("、")}</p>}
+    {(hasXRange || hasYRange) && <div className="sensitivity-note">
+      <p className="sensitivity-ranges"><strong>敏感度範圍：</strong>
+        {hasXRange && <span className="tabular-nums">x {rangeLabel(sensitivity.x_range, 2)}{hasYRange ? "；" : ""}</span>}
+        {hasYRange && <span className="tabular-nums">y {rangeLabel(sensitivity.y_range, 2)}</span>}
+      </p>
+      <p>像素或刻度稍有偏差時，答案可能落在這個範圍。這不是統計信賴區間。</p>
+    </div>}
+    {ids.length > 0 && <div className="answer-evidence">
+      {basis.length > 0 && <p><strong>依據：</strong>{basis.join("、")}</p>}
+      <details className="answer-evidence-details">
+        <summary>查看證據編號</summary>
+        <ul>{ids.map((id, index) => <li key={`${id}-${index}`}><code>{id}</code></li>)}</ul>
+      </details>
+    </div>}
     {asArray(result.reason_codes).length > 0 && <p className="answer-reasons">{asArray(result.reason_codes).map((code) => typeof code === "string" ? reasonLabel(code) : "").filter(Boolean).join("；")}</p>}
-    {speechCapability === "openai" && <label className="provider-consent speech-consent"><input type="checkbox" checked={speechConsent} onChange={(event) => onSpeechConsent(event.target.checked)} />我同意將答案文字傳送至 OpenAI 語音服務朗讀。未勾選時使用瀏覽器合成語音。</label>}
-    <div className="answer-actions"><button type="button" className="quiet-button" onClick={playing ? onStop : onPlay} aria-label={playing ? "停止朗讀答案" : speechCapability === "system" ? "朗讀答案" : speechCapability === "openai" && speechConsent ? "使用已設定語音服務朗讀答案" : "使用本機瀏覽器語音朗讀答案"}>{playing ? "■ 停止朗讀" : speechCapability === "system" ? "▶ 朗讀答案" : speechCapability === "openai" && speechConsent ? "▶ 使用已設定語音服務" : "▶ 本機瀏覽器語音朗讀"}</button><span>語音不會自動播放；答案文字保留供閱讀。</span></div>
+    {speechCapability === "openai" && <label className="provider-consent speech-consent"><input type="checkbox" checked={speechConsent} onChange={(event) => onSpeechConsent(event.target.checked)} /><span>我同意將答案文字傳送至 OpenAI 語音服務朗讀。未勾選時使用瀏覽器合成語音。</span></label>}
+    <div className="answer-actions">
+      <button type="button" className="quiet-button" onClick={playing ? onStop : onPlay}
+        aria-label={playing ? "停止朗讀答案" : speechCapability === "system" ? "朗讀答案" : speechCapability === "openai" && speechConsent ? "使用已設定語音服務朗讀答案" : "使用本機瀏覽器語音朗讀答案"}>
+        <Icon name={playing ? "stop" : "play"} />
+        {playing ? "停止朗讀" : speechCapability === "system" ? "朗讀答案" : speechCapability === "openai" && speechConsent ? "使用已設定語音服務" : "本機瀏覽器語音朗讀"}
+      </button>
+      <span>語音由你手動播放</span>
+    </div>
   </article>;
 }
 
@@ -1430,7 +1532,7 @@ function AudioTools({ recording, recordSeconds, audioDraft, transcript, transcri
     : transcriptionCapability === "local_whisper"
       ? "目前語音轉寫能力標示為本機 Whisper；錄音會送至本機分析服務。"
       : "目前沒有可用的語音轉寫服務；請直接使用文字輸入。";
-  return <section className="audio-tools" aria-labelledby="audio-title"><div className="audio-heading"><div><h4 id="audio-title">語音輸入</h4><p>錄音需由你主動開始與確認；文字輸入一直可用。{sourceDisclosure}</p></div><span className="audio-clock" aria-live="off">{recording ? `${String(Math.floor(recordSeconds / 60)).padStart(2, "0")}:${String(recordSeconds % 60).padStart(2, "0")}` : "最長 00:30"}</span></div><div className="audio-controls">{!recording ? <><button type="button" className="quiet-button" onClick={onStart} disabled={Boolean(audioBusy) || transcriptionCapability === "unavailable"}>● 開始錄音</button>{audioBusy === "requesting-microphone" && <button type="button" className="text-button" onClick={onCancel}>取消麥克風請求</button>}</> : <><button type="button" className="quiet-button recording-button" onClick={onStop}>■ 停止錄音</button><button type="button" className="text-button" onClick={onCancel}>取消並清除錄音</button></>}</div>{audioDraft && <div className="transcript-confirm"><label><input type="checkbox" checked={transcriptConfirmed} onChange={(event) => onConfirm(event.target.checked)} />我已閱讀上方轉寫服務資訊，並確認將這段錄音送出轉成文字。</label><button type="button" className="text-button" onClick={onCancel}>丟棄錄音</button><button type="button" className="small-primary" disabled={!transcriptConfirmed || Boolean(audioBusy)} onClick={onSend}>{audioBusy === "transcribing" ? "轉寫中…" : "確認並轉成文字"}</button></div>}{transcript && <div className="transcript-panel"><label htmlFor="transcript-input">可編輯逐字稿</label><textarea id="transcript-input" rows={2} value={transcript} onChange={(event) => onTranscript(event.target.value)} /><p className="microcopy">請特別確認負號、小數與線名，再決定是否帶入問題欄。</p>{transcriptHints.length > 0 && <p className="transcript-hints">建議核對：{transcriptHints.join("、")}</p>}<button type="button" className="small-primary" onClick={onUseTranscript}>帶入問題欄，檢查後再送出</button></div>}{audioMessage && <p className="audio-message" role="status" aria-live="polite">{audioMessage}</p>}</section>;
+  return <section className="audio-tools" aria-labelledby="audio-title"><div className="audio-heading"><div><p className="eyebrow"><Icon name="ruler" />錄音提問</p><h4 id="audio-title">語音輸入</h4><p>錄音需由你主動開始與確認；文字輸入一直可用。{sourceDisclosure}</p></div><span className="audio-clock" aria-live="off">{recording ? `${String(Math.floor(recordSeconds / 60)).padStart(2, "0")}:${String(recordSeconds % 60).padStart(2, "0")}` : "最長 00:30"}</span></div><div className="audio-controls">{!recording ? <><button type="button" className="quiet-button" onClick={onStart} disabled={Boolean(audioBusy) || transcriptionCapability === "unavailable"}><Icon name="microphone" />開始錄音</button>{audioBusy === "requesting-microphone" && <button type="button" className="text-button" onClick={onCancel}>取消麥克風請求</button>}</> : <><button type="button" className="quiet-button recording-button" onClick={onStop}><Icon name="stop" />停止錄音</button><button type="button" className="text-button" onClick={onCancel}>取消並清除錄音</button></>}</div>{audioDraft && <div className="transcript-confirm"><label><input type="checkbox" checked={transcriptConfirmed} onChange={(event) => onConfirm(event.target.checked)} /><span>我已閱讀上方轉寫服務資訊，並確認將這段錄音送出轉成文字。</span></label><button type="button" className="text-button" onClick={onCancel}>丟棄錄音</button><button type="button" className="small-primary" disabled={!transcriptConfirmed || Boolean(audioBusy)} onClick={onSend}>{audioBusy === "transcribing" ? "轉寫中…" : "確認並轉成文字"}</button></div>}{transcript && <div className="transcript-panel"><label htmlFor="transcript-input">可編輯逐字稿</label><textarea id="transcript-input" rows={2} value={transcript} onChange={(event) => onTranscript(event.target.value)} /><p className="microcopy">請特別確認負號、小數與線名，再決定是否帶入問題欄。</p>{transcriptHints.length > 0 && <p className="transcript-hints">建議核對：{transcriptHints.join("、")}</p>}<button type="button" className="small-primary" onClick={onUseTranscript}>帶入問題欄，檢查後再送出</button></div>}{audioMessage && <p className="audio-message" role="status" aria-live="polite">{audioMessage}</p>}</section>;
 }
 
 function TickEditor({ title, rows, axis, onChange }: { title: string; rows: TickDraft[]; axis: "x" | "y"; onChange: (axis: "x" | "y", index: number, key: keyof TickDraft, value: string) => void }) {

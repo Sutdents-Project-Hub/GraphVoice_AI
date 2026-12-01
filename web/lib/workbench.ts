@@ -60,7 +60,7 @@ export function stepValue(domain: NumericInterval, step: number, totalSteps: num
 }
 
 export function visibleRangesLabel(value: unknown): string {
-  const formatter = new Intl.NumberFormat("zh-Hant-TW", { maximumFractionDigits: 3 });
+  const formatter = new Intl.NumberFormat("zh-Hant-TW", { maximumFractionDigits: 2, signDisplay: "negative" });
   const ranges = (Array.isArray(value) ? value : []).flatMap((interval): string[] => {
     if (!Array.isArray(interval) || interval.length !== 2) return [];
     const [min, max] = interval;
