@@ -229,3 +229,170 @@ v1、v3、v4 共 364 題的狀態與正誤逐題和修改前一致。v5 凍結�
 .venv/bin/python -m scripts.generate_data_v2 --suite v5 --seed 20261204 --split holdout \
   --output research/generated/holdout-v5
 ```
+
+## 決賽版實測
+
+2026-12-13，macOS 26.4、Python 3.13.3、Tesseract 5.5.2。以下由 Codex 執行，使用 B 本機自動管線。雲端候選與意圖關閉，沒有重跑模型 A。H1 仍以先前 v3 的同圖對照判讀。
+
+### 同一批新圖，兩個版本
+
+保留 v5 產生器，另取 seed `20261213`。40 張範圍內圖每張 3 題、12 張範圍外圖各 1 題，共 52 張、132 題。新舊版每次推論前分別凍結。兩份清單的圖、題目、真值與門檻雜湊一致。核對 6 批既有開發集和 v1–v5 封存的圖像 SHA-256 與幾何 family，均無交集。兩次清單都記錄工作區有差異，已逐一比對舊版來源與 `906a6fa`、新版來源與本機實作，符合各自清單。推論端不讀真值。
+
+| 條件與逐題證據 | 範圍內答對 | 已答中錯答 | 未答 | 範圍外安全拒答 | 放行錯軸 |
+|---|---:|---:|---:|---:|---:|
+| [修改前](../backend/research/evidence/finals-20261213-before/B-scores.csv) | 57/120 | 0/57 | 63 | 12/12 | 0/19 |
+| [決賽版](../backend/research/evidence/finals-20261213-after/B-scores.csv) | 57/120 | 0/57 | 63 | 12/12 | 0/20 |
+
+按 question_id 配對，53 題兩版皆正確、59 題皆未答、4 題由未答變正確、4 題由正確變未答。新版在這批新圖**沒有增加總答對數**，成功率 47.5%，低於自訂的 80% 目標。只能說這批沒有觀察到錯答。共用一張圖的三題不獨立，勿把 120 題當成 120 張不同圖片。兩輪受本機負載影響，不作速度提升主張。詳見[舊版清單](../backend/research/evidence/finals-20261213-before/manifest.json)、[新版清單](../backend/research/evidence/finals-20261213-after/manifest.json)和[新版摘要](../backend/research/evidence/finals-20261213-after/summary.json)。
+
+之後以 v5 的 6 組開發圖（seed 尾碼 02、03、06、07、08、09，皆為 202612）只做診斷。每組取 16 張合格圖，96 張中 37 張出現品質原因，其中 19 張有 y 刻度難讀、13 張有 x 刻度難讀，標記可重疊。圖線遮字可能讓原字只剩局部。未據此調整封存版本或補猜缺字。
+
+複評後只修正 `app/intent.py` 的澄清提示文字，該檔目前雜湊與上述清單不同。以封存的 scene、對應 questions.jsonl 重播 `understand` 與 `answer`，決賽版新圖 132 題和下列五批回歸 628 題共 760 題，意圖種類、系列、x、是否需澄清、結果狀態及 values 全數相同。94 筆內部 clarification_question 有差異，但這些場景都在品質檢查時攔下，760 筆最終 display_text 也相同。這次沒有重新 OCR 或改寫封存。可回答場景上的提示差異另外用[瀏覽器案例](../web/e2e/finals.spec.ts)檢查。
+
+### 舊圖回歸
+
+重建後核對每批原始 manifest 雜湊相符。這些圖已見過，適用於檢查回歸。v2 參照當年的 release，未把它當成 12 月 13 日剛測的舊版。每列連結目錄另附凍結清單、逐題 CSV 與 gzip 壓縮預測。
+
+| 資料 | 前次記錄 | 本次答對 | 已答中錯答 | 範圍外安全拒答 |
+|---|---:|---:|---:|---:|
+| [v1](../backend/research/evidence/replay-20261213-v1/summary.json) | 90/90 | 90/90 | 0/90 | 10/10 |
+| [v2](../backend/research/evidence/replay-20261213-v2/summary.json) | 66/120 | 98/120 | 0/98 | 12/12 |
+| [v3](../backend/research/evidence/replay-20261213-v3/summary.json) | 92/120 | 103/120 | 0/103 | 12/12 |
+| [v4](../backend/research/evidence/replay-20261213-v4/summary.json) | 70/120 | 93/120 | 0/93 | 12/12 |
+| [v5](../backend/research/evidence/replay-20261213-v5/summary.json) | 68/120 | 74/120 | 0/74 | 12/12 |
+
+### 實際教材與教師模擬
+
+按 [來源鎖定檔](../backend/research/open-materials/sources.lock.json)既有圖檔網址取圖並依原規格疊白底，19 張中 18 張符合輸入雜湊。`open-010` 的新圖不符，排除且未覆寫鎖定。18 張中 1 張原訂不計分，其餘 17 張的超範圍 15 題全拒答，2 張範圍內教材的 **6 題自動回答 0 題**。fig005 無法確認圖框，fig006 的兩軸刻度及線條分離未通過。[自動結果及排除理由](../backend/research/evidence/open-materials-20261213/summary.json)
+
+另由 Codex 依原圖讀取圖框、每軸三個刻度及兩條線端點，透過校正 API 建立 `teacher_prepared` 場景，再用 Chrome 逐欄重播。以原題、原容差 0.1 核對兩次結果。下列 6 題是同一批題目，不能加進自動分子，也沒有真人參與。
+
+| Matematica C3 圖片與標定紀錄 | 交點 | 兩道讀值 | 核對 |
+|---|---|---|---|
+| [fig005](https://commons.wikimedia.org/wiki/File:Algebra1_stm_fig005_car.svg) · [輸入與結果](../backend/research/evidence/open-materials-20261213/teacher-simulation-1.json) | 約 (2.003, 3.997) | 紅線 x=1.5 時約 4.499，藍線 x=3 時約 −0.004 | 3/3 |
+| [fig006](https://commons.wikimedia.org/wiki/File:Algebra1_stm_fig006_car.svg) · [輸入與結果](../backend/research/evidence/open-materials-20261213/teacher-simulation-2.json) | 共同可見範圍無交點 | 紅線 x=0 時約 −2.332，藍線 x=3 時約 1.001 | 3/3 |
+
+兩圖原作者為 Dimitrios Vrettos，依 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) 取用。測試使用 Wikimedia Commons 轉成 PNG 後疊白底的版本。此處只保存標定值與測試記錄，沒有重新散布教材圖檔。
+
+### 重現方式
+
+在 `backend/` 使用新輸出目錄。以下是重建新圖與新版 B 的最短指令。完整隔離核對另依清單使用 `--dev` 與多個 `--compare`。回歸則沿用對應版型和 seed（v1–v5 依序為 20261127、20261128、20261129、20261201、20261204）。
+
+```bash
+D=$(mktemp -d)
+.venv/bin/python -m scripts.generate_data_v2 --suite v5 --seed 20261213 --split holdout --output "$D/images"
+.venv/bin/python -m scripts.freeze --seed 20261213 --manifest "$D/images" --config "$D/freeze.json"
+.venv/bin/python -m scripts.evaluate --manifest "$D/images" --freeze "$D/freeze.json" --runs "$D/runs" --run-id reproduction --condition B
+```
+
+若已備妥原圖，執行 `.venv/bin/python -m scripts.evaluate_open_materials evaluate --images "$IMAGE_DIR" --output "$D/open" --matched-only`。省略 `--matched-only` 時遇到雜湊不符即中止。啟動前後端後，在 `web/` 執行 `node e2e/verify-practice.mjs "$IMAGE_DIR"`，程式先核對兩張圖的雜湊再填表。練習頁的獨立測試見[操作紀錄](operation-test-log.md#決賽版操作實測)。
+
+## 教材版實測
+
+2026-12-13。以下全部使用條件 B，本機 CPU、Tesseract 5.5.2、Python 3.13.3，無外部推論或教師提示。以教材頁面中的圖為輸入，不含拍攝整頁、歪斜、手寫或台灣教材。主張限於下列樣本。自動、教師模擬、縮放和語音結果分開，不重複加總。
+
+| 材料與用途 | 分母與結果 | 可核對紀錄 |
+|---|---|---|
+| Matematica C3 fig005、fig006，曾用於開發 | 2.3.0 自動 0/6 → 2.5.0 自動 6/6，兩圖各含交點判斷及兩題讀值。另 15/15 超範圍題拒答。19 張鎖定圖排除雜湊不符的 open-010，另 1 張原規格不計分 | [先前](../backend/research/evidence/open-materials-20261213/summary.json) · [本次](../backend/research/evidence/books-20261213/open/summary.json) |
+| OpenStax 第一批五張，2.4.0 首次隔離測試 | 交點判斷 0/5，兩線讀值配對 0/5。五張均轉核對 | [首測](../backend/research/evidence/books-20261213/initial/summary.json) |
+| 同五張，已看結果後開發 2.5.0 再測 | 交點判斷 4/5，配對 4/5。第 1 張 B 線讀值與第 2 張交點不穩定。其餘三張兩項均通過 | [開發回放](../backend/research/evidence/books-20261213/replay/summary.json) |
+| **另取 OpenStax 三張習題，2.5.0 首次隔離測試** | **交點判斷 1/3，配對 1/3**。第 9、11 題刻度未通過，第 9 題另有線段中斷。第 39 題正確判定可見範圍內無交點，兩線讀值約 −1.319 和 −0.986。沒有在這批新圖答出數值交點 | [新圖結果](../backend/research/evidence/books-20261213/transfer/summary.json) · [凍結](../backend/research/evidence/books-20261213/transfer/freeze.json) |
+| 先前 v5 版型 20261213 的 52 張合成圖 | 同 132 題逐題比對狀態、正誤與數值誤差，差異 0。答對 57/120、錯答 0、未答 63。超範圍安全拒答 12/12。仍低於原定成功率 80% | [2.5.0 回歸](../backend/research/evidence/books-20261213/synthetic/summary.json) |
+| Matematica C3 同圖變體，僅工程壓力測試 | LANCZOS 縮至 90% 答對 0/6，放大到 110% 答對 6/6，原尺寸 JPEG 品質 95 答對 3/6。合計 9/18、其餘拒答 | [逐題](../backend/research/evidence/books-20261213/open/stress.json) |
+
+兩批 OpenStax 來自同一本 Elementary Algebra 1e，經 LibreTexts 取用，頁面標示 CC BY 4.0。詳見[例題篩選與出處](../backend/research/books-independent/README.md)與[習題篩選與出處](../backend/research/books-transfer/README.md)。另以未入選的例 22 重合線及習題 31、41 觀察版面，故僅能稱同書不同題目測試。例 22 辨認兩軸刻度仍因無法分離線條而拒答。習題 31 的密集數字重疊灰格仍難辨識。不得把同版面或同書結果視為跨教材驗證。Codex 標註並代回原式複算，未經第二人或教師核對。
+
+兩批各自鎖定所有 PNG、題目、規格、程式與設定。每批先寫出全部預測，再開規格核對。兩次查值沒有圖例可指定哪條為 A，故要求同場景兩個不同線號、同一個指定 x，兩個 y 排序後都在 0.1 容差內才算一組通過。拒答照計分母。交點兩軸各容許 0.1，無交點須明確判定且不報數字。歷史 2.4.0 只留雜湊、預測與計分，工作區目前為 2.5.0。直接看圖模型未重跑，不能由此宣稱優於 VLM。
+
+### 重跑教材版
+
+在 `backend/` 執行，首次下載後可以離線測。下載器拒絕覆寫，若已有同批圖片則跳過取圖兩行。分批預測指令只傳圖檔和問題給推論程式。評分程式也可直接讀取證據目錄裡的壓縮預測。
+
+```bash
+export PYTHONPATH=.
+D=$(mktemp -d)
+for batch in books-independent books-transfer; do
+  .venv/bin/python "research/$batch/fetch.py"
+  .venv/bin/python "research/$batch/run.py" "research/generated/$batch" "$D/$batch"
+  .venv/bin/python research/score_books.py "$D/$batch" "research/$batch/spec.json"
+done
+.venv/bin/python -m scripts.evaluate_open_materials demo --output research/generated/textbook-demo
+.venv/bin/python research/books-independent/robustness.py research/generated/textbook-demo
+```
+
+Matematica C3 的出處與歷史教師取點見[實際教材與教師模擬](#實際教材與教師模擬)。兩張展示圖的遠端縮圖檔案位元已有變更，依既有疊白底程序產出的輸入 PNG 則與原始鎖定完全相同。
+
+### 2.5.1 複評後回歸
+
+2.5.0 經只讀模擬評分後，修正低解析度長刻度、窄數字被彩線截斷、JPEG 圓點暈邊及分數問句提示。以下都是同圖重測。原始分母及拒答均保留，不能當作另一批獨立教材。
+
+| 測項 | 2.5.1 實測 |
+|---|---|
+| [原教材](../backend/research/evidence/books-20261213/patch/open/summary.json) | 自動 6/6、超範圍安全拒答 15/15，維持排除 open-010 |
+| [原變體](../backend/research/evidence/books-20261213/patch/open/stress.json) | 原本 9/18，修補後 18/18。90%、110%、JPEG 95 三種各 6/6。這些變體用於調整程式 |
+| [追加變體](../backend/research/evidence/books-20261213/patch/open/additional.json) | [固定程式](../backend/research/evidence/books-20261213/patch/open/additional.sha256)後另測 80%、95%、105%、120%、JPEG 85、JPEG 90，依序答對 3、6、3、0、0、3 題，每組 6 題。合計 15/36，另 21 題拒答。沒有不同書頁或手機實拍 |
+| [五張例題](../backend/research/evidence/books-20261213/patch/replay/summary.json)與[三張習題](../backend/research/evidence/books-20261213/patch/transfer/summary.json) | 與 2.5.0 每題預測值、狀態、原因完全相同。例題交點及配對各 4/5，習題各 1/3 |
+| [合成回歸](../backend/research/evidence/books-20261213/patch/synthetic/summary.json) | 57/120 答對、0 錯答，12/12 安全拒答。132 題的正誤、狀態及誤差欄位與 2.5.0 相同 |
+
+重跑追加條件使用 `PYTHONPATH=. .venv/bin/python research/books-independent/robustness.py research/generated/textbook-demo --additional`。原變體與追加變體都從兩張原始鎖定輸入直接轉換，每張三題。每組的三題共用同一次解析，不能當成三張獨立圖片。
+
+## 教材與新圖複驗
+
+2026-12-13，本機 Codex 執行。只測 B 自動管線，未重跑 VLM 對照、真人測試或付費服務。實驗保持相同的數學引擎、可見域、第三刻度與敏感度門檻。2.6.0 改刻度與遮擋判讀，2.6.1 另處理淺色軸、上移的負號和同色方程式。[逐題證據](../backend/research/evidence/ocr-26-20261213/)包含凍結時間、條件、模型雜湊、預測與拒答原因。所有百分比均為本批樣本結果。
+
+### 換書首測與同圖回放
+
+第三批為 [OpenStax Algebra and Trigonometry 1e §11.1](../backend/research/books-external/README.md) 的五張不同圖。先按版面、方程式、可見域和授權篩選，固定整圖三倍、順序及問句。推論只拿圖檔和問題。保存全批結果後核對圖檔雜湊、五組原式解和十個查值。Codex 取材及複算，仍缺獨立教師核對。三批的圖號各自從 001 開始。
+
+| 樣本 | 首次或前版 | 2.6.1 同圖回放 |
+|---|---|---|
+| [Matematica C3 兩張](../backend/research/evidence/ocr-26-20261213/final-open/summary.json) | 2.5.1 自動答對 6/6 | 6/6，超範圍 15/15 安全拒答。沿用鎖定版本，open-010 雜湊不同排除，另 1 張不計分 |
+| [原三種變體](../backend/research/evidence/ocr-26-20261213/final-open/stress.json)和[追加六種](../backend/research/evidence/ocr-26-20261213/final-open/additional.json) | 2.5.1 分別為 18/18、15/36 | 18/18、30/36，錯答 0。第一張 80% 與第二張 JPEG 85 各拒答三題 |
+| [Elementary Algebra 五張例題](../backend/research/evidence/ocr-26-20261213/final-independent/summary.json) | 2.5.1 交點判斷 4/5、查值配對 4/5 | 4/5、4/5，失敗圖不同，兩項同時通過 3/5 |
+| [Elementary Algebra 三張習題](../backend/research/evidence/ocr-26-20261213/final-transfer/summary.json) | 2.5.1 交點判斷 1/3、查值配對 1/3 | 3/3、1/3。兩張陡線的查值擾動跨度約 0.228、0.248，超過 0.2，不報該條線的值 |
+| 另一本書五張 | [2.6.0 首次盲測](../backend/research/evidence/ocr-26-20261213/test-external/summary.json) 交點與查值皆 0/5，全數拒答 | [2.6.1 看過失敗後重測](../backend/research/evidence/ocr-26-20261213/final-external/summary.json) 交點判斷 4/5、查值配對 4/5。第三張原點與斜線重疊，未通過原點檢查 |
+
+交點含正確判斷共同可見範圍無交點。無 A/B 圖例時，兩條不同線的 y 排序後都符合容差才算通過一組。不能把單條答對算成一組，也不能把同圖三題視為三張圖。新書首測後已用於開發，4/5 不代表未知教材。以上為電子圖，沒有手機翻拍或臺灣課本普查。
+
+### 新合成圖配對
+
+兩個 v5 種子各 52 圖，40 張範圍內各三題，另 12 張各一題應拒答。合成圖依舊使用專案產生器。配對比較的資料雜湊相同。下表所有版本的已答錯誤數為 0，超範圍皆 12/12 安全拒答，舊版答對而新版失去的題數均為 0。
+
+| 種子與角色 | 2.5.1 | 2.6.0 | 2.6.1 |
+|---|---|---|---|
+| 20261227 首輪封存 | [49/120](../backend/research/evidence/ocr-26-20261213/holdout-before/summary.json) | [77/120](../backend/research/evidence/ocr-26-20261213/holdout-after/summary.json) | [回放 79/120](../backend/research/evidence/ocr-26-20261213/holdout-patch/summary.json) |
+| 20261228 最終版新封存 | [69/120](../backend/research/evidence/ocr-26-20261213/fresh-before/summary.json) | 未跑 | [78/120](../backend/research/evidence/ocr-26-20261213/fresh-patch/summary.json)，65% |
+
+兩輪改進分別為 28 題與 9 題。第二輪新舊程式在推論前均固定，與前批封存的圖檔和家族識別碼重疊數均為 0。可校準軸的圖由 25/52 升至 29/52。最終版新封存仍有 42 題未答，其中 33 題與刻度有關，8 題查值、1 題交點未通過穩定性檢查。未達研究自訂 80% 目標，與比賽評分分開解讀。開發用 20261227 dev 另計，2.5.1 到 2.6.0 為 20/48 到 33/48。
+
+### 重算與重現
+
+在 backend 目錄執行 `python3 research/verify_ocr_26.py` 可離線核對兩輪配對、教材重計分和變體總數。此工具重計合成圖逐題 CSV，沒有重新產生真值。每批的預測保留 gzip 壓縮。下列為另建輸出重新預測的步驟，取教材須連網，已有相同圖片時跳過取圖。不要將重新跑過的資料稱為新盲測。
+
+```sh
+export PYTHONPATH=.
+py=.venv/bin/python
+D=$(mktemp -d)
+"$py" research/books-external/fetch.py
+"$py" research/books-external/run.py research/generated/books-external "$D/books"
+"$py" research/score_books.py "$D/books" research/books-external/spec.json
+"$py" -m scripts.generate_data_v2 --suite v5 --seed 20261228 --split holdout --output "$D/fresh"
+"$py" -m scripts.freeze --seed 20261228 --manifest "$D/fresh" --config "$D/freeze.json"
+"$py" -m scripts.evaluate --manifest "$D/fresh" --freeze "$D/freeze.json" --runs "$D/runs" --run-id repeat --condition B
+```
+
+原始第二輪凍結另加 `--dev` 指向 20261227 dev 與 `--compare` 指向 20261227 holdout 做隔離比對。兩舊版與 2.6.1 推論當時的凍結來源僅 app/vision.py 相異。在 backend 以 `patch -s -o "$D/vision.py" app/vision.py < research/evidence/ocr-26-20261213/holdout-before/restore-vision.patch` 取得 2.5.1 的副本。改用 holdout-after 並另取輸出檔名可還原 2.6.0。兩個副本已核對凍結雜湊。
+
+### OpenStax 變體與展示版本
+
+另對上述 13 張 OpenStax 原圖各做兩次單獨轉換。固定程式後以 [book_variants.py](../backend/research/book_variants.py) 先鎖定[全部輸入](../backend/research/evidence/ocr-26-20261213/variants/variants.json)，完成所有預測再使用原題、原容差計分。變體目錄的 freeze.json 引用原圖和原題，變體圖雜湊以 variants.json 為準。
+
+| 同圖條件 | 交點判斷 | 兩線查值配對 |
+|---|---:|---:|
+| 原圖回放 | 11/13 | 9/13 |
+| LANCZOS 縮至 90% | 7/13 | 6/13 |
+| JPEG 品質 95 | 6/13 | 6/13 |
+
+轉存仍會造成明顯退步。三批各用原始圖轉換，沒有將多個條件串接。這組與 Matematica C3 的 30/36 題分母不同，不可合併。追加變體評測後未再調整辨識。
+
+現場面板改讀 fresh-before 與 fresh-patch。封存後端程式清單中，只有負責呈現舊報告的 app/evaluation_summary.py 在驗收時改動。vision.py、intent.py、math_engine.py 和其他凍結來源均與 fresh-patch 一致。舊封存維持原樣。若要完整復原 2.6.1 推論時的環境，請在獨立 backend 副本目錄套用 `patch -s app/evaluation_summary.py < research/evidence/ocr-26-20261213/restore-panel.patch` 後核對清單。原始的變體腳本也會檢查此檔雜湊。依三批 README 取圖後在該副本執行 `PYTHONPATH=. .venv/bin/python research/book_variants.py research/generated "$D/variants"`，輸出資料夾須尚未存在。
