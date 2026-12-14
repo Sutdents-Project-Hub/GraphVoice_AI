@@ -9,6 +9,7 @@ from pydantic import ValidationError
 
 from app.config import DEFAULT_CONFIG
 from app.examples import example_png
+from app.exploration import trace_points
 from app.intent import understand
 from app.main import app
 from app.math_engine import QualityError, answer, calibrate, estimate_from_pixels
@@ -70,6 +71,46 @@ def known_scene(first: Estimate, second: Estimate) -> Scene:
         quality=Quality(status="ready"),
         versions=Versions(config_hash=DEFAULT_CONFIG.fingerprint),
     )
+
+
+def test_trace_stays_on_one_segment_and_uses_the_question_engine():
+    scene = known_scene(Estimate(m=0.5, b=2), Estimate(m=-0.5, b=7))
+    points = trace_points(scene)
+    assert len(points) == 11
+    assert points[5].x == 5 and points[5].status == "uncertain"
+    assert points[5].comparison and points[5].comparison.higher is None
+    for point in points:
+        question = understand(f"x = {point.x} 時，哪條線比較高？", scene, None)
+        assert point.comparison == answer(scene, question).comparison
+    split = scene.series[0].model_copy(update={"visible_x_intervals": [(0, 2), (4, 10)]})
+    assert [p.x for p in trace_points(scene.model_copy(update={"series": [split, scene.series[1]]}))] == [
+        4.5 + i / 2 for i in range(11)
+    ]
+    assert trace_points(scene.model_copy(update={"quality": Quality(status="needs_review")})) == []
+
+
+def test_trace_route_is_read_only_and_session_bound():
+    from app.main import store
+
+    headers = {"X-GraphVoice-Session": str(uuid4())}
+    with TestClient(app, headers=headers) as client:
+        response = client.post("/v1/scenes", files={"image": ("graph.png", example_png("crossing"))})
+        scene = Scene.model_validate(response.json()["scene"])
+        path = f"/v1/scenes/{scene.scene_id}"
+        entry = store.get(scene.scene_id, scene.session_id)
+        assert entry
+        result = client.post(path + "/questions", json={"text": "線 A 在 x = 1 時的 y？"}).json()
+        trace = client.get(path + "/trace")
+        assert trace.status_code == 200 and len(trace.json()) == 11
+        assert trace.headers["cache-control"] == "no-store"
+        assert len(entry.results) == 1
+        follow = client.post(path + "/questions", json={
+            "text": "另一條呢？", "previous_result_id": result["result_id"]
+        }).json()
+        assert follow["status"] == "answered" and follow["values"]["series_id"] == "series_b"
+        assert client.get(path + "/trace", headers={"X-GraphVoice-Session": str(uuid4())}).status_code == 404
+        assert client.delete(path).status_code == 204
+        assert client.get(path + "/trace").status_code == 404
 
 
 def test_exact_intersection_read_y_and_context():

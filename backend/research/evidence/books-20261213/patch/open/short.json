@@ -1,0 +1,86 @@
+[
+  {
+    "image": "open-001",
+    "question": "兩條線在哪裡相交？",
+    "heard": "兩條線在哪裡相交?",
+    "exact": true,
+    "correct": true,
+    "status": "answered",
+    "answer": "圖內交點約在 x 等於 2，y 等於 4。",
+    "values": [
+      2.002882525355164,
+      4.002024563837384
+    ],
+    "seconds": 3.65
+  },
+  {
+    "image": "open-001",
+    "question": "線 A，x 等於一點五，y 是多少？",
+    "heard": "線 A、 x等於 1.5, y是多少?",
+    "exact": false,
+    "correct": true,
+    "status": "answered",
+    "answer": "A在 x 等於 1.5 時，y 約為 4.5。",
+    "values": [
+      1.5,
+      4.5048195996676865
+    ],
+    "seconds": 4.11
+  },
+  {
+    "image": "open-001",
+    "question": "線 B，x 等於三，y 是多少？",
+    "heard": "線 B、 x等於 3, y是多少?",
+    "exact": false,
+    "correct": true,
+    "status": "answered",
+    "answer": "B在 x 等於 3 時，y 約為 0.01。",
+    "values": [
+      3.0,
+      0.014261269894165096
+    ],
+    "seconds": 3.68
+  },
+  {
+    "image": "open-002",
+    "question": "兩條線在哪裡相交？",
+    "heard": "兩條線在哪裡相交?",
+    "exact": true,
+    "correct": true,
+    "status": "no_visible_intersection",
+    "answer": "兩條線共同可見的範圍內沒有找到交點。",
+    "values": [
+      null,
+      null
+    ],
+    "seconds": 3.96
+  },
+  {
+    "image": "open-002",
+    "question": "線 A，x 等於零，y 是多少？",
+    "heard": "線 A、x等於0, y是多少?",
+    "exact": false,
+    "correct": true,
+    "status": "answered",
+    "answer": "A在 x 等於 0 時，y 約為 -2.34。",
+    "values": [
+      0.0,
+      -2.3364817326373983
+    ],
+    "seconds": 3.97
+  },
+  {
+    "image": "open-002",
+    "question": "線 B，x 等於三，y 是多少？",
+    "heard": "線 B、 x等於 3, y是多少?",
+    "exact": false,
+    "correct": true,
+    "status": "answered",
+    "answer": "B在 x 等於 3 時，y 約為 1。",
+    "values": [
+      3.0,
+      0.9977373930436815
+    ],
+    "seconds": 3.08
+  }
+]

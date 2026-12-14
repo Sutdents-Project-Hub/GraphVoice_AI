@@ -1,0 +1,361 @@
+{
+ "frozen_note": "盲測前依教材原式與例題解答標註。無 A/B 圖例，兩次查值按同 x 無序配對；保留所有入選圖。未執行推論，尚待第二人或教師核對。",
+ "source": "OpenStax, Elementary Algebra 1e, §5.1 Solve Systems of Equations by Graphing, via Mathematics LibreTexts",
+ "source_url": "https://math.libretexts.org/Bookshelves/Algebra/Elementary_Algebra_1e_%28OpenStax%29/05%3A_Systems_of_Linear_Equations/5.01%3A_Solve_Systems_of_Equations_by_Graphing",
+ "license": "CC BY 4.0",
+ "license_url": "https://creativecommons.org/licenses/by/4.0/",
+ "license_evidence": "LibreTexts §5.1 頁尾授權及署名，頁面標示最後編輯 2025-04-02，取圖 2026-12-13。",
+ "render": "Pillow 13.0.0: CMYK JPEG → RGB, LANCZOS ×3, PNG (compress_level=6). No crop.",
+ "tolerance": 0.1,
+ "tolerance_source": "docs/research-evaluation.md：各軸主刻度 × 0.1。所有圖 x、y 相鄰整數標籤間距均為 1。",
+ "intersection_tolerance": {
+  "x": 0.1,
+  "y": 0.1
+ },
+ "read_y_tolerance": 0.1,
+ "matching": "交點逐軸絕對誤差 ≤ 容差。無交點須明確回答 no_visible_intersection。查值須同一場景相異兩線各一筆、同一指定 x，將兩個 y 由小到大排序後逐一核對，兩者皆合格才算一對正確。",
+ "items": [
+  {
+   "image_id": "book-001",
+   "filename": "book-001.png",
+   "title": "CNX_ElemAlg_Figure_05_01_007c_img_new.jpg",
+   "eligible": true,
+   "scored": true,
+   "note": "§5.1 Example 7，白底十字軸，兩軸 -7 至 7，紅、深藍實線，無圖例。",
+   "source_code": "https://math.libretexts.org/Bookshelves/Algebra/Elementary_Algebra_1e_%28OpenStax%29/05%3A_Systems_of_Linear_Equations/5.01%3A_Solve_Systems_of_Equations_by_Graphing#Example_.5C(.5CPageIndex.7B7.7D.5C)",
+   "source_url": "https://math.libretexts.org/@api/deki/files/18679/CNX_ElemAlg_Figure_05_01_007c_img_new.jpg?revision=1",
+   "source_sha256": "6125b3cc95064bd5ed6327ff02f53c5fc18361645a57f4e0fa5d7c5f6698bf72",
+   "input_sha256": "84aca8ee7d50b48c6622489b2545acb890db18d7152dd1bec25181717c9e7f30",
+   "source_size_px": [
+    361,
+    368
+   ],
+   "input_size_px": [
+    1083,
+    1104
+   ],
+   "lines": {
+    "red": {
+     "equation": "y=2x+1",
+     "m": 2,
+     "b": 1,
+     "domain": [
+      -4,
+      3
+     ]
+    },
+    "dark_blue": {
+     "equation": "y=4x-1",
+     "m": 4,
+     "b": -1,
+     "domain": [
+      -1.5,
+      2
+     ]
+    }
+   },
+   "questions": [
+    {
+     "id": "intersection",
+     "text": "A 線和 B 線的交點座標是多少？",
+     "kind": "intersection"
+    },
+    {
+     "id": "read_y_a",
+     "text": "線 A 在 x=-1 時，y 是多少？",
+     "kind": "read_y",
+     "x": -1
+    },
+    {
+     "id": "read_y_b",
+     "text": "線 B 在 x=-1 時，y 是多少？",
+     "kind": "read_y",
+     "x": -1
+    }
+   ],
+   "expected": {
+    "intersection": [
+     1,
+     3
+    ],
+    "read_y_unordered": [
+     -5,
+     -1
+    ]
+   }
+  },
+  {
+   "image_id": "book-002",
+   "filename": "book-002.png",
+   "title": "CNX_ElemAlg_Figure_05_01_008a_img_new.jpg",
+   "eligible": true,
+   "scored": true,
+   "note": "§5.1 Example 10，白底十字軸，兩軸 -7 至 7，紅、深藍實線，無圖例。",
+   "source_code": "https://math.libretexts.org/Bookshelves/Algebra/Elementary_Algebra_1e_%28OpenStax%29/05%3A_Systems_of_Linear_Equations/5.01%3A_Solve_Systems_of_Equations_by_Graphing#Example_.5C(.5CPageIndex.7B10.7D.5C)",
+   "source_url": "https://math.libretexts.org/@api/deki/files/18648/CNX_ElemAlg_Figure_05_01_008a_img_new.jpg?revision=1",
+   "source_sha256": "28cb4e5f4592d6f397fbe3d422d015c3d71bf3a429bad228c1fb979761a08ab3",
+   "input_sha256": "caef6c9871687cd56a1dd85ddc3862e74f217b23e61911bc9a864369ab80be58",
+   "source_size_px": [
+    360,
+    368
+   ],
+   "input_size_px": [
+    1080,
+    1104
+   ],
+   "lines": {
+    "red": {
+     "equation": "3x+y=-1",
+     "m": -3,
+     "b": -1,
+     "domain": [
+      -2.6666666666666665,
+      2
+     ]
+    },
+    "dark_blue": {
+     "equation": "2x+y=0",
+     "m": -2,
+     "b": 0,
+     "domain": [
+      -3.5,
+      3.5
+     ]
+    }
+   },
+   "questions": [
+    {
+     "id": "intersection",
+     "text": "A 線和 B 線的交點座標是多少？",
+     "kind": "intersection"
+    },
+    {
+     "id": "read_y_a",
+     "text": "線 A 在 x=1 時，y 是多少？",
+     "kind": "read_y",
+     "x": 1
+    },
+    {
+     "id": "read_y_b",
+     "text": "線 B 在 x=1 時，y 是多少？",
+     "kind": "read_y",
+     "x": 1
+    }
+   ],
+   "expected": {
+    "intersection": [
+     -1,
+     2
+    ],
+    "read_y_unordered": [
+     -4,
+     -2
+    ]
+   }
+  },
+  {
+   "image_id": "book-003",
+   "filename": "book-003.png",
+   "title": "CNX_ElemAlg_Figure_05_01_011_img_new.jpg",
+   "eligible": true,
+   "scored": true,
+   "note": "§5.1 Example 13，白底十字軸，兩軸 -7 至 7，紅、深藍實線，無圖例。",
+   "source_code": "https://math.libretexts.org/Bookshelves/Algebra/Elementary_Algebra_1e_%28OpenStax%29/05%3A_Systems_of_Linear_Equations/5.01%3A_Solve_Systems_of_Equations_by_Graphing#Example_.5C(.5CPageIndex.7B13.7D.5C)",
+   "source_url": "https://math.libretexts.org/@api/deki/files/18722/CNX_ElemAlg_Figure_05_01_011_img_new.jpg?revision=1",
+   "source_sha256": "4d01dd736ed756ebbcf19a25b298adc287ea4ecd671671b8d02e2934cbb21529",
+   "input_sha256": "7b3c653488c31c48afd8e0889c1679b6acf12c037fec8811ac0f05e49ca15b32",
+   "source_size_px": [
+    362,
+    369
+   ],
+   "input_size_px": [
+    1086,
+    1107
+   ],
+   "lines": {
+    "red": {
+     "equation": "x+y=2",
+     "m": -1,
+     "b": 2,
+     "domain": [
+      -5,
+      7
+     ]
+    },
+    "dark_blue": {
+     "equation": "x-y=4",
+     "m": 1,
+     "b": -4,
+     "domain": [
+      -3,
+      7
+     ]
+    }
+   },
+   "questions": [
+    {
+     "id": "intersection",
+     "text": "A 線和 B 線的交點座標是多少？",
+     "kind": "intersection"
+    },
+    {
+     "id": "read_y_a",
+     "text": "線 A 在 x=1 時，y 是多少？",
+     "kind": "read_y",
+     "x": 1
+    },
+    {
+     "id": "read_y_b",
+     "text": "線 B 在 x=1 時，y 是多少？",
+     "kind": "read_y",
+     "x": 1
+    }
+   ],
+   "expected": {
+    "intersection": [
+     3,
+     -1
+    ],
+    "read_y_unordered": [
+     -3,
+     1
+    ]
+   }
+  },
+  {
+   "image_id": "book-004",
+   "filename": "book-004.png",
+   "title": "CNX_ElemAlg_Figure_05_01_012e_img_new.jpg",
+   "eligible": true,
+   "scored": true,
+   "note": "§5.1 Example 16，白底十字軸，兩軸 -7 至 7，紅、深藍實線，無圖例。",
+   "source_code": "https://math.libretexts.org/Bookshelves/Algebra/Elementary_Algebra_1e_%28OpenStax%29/05%3A_Systems_of_Linear_Equations/5.01%3A_Solve_Systems_of_Equations_by_Graphing#Example_.5C(.5CPageIndex.7B16.7D.5C)",
+   "source_url": "https://math.libretexts.org/@api/deki/files/18828/CNX_ElemAlg_Figure_05_01_012e_img_new.jpg?revision=1",
+   "source_sha256": "e35c992875a6511272f3335f2963b187f277b5c6507a00fc11cf1006539e5837",
+   "input_sha256": "b8551f42c7ea383fa075ba535bb6ed09d0546687a878fa16bc42b9421f1657f3",
+   "source_size_px": [
+    361,
+    368
+   ],
+   "input_size_px": [
+    1083,
+    1104
+   ],
+   "lines": {
+    "red": {
+     "equation": "y=6",
+     "m": 0,
+     "b": 6,
+     "domain": [
+      -7,
+      7
+     ]
+    },
+    "dark_blue": {
+     "equation": "2x+3y=12",
+     "m": -0.6666666666666666,
+     "b": 4,
+     "domain": [
+      -4.5,
+      7
+     ]
+    }
+   },
+   "questions": [
+    {
+     "id": "intersection",
+     "text": "A 線和 B 線的交點座標是多少？",
+     "kind": "intersection"
+    },
+    {
+     "id": "read_y_a",
+     "text": "線 A 在 x=3 時，y 是多少？",
+     "kind": "read_y",
+     "x": 3
+    },
+    {
+     "id": "read_y_b",
+     "text": "線 B 在 x=3 時，y 是多少？",
+     "kind": "read_y",
+     "x": 3
+    }
+   ],
+   "expected": {
+    "intersection": [
+     -3,
+     6
+    ],
+    "read_y_unordered": [
+     2,
+     6
+    ]
+   }
+  },
+  {
+   "image_id": "book-005",
+   "filename": "book-005.png",
+   "title": "CNX_ElemAlg_Figure_05_01_013g_img_new.jpg",
+   "eligible": true,
+   "scored": true,
+   "note": "§5.1 Example 19，白底十字軸，兩軸 -7 至 7，紅、深藍實線，無圖例。",
+   "source_code": "https://math.libretexts.org/Bookshelves/Algebra/Elementary_Algebra_1e_%28OpenStax%29/05%3A_Systems_of_Linear_Equations/5.01%3A_Solve_Systems_of_Equations_by_Graphing#Example_.5C(.5CPageIndex.7B19.7D.5C)",
+   "source_url": "https://math.libretexts.org/@api/deki/files/18802/CNX_ElemAlg_Figure_05_01_013g_img_new.jpg?revision=1",
+   "source_sha256": "0076d99a7791297249c36b8deb83558c8c639c4d11ba139d6ac205bfa59c60a2",
+   "input_sha256": "34d1f15eff45c568360345f17c548a4100507db98af5f1d1f4c036e20fc84db3",
+   "source_size_px": [
+    360,
+    368
+   ],
+   "input_size_px": [
+    1080,
+    1104
+   ],
+   "lines": {
+    "red": {
+     "equation": "y=x/2-3",
+     "m": 0.5,
+     "b": -3,
+     "domain": [
+      -7,
+      7
+     ]
+    },
+    "dark_blue": {
+     "equation": "x-2y=4",
+     "m": 0.5,
+     "b": -2,
+     "domain": [
+      -7,
+      7
+     ]
+    }
+   },
+   "questions": [
+    {
+     "id": "intersection",
+     "text": "A 線和 B 線的交點座標是多少？",
+     "kind": "intersection"
+    },
+    {
+     "id": "read_y_a",
+     "text": "線 A 在 x=2 時，y 是多少？",
+     "kind": "read_y",
+     "x": 2
+    },
+    {
+     "id": "read_y_b",
+     "text": "線 B 在 x=2 時，y 是多少？",
+     "kind": "read_y",
+     "x": 2
+    }
+   ],
+   "expected": {
+    "intersection": "no_visible_intersection",
+    "read_y_unordered": [
+     -2,
+     -1
+    ]
+   }
+  }
+ ]
+}

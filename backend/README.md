@@ -63,6 +63,16 @@ SHA-256 為 `60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe`�
 
 重建同分布的新評測圖可用 `scripts.generate_data_v2 --suite v4`。v4 沿用 v3 的版型與拒答類別，使用獨立 seed，正式推論前須以圖像雜湊與幾何 family 檢查資料隔離。 [v4 封存結果](research/evidence/holdout-20261201-v4/report.md)
 
-解析器 2.2.0 支援清楚的十字座標軸。兩軸在資料區內近乎垂直相交，每軸至少讀到三個線性刻度，且正負刻度推得的原點須與實際交叉處吻合。原點可共用一個 `0` 或省略標籤。若刻度、圖框或線條有疑義，系統會要求核對。`scripts.generate_data_v2 --suite v5` 可重建含十字軸、淡色格線、箭頭和負刻度的合成評測圖。 [v5 封存結果](research/evidence/holdout-20261204-v5/report.md)
+本機解析器 2.6.1 支援部分印刷格線、雙端箭頭與線尾字母。[教材版實測](../docs/research-evaluation.md#教材版實測)含取圖、隔離預測和計分指令。沿用 2.3.0 的彩線遮刻度、負號黏字及窄字辨識處理，仍使用相同校準門檻。問句先分清指定 x 和反查，讀值擾動範圍太大會回 `UNSTABLE_READ_Y`。唯讀 `GET /v1/scenes/{scene_id}/trace` 使用同一比較函式，不寫入問答。見[介面契約](../docs/api-contract.md#目前的執行介面)。
+
+開放圖檔重播預設核對所有雜湊，遇到變更即停止。顯式選用 `scripts.evaluate_open_materials evaluate --matched-only` 才排除雜湊變動的圖並記錄原因。見[決賽版實測](../docs/research-evaluation.md#決賽版實測)。本次未啟用任何外部推論。
+
+解析器自 2.2.0 起支援清楚的十字座標軸。兩軸在資料區內近乎垂直相交，每軸至少讀到三個線性刻度，且正負刻度推得的原點須與實際交叉處吻合。原點可共用一個 `0` 或省略標籤。若刻度、圖框或線條有疑義，系統會要求核對。`scripts.generate_data_v2 --suite v5` 可重建含十字軸、淡色格線、箭頭和負刻度的合成評測圖。 [v5 封存結果](research/evidence/holdout-20261204-v5/report.md)
 
 內建範例的數字刻度使用 Matplotlib 隨附的 DejaVu Sans 字型；授權文件隨套件提供。範例由 Pillow 在執行時繪製。
+
+### 離線核對決賽數據
+
+在 backend 目錄執行 `python3 research/verify_ocr_26.py`。只需 Python 3.10 以上的標準函式庫。程式核對合成圖預測與分數檔雜湊、逐題比對得失、依原式規格重算 OpenStax 成績，並重計同圖變體。這一步不啟動推論，也不產生新的測試樣本。
+
+[另一冊 OpenStax 教材](research/books-external/README.md)來自 Algebra and Trigonometry 1e §11.1，經 LibreTexts，CC BY 4.0，保留整圖放大三倍。取圖和計分只在研究端運作。評測摘要的 fresh-before、fresh-patch 讀取同批合成圖的兩版公開成績。詳細指令、舊版復原與限制見[複驗紀錄](../docs/research-evaluation.md#教材與新圖複驗)。

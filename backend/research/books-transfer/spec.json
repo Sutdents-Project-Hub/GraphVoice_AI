@@ -1,0 +1,223 @@
+{
+ "frozen_note": "盲測前依教材原式與例題解答標註。無 A/B 圖例，兩次查值按同 x 無序配對；保留所有入選圖。未執行推論，尚待第二人或教師核對。",
+ "source": "OpenStax, Elementary Algebra 1e, §5.1E Exercises, via Mathematics LibreTexts",
+ "source_url": "https://math.libretexts.org/Bookshelves/Algebra/Elementary_Algebra_1e_%28OpenStax%29/05%3A_Systems_of_Linear_Equations/5.01%3A_Solve_Systems_of_Equations_by_Graphing/5.1E%3A_Exercises",
+ "license": "CC BY 4.0",
+ "license_url": "https://creativecommons.org/licenses/by/4.0/",
+ "license_evidence": "LibreTexts §5.1E 頁尾授權及署名，頁面標示最後編輯 2023-12-03，取圖 2026-12-13。",
+ "render": "Pillow 13.0.0: opaque RGBA PNG → RGB, LANCZOS ×3, PNG (compress_level=6). No crop.",
+ "tolerance": 0.1,
+ "tolerance_source": "docs/research-evaluation.md：各軸主刻度 × 0.1。所有圖 x、y 相鄰整數標籤間距均為 1。",
+ "intersection_tolerance": {
+  "x": 0.1,
+  "y": 0.1
+ },
+ "read_y_tolerance": 0.1,
+ "matching": "交點逐軸絕對誤差 ≤ 容差。無交點須明確回答 no_visible_intersection。查值須同一場景相異兩線各一筆、同一指定 x，將兩個 y 由小到大排序後逐一核對，兩者皆合格才算一對正確。",
+ "items": [
+  {
+   "image_id": "book-001",
+   "filename": "book-001.png",
+   "title": "clipboard_e11ec43e282a851fa3d8505d949f28ba4.png",
+   "eligible": true,
+   "scored": true,
+   "note": "§5.1E Exercise 9，白底十字軸，兩軸 -10 至 10，藍、洋紅實線，附方程式，無 A/B 圖例。",
+   "source_code": "https://math.libretexts.org/Bookshelves/Algebra/Elementary_Algebra_1e_%28OpenStax%29/05%3A_Systems_of_Linear_Equations/5.01%3A_Solve_Systems_of_Equations_by_Graphing/5.1E%3A_Exercises#Exercise_.5C(.5CPageIndex.7B9.7D.5C)",
+   "source_url": "https://math.libretexts.org/@api/deki/files/37615/clipboard_e11ec43e282a851fa3d8505d949f28ba4.png?revision=1",
+   "source_sha256": "be9c4fc0f0175d5f082a5f39bb713b2241263027f649c2cdd969faf284591eba",
+   "input_sha256": "a8e55a9452aafaacd433abec7d648103f5b8b3ea56513874bdce385d16e5717e",
+   "source_size_px": [
+    399,
+    399
+   ],
+   "input_size_px": [
+    1197,
+    1197
+   ],
+   "lines": {
+    "blue": {
+     "equation": "3x+y=-3",
+     "m": -3,
+     "b": -3,
+     "domain": [
+      -4.333333333333333,
+      2.3333333333333335
+     ]
+    },
+    "magenta": {
+     "equation": "2x+3y=5",
+     "m": -0.6666666666666666,
+     "b": 1.6666666666666667,
+     "domain": [
+      -10,
+      10
+     ]
+    }
+   },
+   "questions": [
+    {
+     "id": "intersection",
+     "text": "A 線和 B 線的交點座標是多少？",
+     "kind": "intersection"
+    },
+    {
+     "id": "read_y_a",
+     "text": "線 A 在 x=1 時，y 是多少？",
+     "kind": "read_y",
+     "x": 1
+    },
+    {
+     "id": "read_y_b",
+     "text": "線 B 在 x=1 時，y 是多少？",
+     "kind": "read_y",
+     "x": 1
+    }
+   ],
+   "expected": {
+    "intersection": [
+     -2,
+     3
+    ],
+    "read_y_unordered": [
+     -6,
+     1
+    ]
+   }
+  },
+  {
+   "image_id": "book-002",
+   "filename": "book-002.png",
+   "title": "ElAlg5-1E13.png",
+   "eligible": true,
+   "scored": true,
+   "note": "§5.1E Exercise 11，白底十字軸，兩軸 -10 至 10，藍、洋紅實線，附方程式，無 A/B 圖例。",
+   "source_code": "https://math.libretexts.org/Bookshelves/Algebra/Elementary_Algebra_1e_%28OpenStax%29/05%3A_Systems_of_Linear_Equations/5.01%3A_Solve_Systems_of_Equations_by_Graphing/5.1E%3A_Exercises#Exercise_.5C(.5CPageIndex.7B11.7D.5C)",
+   "source_url": "https://math.libretexts.org/@api/deki/files/37617/ElAlg5-1E13.png?revision=1",
+   "source_sha256": "412631da8ecf0369202c92c5329ddd8eaf53d0bb1d2885ab0a0f344454ee27e9",
+   "input_sha256": "8e2537f2a70dee72e336f6eaeb8c55d1e98958912a5fa1062ade51758b60ceaa",
+   "source_size_px": [
+    399,
+    399
+   ],
+   "input_size_px": [
+    1197,
+    1197
+   ],
+   "lines": {
+    "blue": {
+     "equation": "-3x+y=-1",
+     "m": 3,
+     "b": -1,
+     "domain": [
+      -3,
+      3.6666666666666665
+     ]
+    },
+    "magenta": {
+     "equation": "2x+y=4",
+     "m": -2,
+     "b": 4,
+     "domain": [
+      -3,
+      7
+     ]
+    }
+   },
+   "questions": [
+    {
+     "id": "intersection",
+     "text": "A 線和 B 線的交點座標是多少？",
+     "kind": "intersection"
+    },
+    {
+     "id": "read_y_a",
+     "text": "線 A 在 x=-1 時，y 是多少？",
+     "kind": "read_y",
+     "x": -1
+    },
+    {
+     "id": "read_y_b",
+     "text": "線 B 在 x=-1 時，y 是多少？",
+     "kind": "read_y",
+     "x": -1
+    }
+   ],
+   "expected": {
+    "intersection": [
+     1,
+     2
+    ],
+    "read_y_unordered": [
+     -4,
+     6
+    ]
+   }
+  },
+  {
+   "image_id": "book-003",
+   "filename": "book-003.png",
+   "title": "ElAlg5-1E41.png",
+   "eligible": true,
+   "scored": true,
+   "note": "§5.1E Exercise 39，白底十字軸，x 軸 -3 至 4、y 軸 -5 至 2，藍、洋紅實線，附方程式，無 A/B 圖例。",
+   "source_code": "https://math.libretexts.org/Bookshelves/Algebra/Elementary_Algebra_1e_%28OpenStax%29/05%3A_Systems_of_Linear_Equations/5.01%3A_Solve_Systems_of_Equations_by_Graphing/5.1E%3A_Exercises#Exercise_.5C(.5CPageIndex.7B39.7D.5C)",
+   "source_url": "https://math.libretexts.org/@api/deki/files/37621/ElAlg5-1E41.png?revision=1",
+   "source_sha256": "28054b3841719478813964f9dd61a1ee1e3d64c54782a99b17a74f66930fb4cd",
+   "input_sha256": "61f70b8b3d298d3d9c2c24ee8dd68c341ec323f656e4182075d77967893bd9aa",
+   "source_size_px": [
+    399,
+    399
+   ],
+   "input_size_px": [
+    1197,
+    1197
+   ],
+   "lines": {
+    "blue": {
+     "equation": "4x-3y=8",
+     "m": 1.3333333333333333,
+     "b": -2.6666666666666665,
+     "domain": [
+      -1.75,
+      3.5
+     ]
+    },
+    "magenta": {
+     "equation": "8x-6y=14",
+     "m": 1.3333333333333333,
+     "b": -2.3333333333333335,
+     "domain": [
+      -2,
+      3.25
+     ]
+    }
+   },
+   "questions": [
+    {
+     "id": "intersection",
+     "text": "A 線和 B 線的交點座標是多少？",
+     "kind": "intersection"
+    },
+    {
+     "id": "read_y_a",
+     "text": "線 A 在 x=1 時，y 是多少？",
+     "kind": "read_y",
+     "x": 1
+    },
+    {
+     "id": "read_y_b",
+     "text": "線 B 在 x=1 時，y 是多少？",
+     "kind": "read_y",
+     "x": 1
+    }
+   ],
+   "expected": {
+    "intersection": "no_visible_intersection",
+    "read_y_unordered": [
+     -1.3333333333333333,
+     -1
+    ]
+   }
+  }
+ ]
+}

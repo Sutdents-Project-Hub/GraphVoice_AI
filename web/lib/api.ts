@@ -6,6 +6,7 @@ export type Scene = components["schemas"]["Scene"];
 export type ExampleInfo = components["schemas"]["ExampleInfo"];
 export type Result = components["schemas"]["Result"];
 export type Comparison = components["schemas"]["Comparison"];
+export type TracePoint = components["schemas"]["TracePoint"];
 export type EvaluationSummary = components["schemas"]["EvaluationSummary"];
 export type TeacherInput = components["schemas"]["TeacherInput"];
 
@@ -105,6 +106,11 @@ export async function createScene(file: File | Blob, filename: string, signal?: 
 
 export async function readScene(id: string, signal?: AbortSignal): Promise<unknown> {
   const response = await request<Response>(`/v1/scenes/${encodeURIComponent(id)}`, { signal });
+  return response.json();
+}
+
+export async function readTrace(id: string, signal: AbortSignal): Promise<TracePoint[]> {
+  const response = await request<Response>(`/v1/scenes/${encodeURIComponent(id)}/trace`, { signal });
   return response.json();
 }
 

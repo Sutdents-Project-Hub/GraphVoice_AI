@@ -1,0 +1,126 @@
+{
+  "time_utc": "2026-12-13T07:06:47.292850+00:00",
+  "images": {
+    "book-001.png": "84aca8ee7d50b48c6622489b2545acb890db18d7152dd1bec25181717c9e7f30",
+    "book-002.png": "caef6c9871687cd56a1dd85ddc3862e74f217b23e61911bc9a864369ab80be58",
+    "book-003.png": "7b3c653488c31c48afd8e0889c1679b6acf12c037fec8811ac0f05e49ca15b32",
+    "book-004.png": "b8551f42c7ea383fa075ba535bb6ed09d0546687a878fa16bc42b9421f1657f3",
+    "book-005.png": "34d1f15eff45c568360345f17c548a4100507db98af5f1d1f4c036e20fc84db3"
+  },
+  "source_sha256": {
+    "app/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "app/config.py": "be84861a3d80b438409c137a73dc3b1d53f007c5fa661896a10fcc876a2de7a5",
+    "app/evaluation_summary.py": "9edf783f83e2ef5913b8568381aa66089983c1c1e5f6b06634b1e0f7f05bfe23",
+    "app/examples.py": "d3d0ec92106f787505d506c392b116b9c493fa8b217af4bed039fb39c6bbb70b",
+    "app/exploration.py": "db9a6d74d4f0dff7c2821308b3af1a1edc24302c333b96facfdc95496c2d28d4",
+    "app/intent.py": "c239a1b5c87605374cb4dedfc3ddad73ac97a5e6e9fa365401ca36bddadb8ef8",
+    "app/main.py": "586fcb538332b8c5098be928726de2e577a5762c25bf6ce9c04b64e33f097142",
+    "app/math_engine.py": "ff71b358204bc0dfb6b5edb85fdf92a89875bfe93d6303b75b7316fff4d88e42",
+    "app/providers.py": "996841b26ed33049082610fd850ec694436830efb9ef640d102ebd032a7cb4c3",
+    "app/scenes.py": "db772639f29033b912284788aed3635324dff26cbfdf782a80b90335270af12c",
+    "app/schemas.py": "1f7a697c81d72a6b1f8b111a78eac558c99877bcc13615ce37e3136e4bc46a4e",
+    "app/vision.py": "9b00d28f96024b8721a8898f9219f87318c6f45a72d63b9015cc701de2ee8f20",
+    "prompts/baseline.txt": "423874b6f5fe6740452e9f8e9e293821635da4aa5bfd07a16336776077eedf2b",
+    "prompts/candidates.txt": "949c3cdaab3ef3fed5837d7f4d371a587abfac4797a0a98426ae9e8231afa66d",
+    "prompts/intent.txt": "83bb6de3d0d81ef9573af2ebb6fe68e24552e5ade893c13d4902d8adaf3a968e",
+    "requirements.lock": "b44eaee99f5cff8dae05111fcc8454ad5e9b8c0a0edcb81305189e0e36e2ab98",
+    "scripts/build_delivery_assets.py": "95116ec8eb8f0f3ce9d2991a9004b08623ff58497f9c48cb9b0b0a9c218716f3",
+    "scripts/build_scene_illustration.py": "82359cbff9ce6eb3499a1cc8551c7c1d303e0207b2f52aa8522d9bbad6d805df",
+    "scripts/codex_baseline.py": "460c61cbb5181c3c0655f1749b5c6335f6e29e0bb534bd395540f9a7c3047bf2",
+    "scripts/evaluate.py": "53a3625182da66391bde1ee9b3d0c876dfcdb61a2fe64b4131bbeb4981e89a61",
+    "scripts/evaluate_asr.py": "c68cfa4863f49f32567c4db19b9585d12d645f200d6ca939c163cfd9df924eff",
+    "scripts/evaluate_open_materials.py": "4c2ae64600b803b7035d03233d711036d790056ca922fd24196cd4bde101a344",
+    "scripts/freeze.py": "4600cd1e8bf4e9764ffc0a259b5b79bc6c349f8a8804edb19871cea362b3dca9",
+    "scripts/generate_data.py": "5fd0a45c2e11a6352146987fd7ca8ea72ec5ff071f4f6baba0af116866ee9a02",
+    "scripts/generate_data_v2.py": "19a9fc5f43bcbd2157c23c2ab26bb557e3280f908715dbe1849022b731bc59b9",
+    "scripts/generate_independent_fixtures.py": "6790034651171960b33c1adbe04514951ea8adeb2f5b063b00ce0b929ab64605",
+    "scripts/predict.py": "63d46a2447b18f386bcc2eedf66aea872d2ea7c8722ce355eabbc41052c7f719",
+    "scripts/render_independent_coregraphics.swift": "37e7fe7502a2df2bcecc3fa5ebdcceb50c12e91ac9f6d5da0593cd38e0835dfb",
+    "scripts/report.py": "f25e6bb9ca7664268f6024f3b7ae288a195bee30cd60522b5fac7f0250453d05",
+    "scripts/video_charts.py": "92a75738dd72460a0153c3d7e6de552507aecdc603fd9a4249a8e582d3adc510",
+    "scripts/voice_walkthrough.py": "95e57b5af7f7182d2c8e8999e4df42fb7c2f0da3fbad67db5c4712032ee22f05"
+  },
+  "ocr": [
+    "tesseract 5.5.2",
+    "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2"
+  ],
+  "config": "a9f5aac2077cd789396473747b7581f90bdc5ad574e2a260380638c13f36bfe2",
+  "protocol": {
+    "spec.json": "c07f1cf3243ae4c8cc5e269298d783fd584bbae51f5a55e682729e595f63d359",
+    "README.md": "31e51dcc98b4ff2746f027263d244c554faf5029a144ea0962b7dc2a923fd6ce",
+    "fetch.py": "1a5d65276d3b22d205588d935f504549bf2660f69cf4f27ba2cb085d9204225b",
+    "run.py": "143fefd2cc76744723a4c27f945603cdbef4eed3c25a423f238cadcb88993ed8"
+  },
+  "questions": [
+    [
+      {
+        "question_id": "book-001-0",
+        "question_text": "A 線和 B 線的交點座標是多少？"
+      },
+      {
+        "question_id": "book-001-1",
+        "question_text": "線 A 在 x=-1 時，y 是多少？"
+      },
+      {
+        "question_id": "book-001-2",
+        "question_text": "線 B 在 x=-1 時，y 是多少？"
+      }
+    ],
+    [
+      {
+        "question_id": "book-002-0",
+        "question_text": "A 線和 B 線的交點座標是多少？"
+      },
+      {
+        "question_id": "book-002-1",
+        "question_text": "線 A 在 x=1 時，y 是多少？"
+      },
+      {
+        "question_id": "book-002-2",
+        "question_text": "線 B 在 x=1 時，y 是多少？"
+      }
+    ],
+    [
+      {
+        "question_id": "book-003-0",
+        "question_text": "A 線和 B 線的交點座標是多少？"
+      },
+      {
+        "question_id": "book-003-1",
+        "question_text": "線 A 在 x=1 時，y 是多少？"
+      },
+      {
+        "question_id": "book-003-2",
+        "question_text": "線 B 在 x=1 時，y 是多少？"
+      }
+    ],
+    [
+      {
+        "question_id": "book-004-0",
+        "question_text": "A 線和 B 線的交點座標是多少？"
+      },
+      {
+        "question_id": "book-004-1",
+        "question_text": "線 A 在 x=3 時，y 是多少？"
+      },
+      {
+        "question_id": "book-004-2",
+        "question_text": "線 B 在 x=3 時，y 是多少？"
+      }
+    ],
+    [
+      {
+        "question_id": "book-005-0",
+        "question_text": "A 線和 B 線的交點座標是多少？"
+      },
+      {
+        "question_id": "book-005-1",
+        "question_text": "線 A 在 x=2 時，y 是多少？"
+      },
+      {
+        "question_id": "book-005-2",
+        "question_text": "線 B 在 x=2 時，y 是多少？"
+      }
+    ]
+  ]
+}

@@ -290,10 +290,20 @@ def answer(
             return respond(
                 "uncertain", "指定位置接近可見線段邊界，像素誤差會影響是否可查。", code="OUTSIDE_VISIBLE_DOMAIN"
             )
-        ys = [line.estimate.at(x)]
-        for mx, my in product(_perturbed(xaxis), _perturbed(yaxis)):
-            ys.extend(candidate.at(x) for candidate in _lines(line, mx, my))
+        ys = [candidate.at(x) for candidate in _samples(line, xaxis, yaxis)]
+        if not all(isfinite(value) for value in ys):
+            return respond("uncertain", "無法可靠估算 y，請核對線條與刻度。", code="UNSTABLE_READ_Y")
         ymin, ymax = _range(ys)
+        sensitivity = Sensitivity(y_range=(ymin, ymax), perturbations=len(ys) - 1)
+        if config.verify_sensitivity and (
+            not _within(ymin, ydomain)
+            or not _within(ymax, ydomain)
+            or ymax - ymin > ytick * config.sensitivity_fraction
+        ):
+            return respond(
+                "uncertain", "像素誤差使 y 的估計範圍過大或超出圖框，請核對線條與刻度。",
+                code="UNSTABLE_READ_Y", sensitivity=sensitivity,
+            )
         yp = _places(ytick, ymax - ymin)
         xp = max(0, min(8, len(f"{x:.8f}".rstrip("0").partition(".")[2])))
         text = f"{line.display_name}在 x 等於 {describe_number(x, xp)} 時，y 約為 {describe_number(y, yp)}。"
@@ -301,7 +311,7 @@ def answer(
             "answered",
             text,
             values=Values(x=x, y=y, series_id=line.id),
-            sensitivity=Sensitivity(y_range=(ymin, ymax), perturbations=len(ys) - 1),
+            sensitivity=sensitivity,
             precision={"x": xp, "y": yp},
         )
 

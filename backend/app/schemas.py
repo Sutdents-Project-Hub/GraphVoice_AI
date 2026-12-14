@@ -230,6 +230,13 @@ class Comparison(Model):
     difference_range: Interval | None = None
 
 
+class TracePoint(Model):
+    x: FiniteFloat
+    status: Status
+    display_text: str
+    comparison: Comparison | None
+
+
 class Result(Model):
     result_id: UUID = Field(default_factory=uuid4)
     scene_id: UUID

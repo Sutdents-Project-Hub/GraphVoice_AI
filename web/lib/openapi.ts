@@ -158,6 +158,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/scenes/{scene_id}/trace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Trace */
+        get: operations["trace_v1_scenes__scene_id__trace_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/scenes/{scene_id}/questions": {
         parameters: {
             query?: never;
@@ -825,6 +842,19 @@ export interface components {
             /** Evidence Id */
             evidence_id: string;
         };
+        /** TracePoint */
+        TracePoint: {
+            /** X */
+            x: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "answered" | "no_visible_intersection" | "uncertain" | "unsupported" | "needs_clarification" | "needs_review" | "out_of_domain" | "error";
+            /** Display Text */
+            display_text: string;
+            comparison: components["schemas"]["Comparison"] | null;
+        };
         /** Transcript */
         Transcript: {
             /** Text */
@@ -1149,6 +1179,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SceneResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    trace_v1_scenes__scene_id__trace_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-GraphVoice-Session": string;
+            };
+            path: {
+                scene_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TracePoint"][];
                 };
             };
             /** @description Validation Error */

@@ -17,6 +17,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from .evaluation_summary import EvaluationSummary, load_summary
 from .examples import EXAMPLES, example_png, examples
+from .exploration import trace_points
 from .intent import beyond_scope, clarify, understand
 from .math_engine import QualityError, answer
 from .providers import MAX_AUDIO_BYTES, Providers, ProviderUnavailable
@@ -29,6 +30,7 @@ from .schemas import (
     SceneResponse,
     SpeechRequest,
     TeacherInput,
+    TracePoint,
     Transcript,
 )
 from .vision import MAX_IMAGE_BYTES, ImageError, normalize, parse
@@ -298,6 +300,14 @@ def correction(
     if not store.add(corrected, parent_id=scene_id):
         raise HTTPException(404, "EXPIRED_SCENE")
     return SceneResponse(scene=corrected.scene, request_id=request.state.request_id)
+
+
+@app.get("/v1/scenes/{scene_id}/trace")
+def trace(scene_id: UUID, x_graphvoice_session: session_header) -> list[TracePoint]:
+    entry = store.get(scene_id, x_graphvoice_session)
+    if not entry:
+        raise HTTPException(404, "EXPIRED_SCENE")
+    return trace_points(entry.parsed.scene)
 
 
 @app.post("/v1/scenes/{scene_id}/questions")

@@ -30,6 +30,19 @@ export function formatQuestionNumber(value: number): string {
   return new Intl.NumberFormat("en-US", { useGrouping: false, maximumFractionDigits: 8 }).format(value);
 }
 
+// Prefer a short, editable x safely inside the longest jointly visible segment.
+export function suggestedX(domain: NumericInterval): string | undefined {
+  const [low, high] = domain;
+  const margin = (high - low) / 8;
+  const inside = (value: number) => low + margin < value && value < high - margin;
+  if (inside(2)) return "2";
+  const middle = (low + high) / 2;
+  for (let decimals = 0; decimals <= 8; decimals++) {
+    const x = Number(middle.toFixed(decimals));
+    if (inside(x)) return formatQuestionNumber(x);
+  }
+}
+
 export function commonVisibleXDomain(series: unknown[]): NumericInterval | undefined {
   if (series.length !== 2) return undefined;
   const intervals = series.map((item) => {

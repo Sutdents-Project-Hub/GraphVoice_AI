@@ -89,6 +89,34 @@ def fetch(output: Path) -> None:
     print(f"fetched {len(lock)} images")
 
 
+def demo(output: Path) -> None:
+    """Recreate the two licensed demo inputs without changing any locks."""
+    lock = json.loads(LOCK.read_text())
+    images = {}
+    for entry in lock["images"][:2]:
+        url = entry["rendered_url"]
+        name = entry["image_id"]
+        if (not url.startswith("https://thumb.wikimedia.org/") or name not in ("open-001", "open-002")
+                or entry["license"] != "CC BY 3.0"):
+            raise ValueError("Unexpected demo metadata")
+        data = _get(url)
+        if hashlib.sha256(data).hexdigest() != entry["rendered_sha256"]:
+            print(f"{name}: rendered bytes changed. Checking the exact normalized PNG before saving.")
+        with Image.open(io.BytesIO(data)) as source:
+            canvas = Image.new("RGBA", source.size, "white")
+            canvas.alpha_composite(source.convert("RGBA"))
+        buf = io.BytesIO()
+        canvas.convert("RGB").save(buf, "PNG", optimize=False)
+        if hashlib.sha256(buf.getvalue()).hexdigest() != entry["input_sha256"]:
+            raise ValueError(f"Input changed: {name}")
+        images[name] = buf.getvalue()
+        print(name, entry["artist_html"], entry["description_url"], entry["license_url"])
+    output.mkdir(parents=True, exist_ok=False)
+    for name, image in images.items():
+        with (output / f"{name}.png").open("xb") as stream:
+            stream.write(image)
+
+
 def _sha(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -142,16 +170,23 @@ def score_item(item: dict, rows: list[dict], tolerance: float) -> list[dict]:
     return scored
 
 
-def evaluate(images: Path, output: Path) -> None:
+def evaluate(images: Path, output: Path, *, matched_only: bool = False) -> None:
     spec = json.loads(SPEC.read_text())
     lock = json.loads(LOCK.read_text())
     if lock["spec_sha256"] != _sha(SPEC):
         raise SystemExit("spec.json changed after the images were locked")
     results = []
+    excluded = []
     for item, source in zip(spec["items"], lock["images"], strict=True):
         path = images / f"{source['image_id']}.png"
-        if _sha(path) != source["input_sha256"]:
-            raise SystemExit(f"image hash mismatch: {path}")
+        actual = _sha(path)
+        if actual != source["input_sha256"]:
+            if not matched_only:
+                raise SystemExit(f"image hash mismatch: {path}")
+            excluded.append({"image_id": source["image_id"], "actual_sha256": actual,
+                             "expected_sha256": source["input_sha256"]})
+            print(f"EXCLUDED (hash mismatch): {source['image_id']}")
+            continue
         questions = [
             {"question_id": f"{source['image_id']}-{q['id']}", "question_text": q["text"]} for q in item["questions"]
         ]
@@ -169,6 +204,8 @@ def evaluate(images: Path, output: Path) -> None:
                 "questions": score_item(item, rows, spec["tolerance"]),
             }
         )
+    if not results:
+        raise SystemExit("no locked images to evaluate")
     counts: dict[str, int] = {}
     for result in results:
         if not result["scored"]:
@@ -181,6 +218,8 @@ def evaluate(images: Path, output: Path) -> None:
         "spec_sha256": _sha(SPEC),
         "lock_sha256": _sha(LOCK),
         "images": len(results),
+        "locked_images": len(lock["images"]),
+        "excluded": excluded,
         "scored_images": sum(r["scored"] for r in results),
         "counts": counts,
         "results": results,
@@ -192,16 +231,21 @@ def evaluate(images: Path, output: Path) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("demo").add_argument("--output", type=Path, required=True)
     fetch_cmd = sub.add_parser("fetch")
     fetch_cmd.add_argument("--output", type=Path, required=True)
     eval_cmd = sub.add_parser("evaluate")
     eval_cmd.add_argument("--images", type=Path, required=True)
     eval_cmd.add_argument("--output", type=Path, required=True)
+    eval_cmd.add_argument("--matched-only", action="store_true",
+                          help="Report and exclude changed images without changing the lock or scoring new bytes.")
     args = parser.parse_args()
-    if args.command == "fetch":
+    if args.command == "demo":
+        demo(args.output)
+    elif args.command == "fetch":
         fetch(args.output)
     else:
-        evaluate(args.images, args.output)
+        evaluate(args.images, args.output, matched_only=args.matched_only)
 
 
 if __name__ == "__main__":
