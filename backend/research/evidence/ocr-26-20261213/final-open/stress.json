@@ -1,0 +1,253 @@
+{
+  "counts": {
+    "correct": 18
+  },
+  "results": [
+    {
+      "source": "open-001",
+      "variant": 90,
+      "input_sha256": "3211bec390c6a37924c43f343b18fae56a49e8feb5d0901f48129800629d0eaf",
+      "scores": [
+        {
+          "question_id": "intersection",
+          "status": "answered",
+          "values": {
+            "x": 2.001051860252936,
+            "y": 4.002738287189704,
+            "series_id": null
+          },
+          "outcome": "correct",
+          "reason_codes": []
+        },
+        {
+          "question_id": "read_y_a",
+          "status": "answered",
+          "values": {
+            "x": 1.5,
+            "y": 4.503509419279256,
+            "series_id": "series_a"
+          },
+          "outcome": "correct",
+          "reason_codes": []
+        },
+        {
+          "question_id": "read_y_b",
+          "status": "answered",
+          "values": {
+            "x": 3.0,
+            "y": 0.01356445218257818,
+            "series_id": "series_b"
+          },
+          "outcome": "correct",
+          "reason_codes": []
+        }
+      ]
+    },
+    {
+      "source": "open-001",
+      "variant": 110,
+      "input_sha256": "56dcf0b80717c8f1a62ed1d4a9d98e3a2ede186acc948f51e2211e6858d4cafe",
+      "scores": [
+        {
+          "question_id": "intersection",
+          "status": "answered",
+          "values": {
+            "x": 2.0018762337096074,
+            "y": 4.00445514394017,
+            "series_id": null
+          },
+          "outcome": "correct",
+          "reason_codes": []
+        },
+        {
+          "question_id": "read_y_a",
+          "status": "answered",
+          "values": {
+            "x": 1.5,
+            "y": 4.5064490304686355,
+            "series_id": "series_a"
+          },
+          "outcome": "correct",
+          "reason_codes": []
+        },
+        {
+          "question_id": "read_y_b",
+          "status": "answered",
+          "values": {
+            "x": 3.0,
+            "y": 0.012965511260473406,
+            "series_id": "series_b"
+          },
+          "outcome": "correct",
+          "reason_codes": []
+        }
+      ]
+    },
+    {
+      "source": "open-001",
+      "variant": "jpeg95",
+      "input_sha256": "dc00a264fd00eae11a72151ee216901183f22730e598c5b09843187535e7a6b0",
+      "scores": [
+        {
+          "question_id": "intersection",
+          "status": "answered",
+          "values": {
+            "x": 2.000469638847977,
+            "y": 4.009126060043813,
+            "series_id": null
+          },
+          "outcome": "correct",
+          "reason_codes": []
+        },
+        {
+          "question_id": "read_y_a",
+          "status": "answered",
+          "values": {
+            "x": 1.5,
+            "y": 4.509520299427186,
+            "series_id": "series_a"
+          },
+          "outcome": "correct",
+          "reason_codes": []
+        },
+        {
+          "question_id": "read_y_b",
+          "status": "answered",
+          "values": {
+            "x": 3.0,
+            "y": 0.011601145027746895,
+            "series_id": "series_b"
+          },
+          "outcome": "correct",
+          "reason_codes": []
+        }
+      ]
+    },
+    {
+      "source": "open-002",
+      "variant": 90,
+      "input_sha256": "d75a674c11af0071b052d874a2eee9e516f2caa9557868f885a0d64755c6d5d9",
+      "scores": [
+        {
+          "question_id": "intersection",
+          "status": "no_visible_intersection",
+          "values": {
+            "x": null,
+            "y": null,
+            "series_id": null
+          },
+          "outcome": "correct",
+          "reason_codes": [
+            "OUTSIDE_VISIBLE_DOMAIN"
+          ]
+        },
+        {
+          "question_id": "read_y_a",
+          "status": "answered",
+          "values": {
+            "x": 0.0,
+            "y": -2.3357317840398832,
+            "series_id": "series_a"
+          },
+          "outcome": "correct",
+          "reason_codes": []
+        },
+        {
+          "question_id": "read_y_b",
+          "status": "answered",
+          "values": {
+            "x": 3.0,
+            "y": 1.0004153615202291,
+            "series_id": "series_b"
+          },
+          "outcome": "correct",
+          "reason_codes": []
+        }
+      ]
+    },
+    {
+      "source": "open-002",
+      "variant": 110,
+      "input_sha256": "b9093bd18b1f07c2495a427ff0525d723520a256d294177aed3316b143c28596",
+      "scores": [
+        {
+          "question_id": "intersection",
+          "status": "no_visible_intersection",
+          "values": {
+            "x": null,
+            "y": null,
+            "series_id": null
+          },
+          "outcome": "correct",
+          "reason_codes": [
+            "OUTSIDE_VISIBLE_DOMAIN"
+          ]
+        },
+        {
+          "question_id": "read_y_a",
+          "status": "answered",
+          "values": {
+            "x": 0.0,
+            "y": -2.3312222051083307,
+            "series_id": "series_a"
+          },
+          "outcome": "correct",
+          "reason_codes": []
+        },
+        {
+          "question_id": "read_y_b",
+          "status": "answered",
+          "values": {
+            "x": 3.0,
+            "y": 1.00198348522017,
+            "series_id": "series_b"
+          },
+          "outcome": "correct",
+          "reason_codes": []
+        }
+      ]
+    },
+    {
+      "source": "open-002",
+      "variant": "jpeg95",
+      "input_sha256": "34cc58299fe5e2f8957a0aa5450dbf90e2aaf8363b541697a33d6cb14b08babe",
+      "scores": [
+        {
+          "question_id": "intersection",
+          "status": "no_visible_intersection",
+          "values": {
+            "x": null,
+            "y": null,
+            "series_id": null
+          },
+          "outcome": "correct",
+          "reason_codes": [
+            "OUTSIDE_VISIBLE_DOMAIN"
+          ]
+        },
+        {
+          "question_id": "read_y_a",
+          "status": "answered",
+          "values": {
+            "x": 0.0,
+            "y": -2.3365872620114363,
+            "series_id": "series_a"
+          },
+          "outcome": "correct",
+          "reason_codes": []
+        },
+        {
+          "question_id": "read_y_b",
+          "status": "answered",
+          "values": {
+            "x": 3.0,
+            "y": 0.9978738826946549,
+            "series_id": "series_b"
+          },
+          "outcome": "correct",
+          "reason_codes": []
+        }
+      ]
+    }
+  ]
+}

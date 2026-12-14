@@ -40,11 +40,23 @@ docker compose down      # 結束並移除容器
 ### 可以處理的圖
 
 - 清楚的單張 PNG／JPEG，白底，繪圖區至少約 360 × 360 像素。支援矩形圖框、有左軸與下軸的 L 型開放圖框，以及座標軸在圖內交叉的十字軸。矩形與 L 型須能讀取下側與左側數字刻度；十字軸的刻度數字貼在軸旁，正負刻度推得的原點須與交叉處一致。
-- 程式合成圖之外，第三方真實教材的自動讀刻度仍有限：兩張符合範圍的開放教科書圖目前都轉教師核對（見[研究評測](docs/research-evaluation.md#2026-11-30-十字座標軸與第三方開放授權圖)）。
+- [2.6.1 教材與新圖實測](docs/research-evaluation.md#教材與新圖複驗)。兩張 Matematica C3 原圖自動答對 6/6，追加縮放與壓縮答對 30/36。另一冊 OpenStax 首測五張全拒答，改善後同圖有四張通過交點及查值。全新合成圖答對 78/120，錯答 0，仍有 42 題未答。請保留原圖，避免壓縮、裁掉刻度或遮住原點。
+
 - 兩條顏色可分辨的連續非垂直直線。每軸需要至少三個可讀的線性刻度，支援負值、非零起點和十進位小數。查詢限於線條可見範圍。
 - 教師可在原圖點選圖框角點、刻度位置與直線端點，也可用鍵盤編輯座標。核對後另建場景，答案附來源與修正紀錄。
 - 朗讀由使用者主動啟動。本機轉寫使用繁中數學提示詞，逐字稿可核對和更正後再送出。語音不可用時，原圖、查詢及回答文字仍可操作。
 - 在兩線共同可見範圍內，可用方向鍵沿 x 軸比較。離線雙音提示需手動開啟，可隨時停止。工作台亦可載入封存評測、消融、分母及檔案雜湊。
+
+### 上傳開放教材
+
+使用「從裝置選擇圖片」上傳 `backend/research/generated/textbook-demo/open-001.png`，問「線 A 在 x=1.5 時，y 是多少？」再查交點。換 `open-002.png` 比較。兩張都要看見「自動解析模式」。若此機沒有圖檔，在 `backend/` 執行 `.venv/bin/python -m scripts.evaluate_open_materials demo --output research/generated/textbook-demo`。下載需網路，程式會核對疊白底後的 PNG 雜湊，拒絕覆寫資料夾。原圖與[展示流程](docs/competition.md#實際教材示範)均可離線使用。
+
+兩圖為 Dimitrios Vrettos 的 [fig005](https://commons.wikimedia.org/wiki/File:Algebra1_stm_fig005_car.svg) 與 [fig006](https://commons.wikimedia.org/wiki/File:Algebra1_stm_fig006_car.svg)，採 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)，Wikimedia Commons 轉圖後疊白底。OpenStax 經 LibreTexts 的 [例題](backend/research/books-independent/README.md)及[習題](backend/research/books-transfer/README.md)依頁面標示採 CC BY 4.0，測試用整圖等比例放大三倍。原始教材圖不納入版本控制。
+## 決賽試用
+
+雙擊 `開啟展示.command` 後，先選「相交的兩條直線」。可用「直接提問」跳到輸入框，Enter 送出，Shift + Enter 換行。查「線 A 在 x=2 時，y 是多少？」後，選「前往聽圖」再按「聽兩線走勢」。先 A 後 B，越高代表 y 越大。按 Esc 停止，再問「另一條呢？」仍會沿用上一題的 x。指定 y 反查 x 會請你重述。工作台只對通過檢查的圖開放提問。
+
+若想自己出題，直接用瀏覽器開 [離線數學實驗](docs/delivery/graph-lab.html)。選兩個截距，手算交點，再上傳正常圖。清除後換上只改錯一個刻度的圖。練習紀錄自行填寫、另存本機。參考[三分鐘演練](docs/competition.md#三分鐘展示)與[決賽版實測](docs/research-evaluation.md#決賽版實測)，留意教材辨識限制。
 
 ## 驗證與評測
 

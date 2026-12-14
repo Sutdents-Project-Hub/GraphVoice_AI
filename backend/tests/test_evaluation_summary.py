@@ -15,6 +15,8 @@ def test_evaluation_summary_uses_real_public_aggregates():
     assert [run["run_id"] for run in payload["runs"]] == list(evaluation_summary.CHART_ARCHIVES)
     for run in payload["runs"]:
         root = evaluation_summary.EVIDENCE_ROOT / run["run_id"]
+        if run["run_id"] in ("fresh-before", "fresh-patch"):
+            root = evaluation_summary.EVIDENCE_ROOT / "ocr-26-20261213" / run["run_id"]
         summary = (root / "summary.json").read_bytes()
         assert run["summary_sha256"] == hashlib.sha256(summary).hexdigest()
         assert run["manifest_sha256"] == hashlib.sha256((root / "manifest.json").read_bytes()).hexdigest()
@@ -65,3 +67,23 @@ def test_supplementary_condition_requires_matching_frozen_dataset(tmp_path, monk
     with TestClient(app) as client:
         payload = client.get("/v1/evaluation-summary").json()
     assert [row["id"] for row in payload["runs"][0]["conditions"]] == ["B"]
+
+
+def test_changed_fresh_data_cannot_be_compared(tmp_path, monkeypatch):
+    for name in evaluation_summary.FRESH_PAIR:
+        target = tmp_path / "ocr-26-20261213" / name
+        target.mkdir(parents=True)
+        source = evaluation_summary.EVIDENCE_ROOT / "ocr-26-20261213" / name
+        for file in ("summary.json", "manifest.json"):
+            (target / file).write_bytes((source / file).read_bytes())
+    monkeypatch.setattr(evaluation_summary, "EVIDENCE_ROOT", tmp_path)
+    assert [r.run_id for r in evaluation_summary.load_summary().runs] == ["fresh-before", "fresh-patch"]
+    patch = tmp_path / "ocr-26-20261213" / "fresh-patch"
+    manifest = json.loads((patch / "manifest.json").read_text())
+    manifest["dataset"]["questions.jsonl"] = "0" * 64
+    encoded = json.dumps(manifest).encode()
+    (patch / "manifest.json").write_bytes(encoded)
+    report = json.loads((patch / "summary.json").read_text())
+    report["output_hashes"]["manifest.json"] = hashlib.sha256(encoded).hexdigest()
+    (patch / "summary.json").write_text(json.dumps(report))
+    assert [r.run_id for r in evaluation_summary.load_summary().runs] == ["fresh-before"]

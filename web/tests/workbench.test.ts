@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { commonVisibleXDomain, formatQuestionNumber, pickImagePoint, projectValueToPixel, stepValue, visibleRangesLabel } from "../lib/workbench";
+import { commonVisibleXDomain, formatQuestionNumber, pickImagePoint, projectValueToPixel, stepValue, suggestedX, visibleRangesLabel } from "../lib/workbench";
 
 describe("工作台圖面座標工具", () => {
+  it("依圖內區間取適合練習的 x，不固定拿圖外的 2 或被遮住的點", () => {
+    expect(suggestedX([4, 16])).toBe("10");
+    expect(suggestedX([-6, 6])).toBe("2");
+    expect(suggestedX([-0.035, -0.025])).toBe("-0.03");
+    expect(suggestedX([1e-10, 2e-10])).toBeUndefined();
+  });
+
   it("將縮放後圖片內點擊位置換算成原圖像素", () => {
     expect(pickImagePoint(150, 125, { left: 50, top: 25, width: 200, height: 200 }, 800, 600)).toEqual({ x: 400, y: 300 });
     expect(pickImagePoint(49, 125, { left: 50, top: 25, width: 200, height: 200 }, 800, 600)).toBeUndefined();

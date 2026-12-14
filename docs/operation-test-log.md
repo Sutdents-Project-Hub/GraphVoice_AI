@@ -58,3 +58,53 @@ pnpm test:e2e
 # backend/（需先啟動後端）
 .venv/bin/python -m scripts.voice_walkthrough --output research/runs/voice-walkthrough-<日期>
 ```
+
+## 決賽版操作實測
+
+2026-12-13，Codex 在 macOS 26.4、Chrome 159.0.8154.59、Node 24.16.0、pnpm 11.16.0 下操作本機正式建置。Next.js 3215 與 FastAPI 8100 只開放本機，視覺與意圖雲端服務關閉。
+
+| 測試 | 可核對的結果 |
+|---|---|
+| `web/` 的 `pnpm test:e2e` | 18/18 通過，無跳過。涵蓋鍵盤、200% 放大、320 px、axe 重大及嚴重問題檢查、教師核對、清除、朗讀與雙音互斥。1440、1024、768、390 px 的各 9 個畫面狀態均過版面檢查。先前 390 px 的證據行孤字已修正。 |
+| [新增端對端案例](../web/e2e/finals.spec.ts) | 反查不顯示座標。聽走勢、Esc、方向鍵、展開 11 點後，沒有額外問答請求。追問另一條沿用 x=2，再換線指定 x=3。以同一檔名分別上傳正常和錯刻度圖，後者顯示 x 刻度矛盾並隱藏舊答案。練習文字檔可下載，換截距清空表單。 |
+| `node e2e/verify-practice.mjs` | Chrome 下載 a、b 各 −2 到 2 的 25 組練習圖，使用同一檔名上傳本機 API。每張各問交點及 x=0 時 A、B 的值，75/75 題兩軸絕對誤差均小於 0.1。每張對照圖把中央 x 刻度 0 印為 1，25/25 張回 `X_TICK_RESIDUAL` 且未通過校驗。只代表這個字型和版型。 |
+| `node e2e/verify-practice.mjs "$IMAGE_DIR"` | 兩張開放教材自動解析均未開放問答。用教師表單重播原圖取點、按 Enter 問題，6/6 題符合原規格且顯示教師來源，清除回 204。[詳見教師模擬](research-evaluation.md#決賽版實測)。 |
+| `backend/` 的 `.venv/bin/python -m scripts.voice_walkthrough --output "$OUT"` | 系統美佳合成六句，Whisper 轉寫後不更正，逐字一致 2/6、有回覆 6/6、成功取得朗讀 WAV 6/6。例如「陡」轉成「抖」，「概述」轉成「蓋數」。[逐句紀錄](../backend/research/evidence/voice-walkthrough-20261213/summary.json)可核對數字及追問。 |
+
+複評後修正澄清用語，指定 y 反查 x 才提示反查。若同問兩條線，提示選一條或改問高低。輸入分數時提示用整數或小數。另重跑 `pnpm test:e2e e2e/finals.spec.ts` 2/2 通過，包含輸入「線 A 在 x=1 和線 B 呢」與「線A在x為1/2時」的顯示及朗讀文字檢查。前述 18/18 為修詞前的完整跑測。
+
+測試檔的欄位填寫、聲音及按鍵由程式執行。沒有以真人聲音測試，沒有驗證實體喇叭、麥克風或 VoiceOver／NVDA 的實際報讀順序。axe 檢查不能代替視障學生使用回饋。
+
+## 教材版操作實測
+
+2026-12-13，解析器 2.5.0，本機 Chrome 正式版、FastAPI、外部推論關閉，Codex 執行。壓縮與解析失敗另見[教材版實測](research-evaluation.md#教材版實測)。
+
+- `pnpm test:e2e` 18/18，含 320px、200% 縮放、鍵盤、清除、焦點、走勢、錯刻度與 axe。Vitest 8/8、lint、typecheck 通過。
+- `node e2e/verify-practice.mjs ../backend/research/generated/textbook-demo` 用相同檔名從上傳入口讀兩張教材，Enter 提問。自動模式各 3/3。再以教師表單清空預填刻度、填入之前取點重播，教師模式另各 3/3。核對每題來源、數值或無交點及清除回 204。教師模式是模擬，未計入自動結果。
+- 另以 Meijia 合成兩圖各三題，經 TestClient 送往本機 Whisper，再把實際逐字稿直接送問答與朗讀，無原文回填。原題[答對 4/6](../backend/research/evidence/books-20261213/open/voice.json)。兩次把「3 時」轉成 30，兩次均回可查範圍。見此失敗後改用[短問句](../backend/research/evidence/books-20261213/open/short.json)，同題答對 6/6。忽略部分空白標點後逐字吻合各為 0/6、2/6。兩組 12/12 回傳可解碼、有時長的 WAV。語音模型和設定相同，只有說法變動，不能主張模型變好。
+- 這是單一合成音色的小樣本。沒有實體麥克風、人工聽辨、VoiceOver、NVDA 或視障參與者驗收。操作時仍應先確認逐字稿。
+
+在已取得展示圖與本機語音模型的 macOS，從 `backend/` 重跑兩組語音。每次執行會在測試結束時清除場景及暫存音檔。
+
+```bash
+export PYTHONPATH=. GRAPHVOICE_AI_ENABLED=false GRAPHVOICE_REQUEST_BUDGET=0
+export GRAPHVOICE_ASR=local_whisper GRAPHVOICE_TTS=system
+.venv/bin/python research/books-independent/voice.py
+.venv/bin/python research/books-independent/voice.py --short
+```
+
+### 2.5.1 複評後重測
+
+重新執行上方 Chrome 流程，完整 18/18。原圖自動及教師輸入各 6/6，全部確認來源與答案。後端 178/178，Ruff、mypy 通過。縮圖與壓縮另見[修補版實測](research-evaluation.md#251-複評後回歸)。
+
+同一環境重跑合成語音。[原題 4/6](../backend/research/evidence/books-20261213/patch/open/voice.json)與[短問句 6/6](../backend/research/evidence/books-20261213/patch/open/short.json)，逐字稿、回傳值、語音長度與 2.5.0 記錄一致。
+
+### 2.6.1 本機回歸
+
+2026-12-13，Codex 重跑 `python -m pytest -q -p no:cacheprovider` 189/189，一則 Starlette TestClient 棄用提醒。Ruff、mypy 通過。前端沿用現有正式建置，未修改介面。以 `pnpm start` 和本機 FastAPI 執行 `node e2e/verify-practice.mjs ../backend/research/generated/textbook-demo`。兩張原圖自動與教師模式各 6/6。第一張交點約 (2, 4)，第二張回報無可見交點。教師輸入為自動化模擬。
+
+接著 `pnpm test:e2e` 18/18，涵蓋實際上傳、追問、鍵盤、停止音調、320 px 和 200% 縮放等檢查。axe 只涵蓋測試指定的頁面狀態。本輪未測實體麥克風、讀屏、真人或重跑合成語音，先前語音數字保留於各自版本。教材離線實驗見[複驗](research-evaluation.md#教材與新圖複驗)。
+
+#### 只讀評分後的摘要修正
+
+工作台與決賽講稿改為 20261228 的 fresh-before、fresh-patch 同批比較。重新執行後端 pytest 190/190，包含資料指紋不同不得展示新版對照。Ruff、mypy、pip check 和 git diff --check 通過。前端重跑 pnpm lint、typecheck、test（8/8）、build，啟動此次正式建置重跑完整 pnpm test:e2e（18/18）。新增 Chrome 檢查在 320 px 展開面板確認 2.5.1 到 2.6.1 的答對題數 69/120 到 78/120、錯答 0、未答 42、範圍外安全拒答 12/12，並通過該頁 axe 檢查。此修正沒有改動解析器，未再作模擬評分。

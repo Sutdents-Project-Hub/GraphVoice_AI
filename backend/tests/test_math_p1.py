@@ -99,6 +99,44 @@ def test_grouped_x_values_are_not_truncated():
     assert understand("x = 1,00 時，哪條線比較高？", scene, None).intent == "clarify"
 
 
+def test_read_y_rejects_wide_sensitivity_and_preserves_ablation():
+    scene = scene_with_lines()
+    first, second = scene.series
+    scene = scene.model_copy(update={"series": [first.model_copy(update={"error_px": 60}), second]})
+    intent = understand("線 A 在 x=2 時，y 是多少？", scene, None)
+    result = answer(scene, intent)
+    assert result.status == "uncertain" and result.values.x is result.values.y is None
+    assert result.sensitivity and result.sensitivity.perturbations == 64
+    low, high = result.sensitivity.y_range
+    assert high - low == pytest.approx(3.075)
+    assert scene.axes.y.main_tick * DEFAULT_CONFIG.sensitivity_fraction == 1.5
+    assert answer(scene, intent, config=replace(DEFAULT_CONFIG, verify_sensitivity=False)).values.y == 3
+
+
+def test_read_y_exact_threshold_uses_configured_tick_fraction():
+    # 600 px cover 150 units. With 29 px line error and 1 px axis error,
+    # the total span is 2 * 30 * 0.25 = 15, exactly 20% of a 75-unit tick.
+    scene = scene_with_lines(first=(0, 0), domain=(-75, 75), ydomain=(-75, 75))
+    first, second = scene.series
+    scene = scene.model_copy(update={"series": [first.model_copy(update={"error_px": 29}), second]})
+    intent = understand("線 A 在 x=0 時？", scene, None)
+    exact = answer(scene, intent)
+    assert exact.status == "answered" and exact.sensitivity.y_range == (-7.5, 7.5)
+    strict = answer(scene, intent, config=replace(DEFAULT_CONFIG, sensitivity_fraction=0.19))
+    assert strict.status == "uncertain" and strict.values.y is None
+
+
+def test_read_y_visible_x_endpoints_and_perturbed_y_outside_frame():
+    scene = scene_with_lines()
+    assert query(scene, "A 線在 x=-5 時？").values.y == -0.5
+    assert query(scene, "A 線在 x=10 時？").values.y == 7
+    assert query(scene, "B 線在 x=-5 時？").status == "out_of_domain"
+    boundary = query(scene, "B 線在 x=-4 時？")
+    assert boundary.status == "uncertain" and boundary.values.y is None
+    low, high = boundary.sensitivity.y_range
+    assert low < 10 < high and high - low < scene.axes.y.main_tick * DEFAULT_CONFIG.sensitivity_fraction
+
+
 def test_intent_ambiguity_and_strict_schema():
     scene = scene_with_lines()
     for text in (

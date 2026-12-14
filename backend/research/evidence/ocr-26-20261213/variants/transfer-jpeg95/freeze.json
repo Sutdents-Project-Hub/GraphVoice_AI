@@ -1,0 +1,59 @@
+{
+  "images": {
+    "book-001.png": "a8e55a9452aafaacd433abec7d648103f5b8b3ea56513874bdce385d16e5717e",
+    "book-002.png": "8e2537f2a70dee72e336f6eaeb8c55d1e98958912a5fa1062ade51758b60ceaa",
+    "book-003.png": "61f70b8b3d298d3d9c2c24ee8dd68c341ec323f656e4182075d77967893bd9aa"
+  },
+  "questions": [
+    [
+      {
+        "question_id": "book-001-0",
+        "question_text": "A 線和 B 線的交點座標是多少？"
+      },
+      {
+        "question_id": "book-001-1",
+        "question_text": "線 A 在 x=1 時，y 是多少？"
+      },
+      {
+        "question_id": "book-001-2",
+        "question_text": "線 B 在 x=1 時，y 是多少？"
+      }
+    ],
+    [
+      {
+        "question_id": "book-002-0",
+        "question_text": "A 線和 B 線的交點座標是多少？"
+      },
+      {
+        "question_id": "book-002-1",
+        "question_text": "線 A 在 x=-1 時，y 是多少？"
+      },
+      {
+        "question_id": "book-002-2",
+        "question_text": "線 B 在 x=-1 時，y 是多少？"
+      }
+    ],
+    [
+      {
+        "question_id": "book-003-0",
+        "question_text": "A 線和 B 線的交點座標是多少？"
+      },
+      {
+        "question_id": "book-003-1",
+        "question_text": "線 A 在 x=1 時，y 是多少？"
+      },
+      {
+        "question_id": "book-003-2",
+        "question_text": "線 B 在 x=1 時，y 是多少？"
+      }
+    ]
+  ],
+  "protocol": {
+    "spec.json": "e33b2f808b24cff3f76fcf7a194bce121d39a7c844da34612d63057bffc8a547",
+    "README.md": "32eb96fa3e5eae9b19da167e0fcd29535fbd89a4e709ee93c9e6083466a10115",
+    "fetch.py": "1a5d65276d3b22d205588d935f504549bf2660f69cf4f27ba2cb085d9204225b",
+    "run.py": "d0a25b33a775b572b946e8d9e7df0421d7eabcea29ee6786aed22d329e7edf9f"
+  },
+  "variant": "transfer-jpeg95",
+  "variant_manifest_sha256": "f690e234226fed255c788f4ceda1e2bb32b94292a3f3c79c2a8ab60d8dbe006b"
+}

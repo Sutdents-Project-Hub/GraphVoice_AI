@@ -267,6 +267,10 @@ test("評測證據可展開讀取，320px 無水平溢出且 axe 無嚴重問題
   await page.getByRole("button", { name: "載入評測證據" }).click();
   await expect(page.getByRole("heading", { name: "封存評測與消融證據" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "holdout-20261127-v1" })).toBeVisible({ timeout: 30_000 });
+  const comparison = page.locator(".evaluation-highlights").filter({ hasText: "2.5.1 和 2.6.1" });
+  await expect(comparison).toContainText("69 / 120 到 78 / 120");
+  await expect(comparison).toContainText("錯答 0 題，未答 42 題");
+  await expect(comparison).toContainText("安全拒答 12 / 12");
   await expect(page.getByText("未執行", { exact: true }).first()).toBeVisible();
   const dimensions = await page.evaluate(() => ({ scrollWidth: document.documentElement.scrollWidth, clientWidth: document.documentElement.clientWidth }));
   expect(dimensions.scrollWidth).toBeLessThanOrEqual(dimensions.clientWidth);

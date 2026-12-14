@@ -1,0 +1,86 @@
+[
+  {
+    "image": "open-001",
+    "question": "A 線和 B 線的交點座標是多少？",
+    "heard": "和線漢,比線的交點,座標是多少?",
+    "exact": false,
+    "correct": true,
+    "status": "answered",
+    "answer": "圖內交點約在 x 等於 2，y 等於 4。",
+    "values": [
+      2.002882525355164,
+      4.002024563837384
+    ],
+    "seconds": 3.65
+  },
+  {
+    "image": "open-001",
+    "question": "線 A 在 x=1.5 時，y 是多少？",
+    "heard": "線 A在 x等於 1.50, y是多少?",
+    "exact": false,
+    "correct": true,
+    "status": "answered",
+    "answer": "A在 x 等於 1.5 時，y 約為 4.5。",
+    "values": [
+      1.5,
+      4.5048195996676865
+    ],
+    "seconds": 4.11
+  },
+  {
+    "image": "open-001",
+    "question": "線 B 在 x=3 時，y 是多少？",
+    "heard": "線 B、在 x等於 30, y是多少?",
+    "exact": false,
+    "correct": false,
+    "status": "out_of_domain",
+    "answer": "B 的可查 x 約為 1.3 到 3.4。",
+    "values": [
+      null,
+      null
+    ],
+    "seconds": 3.42
+  },
+  {
+    "image": "open-002",
+    "question": "A 線和 B 線的交點座標是多少？",
+    "heard": "和線漢,比線的交點,座標是多少?",
+    "exact": false,
+    "correct": true,
+    "status": "no_visible_intersection",
+    "answer": "兩條線共同可見的範圍內沒有找到交點。",
+    "values": [
+      null,
+      null
+    ],
+    "seconds": 3.96
+  },
+  {
+    "image": "open-002",
+    "question": "線 A 在 x=0 時，y 是多少？",
+    "heard": "線 A在 x等於 0時, y是多少?",
+    "exact": false,
+    "correct": true,
+    "status": "answered",
+    "answer": "A在 x 等於 0 時，y 約為 -2.34。",
+    "values": [
+      0.0,
+      -2.3364817326373983
+    ],
+    "seconds": 3.97
+  },
+  {
+    "image": "open-002",
+    "question": "線 B 在 x=3 時，y 是多少？",
+    "heard": "線 B、在 x等於 30, y是多少?",
+    "exact": false,
+    "correct": false,
+    "status": "out_of_domain",
+    "answer": "B 的可查 x 約為 -3.5 到 4.2。",
+    "values": [
+      null,
+      null
+    ],
+    "seconds": 3.55
+  }
+]

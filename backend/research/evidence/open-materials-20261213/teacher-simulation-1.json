@@ -1,0 +1,108 @@
+{
+  "source": "open-001",
+  "input_sha256": "393d8c2271ce320413165900ace08dd3c2428cd1b3d62e2e488a82314acf0a86",
+  "source_mode": "teacher_prepared",
+  "manual_input": {
+    "plot_box_px": {
+      "left": 5,
+      "right": 956,
+      "top": 5,
+      "bottom": 783
+    },
+    "x_ticks": [
+      {
+        "pixel": 91,
+        "value": -2
+      },
+      {
+        "pixel": 437,
+        "value": 2
+      },
+      {
+        "pixel": 870,
+        "value": 7
+      }
+    ],
+    "y_ticks": [
+      {
+        "pixel": 92,
+        "value": 6
+      },
+      {
+        "pixel": 351,
+        "value": 3
+      },
+      {
+        "pixel": 698,
+        "value": -1
+      }
+    ],
+    "series": [
+      {
+        "display_name": "線 A",
+        "color_hex": "#ff0000",
+        "points": [
+          {
+            "x": 221,
+            "y": 49
+          },
+          {
+            "x": 887,
+            "y": 715
+          }
+        ]
+      },
+      {
+        "display_name": "線 B",
+        "color_hex": "#0000ff",
+        "points": [
+          {
+            "x": 377,
+            "y": 23
+          },
+          {
+            "x": 558,
+            "y": 749
+          }
+        ]
+      }
+    ],
+    "reason": "依開放教材可見刻線和兩色線段端點核對（AI 模擬操作）",
+    "confirmed": true
+  },
+  "questions": [
+    {
+      "question_id": "intersection",
+      "status": "answered",
+      "values": {
+        "x": 2.0025626832801398,
+        "y": 3.9965210282496146,
+        "series_id": null
+      },
+      "outcome": "correct",
+      "reason_codes": []
+    },
+    {
+      "question_id": "read_y_a",
+      "status": "answered",
+      "values": {
+        "x": 1.5,
+        "y": 4.49899156582325,
+        "series_id": "series_a"
+      },
+      "outcome": "correct",
+      "reason_codes": []
+    },
+    {
+      "question_id": "read_y_b",
+      "status": "answered",
+      "values": {
+        "x": 3.0,
+        "y": -0.0035160974661003763,
+        "series_id": "series_b"
+      },
+      "outcome": "correct",
+      "reason_codes": []
+    }
+  ]
+}

@@ -1,0 +1,203 @@
+{
+  "prediction_sha256": "0afe8549d9a1aa1ee0e341fe158e87b7a045c70e29644384e2f564cf0a5bf35e",
+  "images": 5,
+  "intersection_correct": 2,
+  "pair_correct": 2,
+  "results": [
+    {
+      "image": "book-001",
+      "intersection_correct": false,
+      "pair_correct": false,
+      "status": [
+        "needs_review",
+        "needs_review",
+        "needs_review"
+      ],
+      "predictions": [
+        {
+          "x": null,
+          "y": null,
+          "series_id": null
+        },
+        {
+          "x": null,
+          "y": null,
+          "series_id": null
+        },
+        {
+          "x": null,
+          "y": null,
+          "series_id": null
+        }
+      ],
+      "reasons": [
+        [
+          "NEEDS_REVIEW",
+          "X_UNREADABLE_TICKS",
+          "DISCONTINUOUS_SERIES"
+        ],
+        [
+          "NEEDS_REVIEW",
+          "X_UNREADABLE_TICKS",
+          "DISCONTINUOUS_SERIES"
+        ],
+        [
+          "NEEDS_REVIEW",
+          "X_UNREADABLE_TICKS",
+          "DISCONTINUOUS_SERIES"
+        ]
+      ]
+    },
+    {
+      "image": "book-002",
+      "intersection_correct": false,
+      "pair_correct": false,
+      "status": [
+        "needs_review",
+        "needs_review",
+        "needs_review"
+      ],
+      "predictions": [
+        {
+          "x": null,
+          "y": null,
+          "series_id": null
+        },
+        {
+          "x": null,
+          "y": null,
+          "series_id": null
+        },
+        {
+          "x": null,
+          "y": null,
+          "series_id": null
+        }
+      ],
+      "reasons": [
+        [
+          "NEEDS_REVIEW",
+          "Y_NONLINEAR_AXIS",
+          "DISCONTINUOUS_SERIES"
+        ],
+        [
+          "NEEDS_REVIEW",
+          "Y_NONLINEAR_AXIS",
+          "DISCONTINUOUS_SERIES"
+        ],
+        [
+          "NEEDS_REVIEW",
+          "Y_NONLINEAR_AXIS",
+          "DISCONTINUOUS_SERIES"
+        ]
+      ]
+    },
+    {
+      "image": "book-003",
+      "intersection_correct": true,
+      "pair_correct": true,
+      "status": [
+        "answered",
+        "answered",
+        "answered"
+      ],
+      "predictions": [
+        {
+          "x": 2.9828324070352674,
+          "y": -0.9907484374911535,
+          "series_id": null
+        },
+        {
+          "x": 1.0,
+          "y": 0.9916931699150022,
+          "series_id": "series_a"
+        },
+        {
+          "x": 1.0,
+          "y": -2.993947415588962,
+          "series_id": "series_b"
+        }
+      ],
+      "reasons": [
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "image": "book-004",
+      "intersection_correct": false,
+      "pair_correct": false,
+      "status": [
+        "needs_review",
+        "needs_review",
+        "needs_review"
+      ],
+      "predictions": [
+        {
+          "x": null,
+          "y": null,
+          "series_id": null
+        },
+        {
+          "x": null,
+          "y": null,
+          "series_id": null
+        },
+        {
+          "x": null,
+          "y": null,
+          "series_id": null
+        }
+      ],
+      "reasons": [
+        [
+          "NEEDS_REVIEW",
+          "DISCONTINUOUS_SERIES"
+        ],
+        [
+          "NEEDS_REVIEW",
+          "DISCONTINUOUS_SERIES"
+        ],
+        [
+          "NEEDS_REVIEW",
+          "DISCONTINUOUS_SERIES"
+        ]
+      ]
+    },
+    {
+      "image": "book-005",
+      "intersection_correct": true,
+      "pair_correct": true,
+      "status": [
+        "no_visible_intersection",
+        "answered",
+        "answered"
+      ],
+      "predictions": [
+        {
+          "x": null,
+          "y": null,
+          "series_id": null
+        },
+        {
+          "x": 2.0,
+          "y": -2.014460226320202,
+          "series_id": "series_a"
+        },
+        {
+          "x": 2.0,
+          "y": -1.0141075572034033,
+          "series_id": "series_b"
+        }
+      ],
+      "reasons": [
+        [
+          "OUTSIDE_VISIBLE_DOMAIN"
+        ],
+        [],
+        []
+      ]
+    }
+  ]
+}

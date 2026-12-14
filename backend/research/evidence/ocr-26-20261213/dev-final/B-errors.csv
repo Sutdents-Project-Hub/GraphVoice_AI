@@ -1,0 +1,16 @@
+image_id,question_id,eligible,class,status,expected,answered,correct,intent_correct,absolute_x_error,absolute_y_error,normalized_y_error,reason,parse_ms,elapsed_ms
+v5-dev-001,v5-dev-001-read_y_b,True,supported,uncertain,answerable,False,False,True,,,,UNSTABLE_READ_Y,3167.314166086726,0.2229160163551569
+v5-dev-001,v5-dev-001-intersection,True,supported,uncertain,answerable,False,False,True,,,,UNSTABLE_INTERSECTION,3167.314166086726,0.8367910049855709
+v5-dev-004,v5-dev-004-read_y_a,True,supported,needs_review,answerable,False,False,False,,,,NEEDS_REVIEW|ORIGIN_MISMATCH,1682.3239590739831,2.757666981779039
+v5-dev-004,v5-dev-004-read_y_b,True,supported,needs_review,answerable,False,False,False,,,,NEEDS_REVIEW|ORIGIN_MISMATCH,1682.3239590739831,0.08916598744690418
+v5-dev-004,v5-dev-004-intersection,True,supported,needs_review,answerable,False,False,False,,,,NEEDS_REVIEW|ORIGIN_MISMATCH,1682.3239590739831,0.6988749373704195
+v5-dev-005,v5-dev-005-read_y_b,True,supported,uncertain,answerable,False,False,True,,,,UNSTABLE_READ_Y,3386.8103330023587,0.22041599731892347
+v5-dev-006,v5-dev-006-read_y_a,True,supported,uncertain,answerable,False,False,True,,,,UNSTABLE_READ_Y,2517.1093340031803,0.4705419996753335
+v5-dev-009,v5-dev-009-read_y_a,True,supported,needs_review,answerable,False,False,False,,,,NEEDS_REVIEW|ORIGIN_MISMATCH,3922.5394999375567,0.1996250357478857
+v5-dev-009,v5-dev-009-read_y_b,True,supported,needs_review,answerable,False,False,False,,,,NEEDS_REVIEW|ORIGIN_MISMATCH,3922.5394999375567,0.0635830219835043
+v5-dev-009,v5-dev-009-intersection,True,supported,needs_review,answerable,False,False,False,,,,NEEDS_REVIEW|ORIGIN_MISMATCH,3922.5394999375567,0.04670803900808096
+v5-dev-010,v5-dev-010-read_y_a,True,supported,uncertain,answerable,False,False,True,,,,UNSTABLE_READ_Y,2102.7499169576913,0.26508409064263105
+v5-dev-013,v5-dev-013-intersection,True,supported,uncertain,answerable,False,False,True,,,,UNSTABLE_INTERSECTION,3379.872874938883,0.832833000458777
+v5-dev-015,v5-dev-015-read_y_a,True,supported,needs_review,answerable,False,False,False,,,,NEEDS_REVIEW|UNSUPPORTED_GRAPH,82.69079099409282,0.17837504856288433
+v5-dev-015,v5-dev-015-read_y_b,True,supported,needs_review,answerable,False,False,False,,,,NEEDS_REVIEW|UNSUPPORTED_GRAPH,82.69079099409282,0.058542005717754364
+v5-dev-015,v5-dev-015-intersection,True,supported,needs_review,answerable,False,False,False,,,,NEEDS_REVIEW|UNSUPPORTED_GRAPH,82.69079099409282,0.043874955736100674

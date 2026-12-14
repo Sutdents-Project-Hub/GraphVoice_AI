@@ -1,0 +1,228 @@
+{
+  "prediction_sha256": "a6aa7995c90d9ac0f59b1f3ac60e80f36587d98513acda36948388600c330730",
+  "images": 5,
+  "intersection_correct": 0,
+  "pair_correct": 0,
+  "results": [
+    {
+      "image": "book-001",
+      "intersection_correct": false,
+      "pair_correct": false,
+      "status": [
+        "needs_review",
+        "needs_review",
+        "needs_review"
+      ],
+      "predictions": [
+        {
+          "x": null,
+          "y": null,
+          "series_id": null
+        },
+        {
+          "x": null,
+          "y": null,
+          "series_id": null
+        },
+        {
+          "x": null,
+          "y": null,
+          "series_id": null
+        }
+      ],
+      "reasons": [
+        [
+          "NEEDS_REVIEW",
+          "UNSUPPORTED_GRAPH"
+        ],
+        [
+          "NEEDS_REVIEW",
+          "UNSUPPORTED_GRAPH"
+        ],
+        [
+          "NEEDS_REVIEW",
+          "UNSUPPORTED_GRAPH"
+        ]
+      ]
+    },
+    {
+      "image": "book-002",
+      "intersection_correct": false,
+      "pair_correct": false,
+      "status": [
+        "needs_review",
+        "needs_review",
+        "needs_review"
+      ],
+      "predictions": [
+        {
+          "x": null,
+          "y": null,
+          "series_id": null
+        },
+        {
+          "x": null,
+          "y": null,
+          "series_id": null
+        },
+        {
+          "x": null,
+          "y": null,
+          "series_id": null
+        }
+      ],
+      "reasons": [
+        [
+          "NEEDS_REVIEW",
+          "X_INSUFFICIENT_ANCHORS",
+          "Y_INSUFFICIENT_ANCHORS",
+          "SERIES_AMBIGUOUS"
+        ],
+        [
+          "NEEDS_REVIEW",
+          "X_INSUFFICIENT_ANCHORS",
+          "Y_INSUFFICIENT_ANCHORS",
+          "SERIES_AMBIGUOUS"
+        ],
+        [
+          "NEEDS_REVIEW",
+          "X_INSUFFICIENT_ANCHORS",
+          "Y_INSUFFICIENT_ANCHORS",
+          "SERIES_AMBIGUOUS"
+        ]
+      ]
+    },
+    {
+      "image": "book-003",
+      "intersection_correct": false,
+      "pair_correct": false,
+      "status": [
+        "needs_review",
+        "needs_review",
+        "needs_review"
+      ],
+      "predictions": [
+        {
+          "x": null,
+          "y": null,
+          "series_id": null
+        },
+        {
+          "x": null,
+          "y": null,
+          "series_id": null
+        },
+        {
+          "x": null,
+          "y": null,
+          "series_id": null
+        }
+      ],
+      "reasons": [
+        [
+          "NEEDS_REVIEW",
+          "NONLINEAR_SERIES"
+        ],
+        [
+          "NEEDS_REVIEW",
+          "NONLINEAR_SERIES"
+        ],
+        [
+          "NEEDS_REVIEW",
+          "NONLINEAR_SERIES"
+        ]
+      ]
+    },
+    {
+      "image": "book-004",
+      "intersection_correct": false,
+      "pair_correct": false,
+      "status": [
+        "needs_review",
+        "needs_review",
+        "needs_review"
+      ],
+      "predictions": [
+        {
+          "x": null,
+          "y": null,
+          "series_id": null
+        },
+        {
+          "x": null,
+          "y": null,
+          "series_id": null
+        },
+        {
+          "x": null,
+          "y": null,
+          "series_id": null
+        }
+      ],
+      "reasons": [
+        [
+          "NEEDS_REVIEW",
+          "X_UNREADABLE_TICKS",
+          "Y_UNREADABLE_TICKS",
+          "NONLINEAR_SERIES"
+        ],
+        [
+          "NEEDS_REVIEW",
+          "X_UNREADABLE_TICKS",
+          "Y_UNREADABLE_TICKS",
+          "NONLINEAR_SERIES"
+        ],
+        [
+          "NEEDS_REVIEW",
+          "X_UNREADABLE_TICKS",
+          "Y_UNREADABLE_TICKS",
+          "NONLINEAR_SERIES"
+        ]
+      ]
+    },
+    {
+      "image": "book-005",
+      "intersection_correct": false,
+      "pair_correct": false,
+      "status": [
+        "needs_review",
+        "needs_review",
+        "needs_review"
+      ],
+      "predictions": [
+        {
+          "x": null,
+          "y": null,
+          "series_id": null
+        },
+        {
+          "x": null,
+          "y": null,
+          "series_id": null
+        },
+        {
+          "x": null,
+          "y": null,
+          "series_id": null
+        }
+      ],
+      "reasons": [
+        [
+          "NEEDS_REVIEW",
+          "ORIGIN_MISMATCH",
+          "NONLINEAR_SERIES"
+        ],
+        [
+          "NEEDS_REVIEW",
+          "ORIGIN_MISMATCH",
+          "NONLINEAR_SERIES"
+        ],
+        [
+          "NEEDS_REVIEW",
+          "ORIGIN_MISMATCH",
+          "NONLINEAR_SERIES"
+        ]
+      ]
+    }
+  ]
+}

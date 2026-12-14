@@ -10,6 +10,7 @@ from pydantic import NonNegativeInt
 from .schemas import Model
 
 EVIDENCE_ROOT = Path(__file__).resolve().parents[1] / "research" / "evidence"
+FRESH_PAIR = ("fresh-before", "fresh-patch")
 CHART_ARCHIVES = (
     "holdout-20261127-v1",
     "holdout-20261128-v2-release",
@@ -17,6 +18,9 @@ CHART_ARCHIVES = (
     "coregraphics-20261128-v2-release",
     "holdout-20261201-v4",
     "holdout-20261204-v5",
+    "finals-20261213-before",
+    "finals-20261213-after",
+    *FRESH_PAIR,
 )
 ASR_ARCHIVE = "asr-20261128-math-context-v3"
 # Supplementary condition runs evaluated later on an already frozen archive: (evidence dir, chart run id).
@@ -93,13 +97,23 @@ def _read(path: Path) -> tuple[dict[str, Any], str]:
 def load_summary() -> EvaluationSummary:
     runs = []
     ocr_hash = None
+    baseline_dataset = None
     for run_id in CHART_ARCHIVES:
         archive = EVIDENCE_ROOT / run_id
+        if run_id in FRESH_PAIR:
+            archive = EVIDENCE_ROOT / "ocr-26-20261213" / run_id
         try:
             summary, summary_hash = _read(archive / "summary.json")
             manifest, manifest_hash = _read(archive / "manifest.json")
             if summary["run_id"] != run_id or summary["split"] != manifest["split"]:
                 continue
+            if run_id in FRESH_PAIR:
+                if summary["output_hashes"]["manifest.json"] != manifest_hash or not manifest["dataset"]:
+                    continue
+                if run_id == FRESH_PAIR[0]:
+                    baseline_dataset = manifest["dataset"]
+                elif manifest["dataset"] != baseline_dataset:
+                    continue
             conditions = []
             for label, result in summary["conditions"].items():
                 status = result["status"]

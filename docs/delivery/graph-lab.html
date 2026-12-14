@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>兩條直線在哪裡相交？｜GraphVoice 數學實驗</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; padding: 5vw 4vw; color: #141a2e; background: #f5f6f8; font: 17px/1.6 system-ui, sans-serif }
+  main { margin: auto; max-width: 1080px }
+  header { color: #2443b8; font-weight: 700 }
+  h1 { margin: .25em 0 .4em; line-height: 1.3; font-size: clamp(26px, 4vw, 42px) }
+  article { margin: 24px 0; display: grid; grid-template-columns: 2fr 3fr; gap: 28px; background: white; border: 1px solid #d6dae8; border-radius: 16px; padding: clamp(16px, 3vw, 32px) }
+  section { min-width: 0 }
+  label { display: block; font-weight: 650 }
+  input, textarea { display: block; width: 100%; padding: 6px; margin: 4px 0 10px; border: 1px solid #71839c; border-radius: 6px; font: inherit; }
+  .pair { display: grid; gap: 14px; grid-template-columns: repeat(2, 1fr); }
+  select, button, summary { font: inherit; cursor: pointer; min-height: 46px }
+  select, button { display: block; border: 1px solid #8991aa; background: white; color: #1b3494; width: 100%; margin: 6px 0 16px; padding: 8px; border-radius: 8px }
+  button { font-weight: 600 }
+  button:first-of-type { background: #2443b8; color: white; border-color: #2443b8 }
+  button:hover { box-shadow: 0 0 0 2px #2443b8 }
+  :focus-visible { outline: 3px solid #2443b8; outline-offset: 3px }
+  figure { margin: 0; min-width: 0; align-self: center }
+  canvas { display: block; width: 100%; height: auto }
+  figcaption, footer, p { color: #414c68; text-wrap: pretty }
+  figcaption, footer { font-size: 15px }
+  summary { color: #1b3494; font-weight: 650; padding: 8px 0 }
+  details p { margin: 6px 0 }
+  @media(max-width:760px) { article { grid-template-columns: 1fr; gap: 12px } }
+</style>
+<main>
+  <header>GraphVoice　｜　離線數學實驗</header>
+  <h1>兩條直線在哪裡相交？</h1>
+  <p>選兩個截距，先算一次交點。把下載的 PNG 交給工作台，聽聽兩條線何時交換高低。</p>
+  <article>
+    <section aria-label="調整直線">
+      <label for="a">線 A 向右上升，y 截距為 a</label>
+      <select id="a"><option>−2</option><option>−1</option><option selected>0</option><option>1</option><option>2</option></select>
+      <label for="b">線 B 向右下降，y 截距為 b</label>
+      <select id="b"><option>−2</option><option>−1</option><option>0</option><option>1</option><option selected>2</option></select>
+      <p id="lines" role="status"></p>
+      <button type="button" id="normal">下載座標圖</button>
+      <button type="button" id="fault">下載只改錯一個刻度的圖</button>
+      <details>
+        <summary>記下我的推算和實測</summary>
+        <form id="notes">
+          <div class="pair">
+            <label>預測 x<input id="my-x" type="number" step="any" required></label>
+            <label>預測 y<input id="my-y" type="number" step="any" required></label>
+          </div>
+          <label>我怎麼求出交點？<textarea rows="2" maxlength="600" required id="work"></textarea></label>
+          <label>兩次上傳各得到什麼？為什麼？<textarea rows="3" maxlength="600" required id="observed"></textarea></label>
+          <p>換截距會清除這一題的紀錄。請先下載，無須填姓名。</p>
+          <button type="submit">下載我的練習紀錄</button>
+        </form>
+      </details>
+      <details id="proof">
+        <summary>展開手算步驟</summary>
+        <p>交點的兩個 y 相等，所以 0.5x ＋ a ＝ −0.5x ＋ b。把 x 移到左邊，得到 x ＝ b − a，再代回任一條線求 y。</p>
+        <p id="answer"></p>
+        <p>圖上每格是 2。試算交點左右各一格，哪條線比較高？如果交點在圖邊附近，改用半格。</p>
+      </details>
+    </section>
+    <figure>
+      <canvas width="960" height="780" role="img" aria-label="兩條直線的座標圖。兩軸從負六到六，刻度間隔為二。" aria-describedby="lines"></canvas>
+      <figcaption>第二張圖只把 x 軸的 0 印成 1。兩端刻度沒有改，檢查中間的刻度才會發現矛盾。試試工作台能否指出問題。</figcaption>
+    </figure>
+  </article>
+  <footer>此頁不連網。兩張 PNG 只含圖像，文字紀錄另存於自己的裝置。練習圖不列入封存評測。</footer>
+</main>
+<script>
+  const byId = id => document.getElementById(id);
+  const canvas = document.querySelector("canvas");
+  const intercept = id => Number(byId(id).value.replace("−", "-"));
+  const term = n => n < 0 ? " − " + Math.abs(n) : n > 0 ? " ＋ " + n : "";
+  const px = x => 460 + 56 * x;
+  const py = y => 360 - 50 * y;
+
+  function draw(target, fault) {
+    const ctx = target.getContext("2d");
+    ctx.fillStyle = "white";
+    ctx.fillRect(0, 0, target.width, target.height);
+    function line(x1, y1, x2, y2, color, width) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+    }
+    const ink = "#151719";
+    ctx.fillStyle = ink;
+    ctx.font = "24px Arial, sans-serif";
+    ctx.textBaseline = "middle";
+    for (let t = -6; t <= 6; t += 2) {
+      line(px(t), py(6), px(t), py(-6), "#d9e1ec", 1);
+      line(px(-6), py(t), px(6), py(t), "#d9e1ec", 1);
+      line(px(t), py(-6), px(t), py(-6) + 7, ink, 2);
+      line(px(-6) - 7, py(t), px(-6), py(t), ink, 2);
+      ctx.textAlign = "center";
+      ctx.fillText(String(fault && t === 0 ? 1 : t), px(t), py(-6) + 24);
+      ctx.textAlign = "right";
+      ctx.fillText(String(t), px(-6) - 12, py(t));
+    }
+    ctx.textAlign = "center";
+    ctx.fillText("x", px(0), 734);
+    ctx.fillText("y", 40, py(0));
+    function series(name, slope, offset, color, row) {
+      line(px(-6), py(-6 * slope + offset), px(6), py(6 * slope + offset), color, 4);
+      line(826, row, 860, row, color, 4);
+      ctx.fillText(name, 882, row);
+    }
+    series("A", 0.5, intercept("a"), "#d94823", 96);
+    series("B", -0.5, intercept("b"), "#1264a3", 144);
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(px(-6), py(6), 672, 600);
+  }
+
+  function update() {
+    const a = intercept("a"), b = intercept("b");
+    byId("proof").open = false;
+    byId("notes").reset();
+    byId("lines").textContent = "線 A 為 y ＝ 0.5x" + term(a) + "，線 B 為 y ＝ −0.5x" + term(b) + "。";
+    byId("answer").textContent = "本題 x ＝ " + (b - a) + "，y ＝ " + (b + a) / 2 + "。工作台從像素估算，結果可能有小幅差異。";
+    draw(canvas, false);
+  }
+  function save(fault) {
+    const copy = canvas.cloneNode();
+    draw(copy, fault);
+    const link = document.createElement("a");
+    link.download = fault ? "graph-2.png" : "graph-1.png";
+    link.href = copy.toDataURL("image/png");
+    link.click();
+  }
+  byId("notes").onsubmit = event => {
+    event.preventDefault();
+    if (!byId("work").value.trim() || !byId("observed").value.trim()) return;
+    const record = [
+      "GraphVoice 數學實驗　個人練習（自行填寫）",
+      byId("lines").textContent,
+      "我的預測　x ＝ " + byId("my-x").value + "，y ＝ " + byId("my-y").value,
+      "我的推導", byId("work").value, "我的實測和解釋", byId("observed").value
+    ];
+    const link = document.createElement("a");
+    link.download = "graph-practice.txt";
+    link.href = URL.createObjectURL(new Blob([record.join("\n")], {type: "text/plain;charset=utf-8"}));
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  };
+  byId("normal").onclick = () => save(false);
+  byId("fault").onclick = () => save(true);
+  byId("a").onchange = byId("b").onchange = update;
+  update();
+</script>
+</html>

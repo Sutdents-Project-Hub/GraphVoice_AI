@@ -1,0 +1,94 @@
+{
+  "code": {
+    "app/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "app/config.py": "be84861a3d80b438409c137a73dc3b1d53f007c5fa661896a10fcc876a2de7a5",
+    "app/evaluation_summary.py": "9edf783f83e2ef5913b8568381aa66089983c1c1e5f6b06634b1e0f7f05bfe23",
+    "app/examples.py": "d3d0ec92106f787505d506c392b116b9c493fa8b217af4bed039fb39c6bbb70b",
+    "app/exploration.py": "db9a6d74d4f0dff7c2821308b3af1a1edc24302c333b96facfdc95496c2d28d4",
+    "app/intent.py": "fa6f510a1a00e620d4cbb25d6f34ddaf6ccebbde2d7aabeb2d25353ce693a716",
+    "app/main.py": "586fcb538332b8c5098be928726de2e577a5762c25bf6ce9c04b64e33f097142",
+    "app/math_engine.py": "ff71b358204bc0dfb6b5edb85fdf92a89875bfe93d6303b75b7316fff4d88e42",
+    "app/providers.py": "996841b26ed33049082610fd850ec694436830efb9ef640d102ebd032a7cb4c3",
+    "app/scenes.py": "db772639f29033b912284788aed3635324dff26cbfdf782a80b90335270af12c",
+    "app/schemas.py": "1f7a697c81d72a6b1f8b111a78eac558c99877bcc13615ce37e3136e4bc46a4e",
+    "app/vision.py": "06b414879445c0c1c87c24aad5f00f4ad5c26c8b96e70ebee9e36299d5ef3f68",
+    "prompts/baseline.txt": "423874b6f5fe6740452e9f8e9e293821635da4aa5bfd07a16336776077eedf2b",
+    "prompts/candidates.txt": "949c3cdaab3ef3fed5837d7f4d371a587abfac4797a0a98426ae9e8231afa66d",
+    "prompts/intent.txt": "83bb6de3d0d81ef9573af2ebb6fe68e24552e5ade893c13d4902d8adaf3a968e",
+    "requirements.lock": "b44eaee99f5cff8dae05111fcc8454ad5e9b8c0a0edcb81305189e0e36e2ab98",
+    "scripts/build_delivery_assets.py": "95116ec8eb8f0f3ce9d2991a9004b08623ff58497f9c48cb9b0b0a9c218716f3",
+    "scripts/build_scene_illustration.py": "82359cbff9ce6eb3499a1cc8551c7c1d303e0207b2f52aa8522d9bbad6d805df",
+    "scripts/codex_baseline.py": "460c61cbb5181c3c0655f1749b5c6335f6e29e0bb534bd395540f9a7c3047bf2",
+    "scripts/evaluate.py": "53a3625182da66391bde1ee9b3d0c876dfcdb61a2fe64b4131bbeb4981e89a61",
+    "scripts/evaluate_asr.py": "c68cfa4863f49f32567c4db19b9585d12d645f200d6ca939c163cfd9df924eff",
+    "scripts/evaluate_open_materials.py": "4c2ae64600b803b7035d03233d711036d790056ca922fd24196cd4bde101a344",
+    "scripts/freeze.py": "4600cd1e8bf4e9764ffc0a259b5b79bc6c349f8a8804edb19871cea362b3dca9",
+    "scripts/generate_data.py": "5fd0a45c2e11a6352146987fd7ca8ea72ec5ff071f4f6baba0af116866ee9a02",
+    "scripts/generate_data_v2.py": "19a9fc5f43bcbd2157c23c2ab26bb557e3280f908715dbe1849022b731bc59b9",
+    "scripts/generate_independent_fixtures.py": "6790034651171960b33c1adbe04514951ea8adeb2f5b063b00ce0b929ab64605",
+    "scripts/predict.py": "63d46a2447b18f386bcc2eedf66aea872d2ea7c8722ce355eabbc41052c7f719",
+    "scripts/render_independent_coregraphics.swift": "37e7fe7502a2df2bcecc3fa5ebdcceb50c12e91ac9f6d5da0593cd38e0835dfb",
+    "scripts/report.py": "f25e6bb9ca7664268f6024f3b7ae288a195bee30cd60522b5fac7f0250453d05",
+    "scripts/video_charts.py": "92a75738dd72460a0153c3d7e6de552507aecdc603fd9a4249a8e582d3adc510",
+    "scripts/voice_walkthrough.py": "95e57b5af7f7182d2c8e8999e4df42fb7c2f0da3fbad67db5c4712032ee22f05"
+  },
+  "experiment": "e5710fa40fe93b3c0c8750eeb1ae5007866800e2c8ed8282cd737531e3c05a1d",
+  "variants": {
+    "independent-scale90": {
+      "original_freeze": "65b525c5df61f401de482a818d43826799bf7fcf80063db364c015c6840ec88e",
+      "inputs": {
+        "book-001.png": "632e836002d96ff398e878661bcaee2be5c330193408c14089bfe1750593ddc4",
+        "book-002.png": "630666e42d439992fe8a03946e9c724aa3bd78339a514779ddf43bab64a31737",
+        "book-003.png": "9809253446f6acdfc75c3633df99102ea74f40aec73b79818d66b2a04def5d39",
+        "book-004.png": "38c058fe6567b61186dc1544f3e90f50dfd2fd747abd85b5609c3275bf3a6a4f",
+        "book-005.png": "9981c427aa399b135b533314062725e5b1caeff0a0273415c335cbe8365a5235"
+      }
+    },
+    "independent-jpeg95": {
+      "original_freeze": "65b525c5df61f401de482a818d43826799bf7fcf80063db364c015c6840ec88e",
+      "inputs": {
+        "book-001.png": "b345a84de8eeb9fa1b349acc3a68af9e2ababf872addc6e2f47aa52b8d5605a0",
+        "book-002.png": "1db7404d23cdd49125d3a13aef7e11ed88e9e38140b67eda477c9ed3a1317729",
+        "book-003.png": "cd412b4b8945c64fe98aaa4425e2830bb5c86d0a1b50ab22bf94082a72168835",
+        "book-004.png": "76a1c5425c415aa3f1d933f55cd161de03a128b6fd1939c763406429a4b22f83",
+        "book-005.png": "e37326e7065ba37cc974acddb60566bab0cc989cd1a62313bd16a03105dd08f7"
+      }
+    },
+    "transfer-scale90": {
+      "original_freeze": "361496ca5983119ab896c9aff245ab151a48d52ba5a008c2098d1dcf8fedf41a",
+      "inputs": {
+        "book-001.png": "3b0c99591f659f1039188d6f654b7fa124b6570e2f3a244e2cebccf3ba4ba5ed",
+        "book-002.png": "d0ea0a95769c4b6101eb9c463d45553716df1db92770476e5c1359e138254e48",
+        "book-003.png": "963180d8ff34b8326e33e60cead905c497dbda6d4a4d563d428711ccdbb8da4f"
+      }
+    },
+    "transfer-jpeg95": {
+      "original_freeze": "361496ca5983119ab896c9aff245ab151a48d52ba5a008c2098d1dcf8fedf41a",
+      "inputs": {
+        "book-001.png": "0bb30728d2acafe91f909b936ca780a38e187e5bc9e17787fe2c3b9b9c3eef56",
+        "book-002.png": "1266ce14912516c60f5d4693aa856e621cd6377b1db29f06dde4a56a9863055b",
+        "book-003.png": "65a924906b7a5bc6e18806ff9d6e44fa98afed5f50bb5eed996a708bf117cb6f"
+      }
+    },
+    "external-scale90": {
+      "original_freeze": "27527f09f0d74a2be4699dee37d03435d5a1f8bfae83814aa36a41c255ff8b0e",
+      "inputs": {
+        "book-001.png": "125b9418102952754600a479fdb5d6aa221fa3997fd35d39a22d199e65dcc533",
+        "book-002.png": "eab67de688d9d95aa152c8d7795da46335531f9e65e5f79cf960e13fd4b4b5e9",
+        "book-003.png": "d570ad17a0c6b5c682fb3caf69704e93f87461074d8c7bdb4fa143c6afd42257",
+        "book-004.png": "c6f3355054559139ec69f01cbe8cc4d0f46e8ba5b1182890e52cf35bfc68fe53",
+        "book-005.png": "33371b9a6d054f6c3c4f4d4bb4e1234c19abe0f3b8e5939bd4bdf120d1f407f8"
+      }
+    },
+    "external-jpeg95": {
+      "original_freeze": "27527f09f0d74a2be4699dee37d03435d5a1f8bfae83814aa36a41c255ff8b0e",
+      "inputs": {
+        "book-001.png": "781b151061aeeb735279333fed426e344a6bead78746a537fe4110cc69ebbdb6",
+        "book-002.png": "8caaf61c063603c6f37ae921c7c88c36ca696ae435cb87be31cce29505a44ad1",
+        "book-003.png": "014ca5db49933e87fb587f81aa96ae1b948ce722f7471e579d3ec24e55065850",
+        "book-004.png": "06acee41f72ad4fc6142bfe26427cc0480b10a72f6d424619ce2176d119a14c0",
+        "book-005.png": "5cf28fd05b1b3f4eab4ae912c29f5a501ec9d7a6911de1299b745793a0458daf"
+      }
+    }
+  }
+}

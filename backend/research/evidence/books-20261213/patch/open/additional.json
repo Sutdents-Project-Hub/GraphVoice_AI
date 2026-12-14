@@ -1,0 +1,575 @@
+{
+  "counts": {
+    "not_answered": 21,
+    "correct": 15
+  },
+  "results": [
+    {
+      "source": "open-001",
+      "variant": 80,
+      "input_sha256": "35ed6de4b6853ff7c13f0162240270a4b2168933ba70a7cdc301691b44668a5d",
+      "scores": [
+        {
+          "question_id": "intersection",
+          "status": "needs_review",
+          "values": {
+            "x": null,
+            "y": null,
+            "series_id": null
+          },
+          "outcome": "not_answered",
+          "reason_codes": [
+            "NEEDS_REVIEW",
+            "Y_UNREADABLE_TICKS",
+            "SERIES_AMBIGUOUS"
+          ]
+        },
+        {
+          "question_id": "read_y_a",
+          "status": "needs_review",
+          "values": {
+            "x": null,
+            "y": null,
+            "series_id": null
+          },
+          "outcome": "not_answered",
+          "reason_codes": [
+            "NEEDS_REVIEW",
+            "Y_UNREADABLE_TICKS",
+            "SERIES_AMBIGUOUS"
+          ]
+        },
+        {
+          "question_id": "read_y_b",
+          "status": "needs_review",
+          "values": {
+            "x": null,
+            "y": null,
+            "series_id": null
+          },
+          "outcome": "not_answered",
+          "reason_codes": [
+            "NEEDS_REVIEW",
+            "Y_UNREADABLE_TICKS",
+            "SERIES_AMBIGUOUS"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "open-001",
+      "variant": 95,
+      "input_sha256": "de916415e5ca839a7867bdd588648ae2f89214734120c2271bcff654dcd525c0",
+      "scores": [
+        {
+          "question_id": "intersection",
+          "status": "answered",
+          "values": {
+            "x": 1.998496554371899,
+            "y": 4.0009364755052905,
+            "series_id": null
+          },
+          "outcome": "correct",
+          "reason_codes": []
+        },
+        {
+          "question_id": "read_y_a",
+          "status": "answered",
+          "values": {
+            "x": 1.5,
+            "y": 4.499385814966613,
+            "series_id": "series_a"
+          },
+          "outcome": "correct",
+          "reason_codes": []
+        },
+        {
+          "question_id": "read_y_b",
+          "status": "answered",
+          "values": {
+            "x": 3.0,
+            "y": -0.007363770264063874,
+            "series_id": "series_b"
+          },
+          "outcome": "correct",
+          "reason_codes": []
+        }
+      ]
+    },
+    {
+      "source": "open-001",
+      "variant": 105,
+      "input_sha256": "d6e6fd0f51dc6f7062ebe4c4f94cb11a3cd38ae1d88214296088492e4fbd8480",
+      "scores": [
+        {
+          "question_id": "intersection",
+          "status": "answered",
+          "values": {
+            "x": 1.998201446713524,
+            "y": 3.994225414864279,
+            "series_id": null
+          },
+          "outcome": "correct",
+          "reason_codes": []
+        },
+        {
+          "question_id": "read_y_a",
+          "status": "answered",
+          "values": {
+            "x": 1.5,
+            "y": 4.492196961071652,
+            "series_id": "series_a"
+          },
+          "outcome": "correct",
+          "reason_codes": []
+        },
+        {
+          "question_id": "read_y_b",
+          "status": "answered",
+          "values": {
+            "x": 3.0,
+            "y": -0.009353474661061512,
+            "series_id": "series_b"
+          },
+          "outcome": "correct",
+          "reason_codes": []
+        }
+      ]
+    },
+    {
+      "source": "open-001",
+      "variant": 120,
+      "input_sha256": "11620d2017333ae6a58d4bfdfeb872685c3d9f51c230384ea23dae7b6c834c76",
+      "scores": [
+        {
+          "question_id": "intersection",
+          "status": "needs_review",
+          "values": {
+            "x": null,
+            "y": null,
+            "series_id": null
+          },
+          "outcome": "not_answered",
+          "reason_codes": [
+            "NEEDS_REVIEW",
+            "NONLINEAR_SERIES"
+          ]
+        },
+        {
+          "question_id": "read_y_a",
+          "status": "needs_review",
+          "values": {
+            "x": null,
+            "y": null,
+            "series_id": null
+          },
+          "outcome": "not_answered",
+          "reason_codes": [
+            "NEEDS_REVIEW",
+            "NONLINEAR_SERIES"
+          ]
+        },
+        {
+          "question_id": "read_y_b",
+          "status": "needs_review",
+          "values": {
+            "x": null,
+            "y": null,
+            "series_id": null
+          },
+          "outcome": "not_answered",
+          "reason_codes": [
+            "NEEDS_REVIEW",
+            "NONLINEAR_SERIES"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "open-001",
+      "variant": "jpeg85",
+      "input_sha256": "9f43513712d790b3eef8be1334d91b157683c288fa81d4e62b43e407480b2538",
+      "scores": [
+        {
+          "question_id": "intersection",
+          "status": "needs_review",
+          "values": {
+            "x": null,
+            "y": null,
+            "series_id": null
+          },
+          "outcome": "not_answered",
+          "reason_codes": [
+            "NEEDS_REVIEW",
+            "Y_UNREADABLE_TICKS",
+            "NONLINEAR_SERIES"
+          ]
+        },
+        {
+          "question_id": "read_y_a",
+          "status": "needs_review",
+          "values": {
+            "x": null,
+            "y": null,
+            "series_id": null
+          },
+          "outcome": "not_answered",
+          "reason_codes": [
+            "NEEDS_REVIEW",
+            "Y_UNREADABLE_TICKS",
+            "NONLINEAR_SERIES"
+          ]
+        },
+        {
+          "question_id": "read_y_b",
+          "status": "needs_review",
+          "values": {
+            "x": null,
+            "y": null,
+            "series_id": null
+          },
+          "outcome": "not_answered",
+          "reason_codes": [
+            "NEEDS_REVIEW",
+            "Y_UNREADABLE_TICKS",
+            "NONLINEAR_SERIES"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "open-001",
+      "variant": "jpeg90",
+      "input_sha256": "681388bf6de7cff9428a465c3e63f17fed5d6954c9619d53a42c2c6c48236932",
+      "scores": [
+        {
+          "question_id": "intersection",
+          "status": "needs_review",
+          "values": {
+            "x": null,
+            "y": null,
+            "series_id": null
+          },
+          "outcome": "not_answered",
+          "reason_codes": [
+            "NEEDS_REVIEW",
+            "X_UNREADABLE_TICKS",
+            "Y_UNREADABLE_TICKS"
+          ]
+        },
+        {
+          "question_id": "read_y_a",
+          "status": "needs_review",
+          "values": {
+            "x": null,
+            "y": null,
+            "series_id": null
+          },
+          "outcome": "not_answered",
+          "reason_codes": [
+            "NEEDS_REVIEW",
+            "X_UNREADABLE_TICKS",
+            "Y_UNREADABLE_TICKS"
+          ]
+        },
+        {
+          "question_id": "read_y_b",
+          "status": "needs_review",
+          "values": {
+            "x": null,
+            "y": null,
+            "series_id": null
+          },
+          "outcome": "not_answered",
+          "reason_codes": [
+            "NEEDS_REVIEW",
+            "X_UNREADABLE_TICKS",
+            "Y_UNREADABLE_TICKS"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "open-002",
+      "variant": 80,
+      "input_sha256": "ea6d43e00ac33adb8fc63749672b16df212224ac2e28b73885053ac1a9358c9f",
+      "scores": [
+        {
+          "question_id": "intersection",
+          "status": "no_visible_intersection",
+          "values": {
+            "x": null,
+            "y": null,
+            "series_id": null
+          },
+          "outcome": "correct",
+          "reason_codes": [
+            "OUTSIDE_VISIBLE_DOMAIN"
+          ]
+        },
+        {
+          "question_id": "read_y_a",
+          "status": "answered",
+          "values": {
+            "x": 0.0,
+            "y": -2.3328385986451887,
+            "series_id": "series_a"
+          },
+          "outcome": "correct",
+          "reason_codes": []
+        },
+        {
+          "question_id": "read_y_b",
+          "status": "answered",
+          "values": {
+            "x": 3.0,
+            "y": 1.0046280653033328,
+            "series_id": "series_b"
+          },
+          "outcome": "correct",
+          "reason_codes": []
+        }
+      ]
+    },
+    {
+      "source": "open-002",
+      "variant": 95,
+      "input_sha256": "8ba4ebbc90dff3716b16a0a74c68e04bdb10f35360f1765db9b6c3c8243ab806",
+      "scores": [
+        {
+          "question_id": "intersection",
+          "status": "no_visible_intersection",
+          "values": {
+            "x": null,
+            "y": null,
+            "series_id": null
+          },
+          "outcome": "correct",
+          "reason_codes": [
+            "OUTSIDE_VISIBLE_DOMAIN"
+          ]
+        },
+        {
+          "question_id": "read_y_a",
+          "status": "answered",
+          "values": {
+            "x": 0.0,
+            "y": -2.3301760778360507,
+            "series_id": "series_a"
+          },
+          "outcome": "correct",
+          "reason_codes": []
+        },
+        {
+          "question_id": "read_y_b",
+          "status": "answered",
+          "values": {
+            "x": 3.0,
+            "y": 0.9976754549974267,
+            "series_id": "series_b"
+          },
+          "outcome": "correct",
+          "reason_codes": []
+        }
+      ]
+    },
+    {
+      "source": "open-002",
+      "variant": 105,
+      "input_sha256": "666c132290c6f7d0684e7dc61aab0768a063b513dbabde7a8b947be8cbb5a985",
+      "scores": [
+        {
+          "question_id": "intersection",
+          "status": "needs_review",
+          "values": {
+            "x": null,
+            "y": null,
+            "series_id": null
+          },
+          "outcome": "not_answered",
+          "reason_codes": [
+            "NEEDS_REVIEW",
+            "ORIGIN_MISMATCH",
+            "NONLINEAR_SERIES"
+          ]
+        },
+        {
+          "question_id": "read_y_a",
+          "status": "needs_review",
+          "values": {
+            "x": null,
+            "y": null,
+            "series_id": null
+          },
+          "outcome": "not_answered",
+          "reason_codes": [
+            "NEEDS_REVIEW",
+            "ORIGIN_MISMATCH",
+            "NONLINEAR_SERIES"
+          ]
+        },
+        {
+          "question_id": "read_y_b",
+          "status": "needs_review",
+          "values": {
+            "x": null,
+            "y": null,
+            "series_id": null
+          },
+          "outcome": "not_answered",
+          "reason_codes": [
+            "NEEDS_REVIEW",
+            "ORIGIN_MISMATCH",
+            "NONLINEAR_SERIES"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "open-002",
+      "variant": 120,
+      "input_sha256": "bbf976161badd4e95b1e4caecd4e784cd7cd15964a00a83e5f6dd28088c19dfe",
+      "scores": [
+        {
+          "question_id": "intersection",
+          "status": "needs_review",
+          "values": {
+            "x": null,
+            "y": null,
+            "series_id": null
+          },
+          "outcome": "not_answered",
+          "reason_codes": [
+            "NEEDS_REVIEW",
+            "X_UNREADABLE_TICKS",
+            "NONLINEAR_SERIES"
+          ]
+        },
+        {
+          "question_id": "read_y_a",
+          "status": "needs_review",
+          "values": {
+            "x": null,
+            "y": null,
+            "series_id": null
+          },
+          "outcome": "not_answered",
+          "reason_codes": [
+            "NEEDS_REVIEW",
+            "X_UNREADABLE_TICKS",
+            "NONLINEAR_SERIES"
+          ]
+        },
+        {
+          "question_id": "read_y_b",
+          "status": "needs_review",
+          "values": {
+            "x": null,
+            "y": null,
+            "series_id": null
+          },
+          "outcome": "not_answered",
+          "reason_codes": [
+            "NEEDS_REVIEW",
+            "X_UNREADABLE_TICKS",
+            "NONLINEAR_SERIES"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "open-002",
+      "variant": "jpeg85",
+      "input_sha256": "20688ff269e65368ecee9cf599b7fc7ed405f36a42f9276ce17b7614dff30365",
+      "scores": [
+        {
+          "question_id": "intersection",
+          "status": "needs_review",
+          "values": {
+            "x": null,
+            "y": null,
+            "series_id": null
+          },
+          "outcome": "not_answered",
+          "reason_codes": [
+            "NEEDS_REVIEW",
+            "X_UNREADABLE_TICKS",
+            "Y_UNREADABLE_TICKS"
+          ]
+        },
+        {
+          "question_id": "read_y_a",
+          "status": "needs_review",
+          "values": {
+            "x": null,
+            "y": null,
+            "series_id": null
+          },
+          "outcome": "not_answered",
+          "reason_codes": [
+            "NEEDS_REVIEW",
+            "X_UNREADABLE_TICKS",
+            "Y_UNREADABLE_TICKS"
+          ]
+        },
+        {
+          "question_id": "read_y_b",
+          "status": "needs_review",
+          "values": {
+            "x": null,
+            "y": null,
+            "series_id": null
+          },
+          "outcome": "not_answered",
+          "reason_codes": [
+            "NEEDS_REVIEW",
+            "X_UNREADABLE_TICKS",
+            "Y_UNREADABLE_TICKS"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "open-002",
+      "variant": "jpeg90",
+      "input_sha256": "88424015b6d3e5b8669d738a8fbff758a0b3654ac9cdfb553e63a2d4615c60ff",
+      "scores": [
+        {
+          "question_id": "intersection",
+          "status": "no_visible_intersection",
+          "values": {
+            "x": null,
+            "y": null,
+            "series_id": null
+          },
+          "outcome": "correct",
+          "reason_codes": [
+            "OUTSIDE_VISIBLE_DOMAIN"
+          ]
+        },
+        {
+          "question_id": "read_y_a",
+          "status": "answered",
+          "values": {
+            "x": 0.0,
+            "y": -2.3365348435694413,
+            "series_id": "series_a"
+          },
+          "outcome": "correct",
+          "reason_codes": []
+        },
+        {
+          "question_id": "read_y_b",
+          "status": "answered",
+          "values": {
+            "x": 3.0,
+            "y": 0.998123014158093,
+            "series_id": "series_b"
+          },
+          "outcome": "correct",
+          "reason_codes": []
+        }
+      ]
+    }
+  ]
+}

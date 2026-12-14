@@ -1,0 +1,136 @@
+{
+  "run_id": "dev-final",
+  "split": "dev-v5",
+  "conditions": {
+    "B": {
+      "status": "completed",
+      "questions": 60,
+      "images": 28,
+      "eligible": 48,
+      "answered": 33,
+      "correct": 33,
+      "wrong": 0,
+      "coverage": 0.6875,
+      "success": 0.6875,
+      "answered_error": 0.0,
+      "wrong_total": 0.0,
+      "out": 12,
+      "safe_refusal": 12,
+      "unsupported_numeric": 0,
+      "not_run": 0,
+      "intent_correct": 39,
+      "axis_ready": 13,
+      "axis_correct": 13,
+      "axis_wrong_ready": 0,
+      "parse_latency": {
+        "n": 28,
+        "median_ms": 1679.680896049831,
+        "p90_ms": 3379.872874938883
+      },
+      "question_latency": {
+        "n": 60,
+        "median_ms": 0.2663960913196206,
+        "p90_ms": 0.8790000574663281
+      },
+      "results_by_status": {
+        "answered": 31,
+        "uncertain": 7,
+        "needs_review": 20,
+        "no_visible_intersection": 2
+      },
+      "mean_abs_y_error": 0.023920317836692996,
+      "mean_norm_y_error": 0.0019933598197244165,
+      "errors": 15,
+      "compute_cost_usd": 0,
+      "by_source": {
+        "synthetic": {
+          "questions": 60,
+          "images": 28,
+          "eligible": 48,
+          "answered": 33,
+          "correct": 33,
+          "wrong": 0,
+          "coverage": 0.6875,
+          "success": 0.6875,
+          "answered_error": 0.0,
+          "wrong_total": 0.0,
+          "out": 12,
+          "safe_refusal": 12,
+          "unsupported_numeric": 0,
+          "not_run": 0,
+          "intent_correct": 39,
+          "axis_ready": 13,
+          "axis_correct": 13,
+          "axis_wrong_ready": 0,
+          "parse_latency": {
+            "n": 28,
+            "median_ms": 1679.680896049831,
+            "p90_ms": 3379.872874938883
+          },
+          "question_latency": {
+            "n": 60,
+            "median_ms": 0.2663960913196206,
+            "p90_ms": 0.8790000574663281
+          },
+          "results_by_status": {
+            "answered": 31,
+            "uncertain": 7,
+            "needs_review": 20,
+            "no_visible_intersection": 2
+          },
+          "mean_abs_y_error": 0.023920317836692996,
+          "mean_norm_y_error": 0.0019933598197244165,
+          "errors": 15,
+          "compute_cost_usd": 0
+        }
+      }
+    }
+  },
+  "cloud_plan": {
+    "model": "gpt-6.2-sol",
+    "images": [
+      "v5-dev-001",
+      "v5-dev-002",
+      "v5-dev-003",
+      "v5-dev-004",
+      "v5-dev-005",
+      "v5-dev-006",
+      "v5-dev-007",
+      "v5-dev-008",
+      "v5-dev-009",
+      "v5-dev-010",
+      "v5-dev-011",
+      "v5-dev-012",
+      "v5-dev-013",
+      "v5-dev-014",
+      "v5-dev-015",
+      "v5-dev-016",
+      "v5-dev-017",
+      "v5-dev-018",
+      "v5-dev-019",
+      "v5-dev-020",
+      "v5-dev-021",
+      "v5-dev-022",
+      "v5-dev-023",
+      "v5-dev-024",
+      "v5-dev-025",
+      "v5-dev-026",
+      "v5-dev-027",
+      "v5-dev-028"
+    ],
+    "requests": {},
+    "maximum_attempts": {},
+    "estimated_input_tokens_per_attempt": 8192,
+    "maximum_output_tokens_per_attempt": 2400,
+    "estimated_usd_with_retries": 0.0,
+    "price_source": "https://developers.openai.com/api/docs/models/gpt-6.2-sol"
+  },
+  "output_hashes": {
+    "B-errors.csv": "f37b1be5d8b4b37fb3167462cc20d8cccacb397690837de6931aa3e7f81b2ae9",
+    "B-predictions.jsonl": "4692f9791e246ac879ac11b2355c043b408e56219b89e86983f4978e04c37e5a",
+    "B-scores.csv": "386b0ff85963b6fffa8bee5719e666fe1823c0bd0dbf2ee98b8fdaa8d01b9275",
+    "manifest.json": "68ace8d53ca784eaf8ddad88386d4a6d209fcf8cf3313bd7dcd060866eb8db16",
+    "paired-differences.csv": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "paired_hash": "9eb9c93b6263485e438342c68b2f54c59d1accbeb131b613da24a926d85095db"
+}

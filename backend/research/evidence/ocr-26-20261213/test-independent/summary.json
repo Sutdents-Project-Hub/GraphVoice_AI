@@ -1,0 +1,174 @@
+{
+  "prediction_sha256": "8e728fad3fde969c833d12c396cc83cbaec9f425070232fd24df361cac2cc460",
+  "images": 5,
+  "intersection_correct": 4,
+  "pair_correct": 4,
+  "results": [
+    {
+      "image": "book-001",
+      "intersection_correct": true,
+      "pair_correct": false,
+      "status": [
+        "answered",
+        "answered",
+        "uncertain"
+      ],
+      "predictions": [
+        {
+          "x": 1.003476843865543,
+          "y": 2.9891237549215544,
+          "series_id": null
+        },
+        {
+          "x": -1.0,
+          "y": -1.0394045987990994,
+          "series_id": "series_a"
+        },
+        {
+          "x": null,
+          "y": null,
+          "series_id": null
+        }
+      ],
+      "reasons": [
+        [],
+        [],
+        [
+          "UNSTABLE_READ_Y"
+        ]
+      ]
+    },
+    {
+      "image": "book-002",
+      "intersection_correct": false,
+      "pair_correct": true,
+      "status": [
+        "uncertain",
+        "answered",
+        "answered"
+      ],
+      "predictions": [
+        {
+          "x": null,
+          "y": null,
+          "series_id": null
+        },
+        {
+          "x": 1.0,
+          "y": -3.991641129605426,
+          "series_id": "series_a"
+        },
+        {
+          "x": 1.0,
+          "y": -1.974581893303362,
+          "series_id": "series_b"
+        }
+      ],
+      "reasons": [
+        [
+          "UNSTABLE_INTERSECTION"
+        ],
+        [],
+        []
+      ]
+    },
+    {
+      "image": "book-003",
+      "intersection_correct": true,
+      "pair_correct": true,
+      "status": [
+        "answered",
+        "answered",
+        "answered"
+      ],
+      "predictions": [
+        {
+          "x": 2.982519417580066,
+          "y": -0.9907792804892201,
+          "series_id": null
+        },
+        {
+          "x": 1.0,
+          "y": 0.9923786131814349,
+          "series_id": "series_a"
+        },
+        {
+          "x": 1.0,
+          "y": -2.9933512335928563,
+          "series_id": "series_b"
+        }
+      ],
+      "reasons": [
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "image": "book-004",
+      "intersection_correct": true,
+      "pair_correct": true,
+      "status": [
+        "answered",
+        "answered",
+        "answered"
+      ],
+      "predictions": [
+        {
+          "x": -2.9983021942966808,
+          "y": 5.994716077239989,
+          "series_id": null
+        },
+        {
+          "x": 3.0,
+          "y": 5.9946765459253655,
+          "series_id": "series_a"
+        },
+        {
+          "x": 3.0,
+          "y": 1.9887878415667695,
+          "series_id": "series_b"
+        }
+      ],
+      "reasons": [
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "image": "book-005",
+      "intersection_correct": true,
+      "pair_correct": true,
+      "status": [
+        "no_visible_intersection",
+        "answered",
+        "answered"
+      ],
+      "predictions": [
+        {
+          "x": null,
+          "y": null,
+          "series_id": null
+        },
+        {
+          "x": 2.0,
+          "y": -2.0142421331421203,
+          "series_id": "series_a"
+        },
+        {
+          "x": 2.0,
+          "y": -1.0144548370045172,
+          "series_id": "series_b"
+        }
+      ],
+      "reasons": [
+        [
+          "OUTSIDE_VISIBLE_DOMAIN"
+        ],
+        [],
+        []
+      ]
+    }
+  ]
+}

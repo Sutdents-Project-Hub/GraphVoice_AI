@@ -103,7 +103,7 @@ def chart(
 def test_styles_keep_independent_calibration_and_pixel_color_identity(frame, direction, labels, inside, colors):
     scene = parse(chart(frame, direction, labels, inside, colors), "independent render", uuid4()).scene
     assert scene.quality.status == "ready", scene.quality.reason_codes
-    assert scene.parser_version == "2.2.0"
+    assert scene.parser_version == "2.6.1"
     assert next(e for e in scene.evidence if e.id == "plot").metadata["frame_type"] == frame
     assert all(len(axis.independent_checks) >= 1 for axis in (scene.axes.x, scene.axes.y))
     # The muted f has higher hue than g. Labels must follow actual stroke colors.

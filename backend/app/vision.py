@@ -110,12 +110,145 @@ def _spines(mask: np.ndarray[Any, Any], minimum: int) -> list[tuple[int, int, in
 class CrossAxes:
     x: int
     y: int
+    tick_radius: int = 0
+    grid_x: tuple[float, ...] = ()
+    grid_y: tuple[float, ...] = ()
+    dark_grid: bool = False
+
+
+def _printed_grid(
+    gray: np.ndarray[Any, Any], cross: CrossAxes, chroma: np.ndarray[Any, Any] | None = None
+) -> CrossAxes:
+    """Measure actual light rulings, independently from the dark tick ink."""
+    axes: list[tuple[float, ...]] = []
+    for aligned, origin, axis in ((gray, cross.x, cross.y), (gray.T, cross.y, cross.x)):
+        ruled = aligned < 211
+        if chroma is not None:
+            ruled |= (chroma if not axes else chroma.T) >= 35
+        bands = _runs(ruled.sum(axis=0) > aligned.shape[0] * 0.45)
+        marks = [(i + j - 1) / 2 for i, j in bands if j - i <= 14]
+        if (
+            not 7 <= len(marks) <= 64
+            or min(abs(x - origin) for x in marks) > 3
+            or not marks[1] <= origin <= marks[-2]
+        ):
+            return cross
+        steps = np.diff(marks)
+        if min(steps) < 40 or np.ptp(steps) > 5:
+            return cross
+        # A grid by itself is not a ruler. Check the dark tick extensions
+        # on both sides of the axis at the measured grid intersections.
+        dark = aligned[axis - 7 : axis + 8] < 110
+        observed = [
+            m for m in marks if abs(m - origin) > 4 and dark[:, round(m) - 3 : round(m) + 4].any(axis=1).all()
+        ]
+        if len(observed) < max(3, 0.6 * (len(marks) - 1)):
+            return cross
+        # A thresholded band can be asymmetric after scaling. Measure
+        # its ink centroid across the page without moving it to a fitted grid.
+        refined = []
+        for m in marks:
+            if abs(m - origin) <= 4:
+                continue
+            lo, hi = max(0, round(m) - 4), min(aligned.shape[1], round(m) + 5)
+            weights = np.median(255 - aligned[:, lo:hi], axis=0)
+            center = float(np.average(np.arange(lo, hi), weights=weights)) if weights.sum() else m
+            refined.append(center if abs(center - m) <= 1 else m)
+        axes.append(tuple(refined))
+    dark_grid = np.median(gray[:, [round(m) for m in axes[0]]]) < 160
+    return CrossAxes(cross.x, cross.y, cross.tick_radius, axes[0], axes[1], bool(dark_grid))
+
+
+def _dense_ink(gray: np.ndarray[Any, Any], cross: CrossAxes, evidence: list[Evidence]) -> None:
+    """Subtract a measured gray ruling, retaining darker horizontal strokes."""
+    y = cross.y + 17
+    rows = gray[y:cross.y + 71]
+    baseline = np.median(rows, axis=1)[:, None]
+    ruling = baseline < 250
+    contrast = (ruling & (baseline - rows > 34)).astype(np.uint8)
+    bars = cv2.morphologyEx(contrast, cv2.MORPH_OPEN, np.ones((1, 9), np.uint8))
+    gray[gray >= 123] = 255
+    restored = cv2.morphologyEx(rows, cv2.MORPH_OPEN, np.ones((5, 1), np.uint8))
+    rows[:] = np.where(bars, 50, np.where(ruling, restored, rows))
+
+    # Two neighboring labels can be overprinted on the shared origin.
+    # Identify a single tall, overlapping ink cluster, before reading
+    # either axis. Do not remove any separate numeral at the origin.
+    left = max(0, cross.x - 72)
+    joint = rows[:, left:cross.x - 14]
+    if not joint.size:
+        return
+    joined = cv2.dilate((joint < 145).astype(np.uint8), np.ones((3, 3), np.uint8))
+    _, labels, stats, _ = cv2.connectedComponentsWithStats(joined)
+    for i, (u, v, w, h, _) in enumerate(stats):
+        if i and h >= 40 and w >= 20 and v <= 6 and v + h >= 41 and u > 0:
+            evidence.append(Evidence(
+                id="shared-label", kind="quality_check", source="cv",
+                bbox_px=Box(left=int(left+u), top=int(y+v), right=int(left+u+w), bottom=int(y+v+h)),
+                metadata={"reason": "overprinted_labels", "excluded": True},
+            ))
+            joint[labels == i] = 255
+            break
+
+
+def _dense_boundary(row: np.ndarray[Any, Any], split: int) -> int:
+    # Never bisect a tall numeral at the midpoint between adjacent ticks.
+    # Ignore a thin horizontal sign when finding the end of that numeral.
+    tall = (row < 145).sum(axis=0) >= 4
+    for a, b in _runs(tall):
+        if a < split < b and b - a <= 26:
+            return b if split >= (a + b) / 2 else a
+    return split
+
+
+
+def _grid_label(
+    gray: np.ndarray[Any, Any],
+    cross: CrossAxes,
+    axis: str,
+    p: int,
+) -> tuple[np.ndarray[Any, Any], int, int]:
+    # In large print the minus occupies the space *before* the digit.
+    # Limit each window to a single cell so a neighbouring sign cannot leak in.
+    dx = float(np.median(np.diff(cross.grid_x)))
+    dy = float(np.median(np.diff(cross.grid_y)))
+    if axis == "x":
+        x, y = max(0, p - round(dx * 0.66)), cross.y + cross.tick_radius + 3
+        right, bottom = p + round(dx * 0.32), cross.y + round(dy * 0.88)
+    else:
+        x, y = max(0, cross.x - round(dx * 1.15)), max(0, p - round(dy * 0.42))
+        right, bottom = cross.x - cross.tick_radius - 2, p + round(dy * 0.31)
+    if cross.dark_grid:
+        # In dense ruled plots the number can straddle the next gray
+        # ruling. Keep the cell centered and exclude the longer black tick.
+        if axis == "x":
+            x, right = max(0, p - round(dx * 0.5)), p + round(dx * 0.5)
+            y, bottom = cross.y + 17, cross.y + min(71, round(1.45 * dy))
+            if max(dx, dy) <= 55:
+                row = gray[y:bottom]
+                x = max(0, p - 40) if p == round(cross.grid_x[0]) else _dense_boundary(row, x)
+                right = p + 40 if p == round(cross.grid_x[-1]) else _dense_boundary(row, right)
+        else:
+            x, right = max(0, cross.x - 92), cross.x - 14
+            y, bottom = max(0, p - 22), p + 21
+    tile = gray[y:bottom, x:right].copy()
+    if tile.size and cross.dark_grid and max(dx, dy) <= 55:
+        _, parts, stats, _ = cv2.connectedComponentsWithStats((tile < 174).astype(np.uint8))
+        tile[stats[parts, 4] < 7] = 255
+    if axis == "y" and abs(p - cross.y - dy) <= 3:
+        # The last x numeral may enter the top left corner of this crop.
+        # Keep the horizontal minus on the tick's own baseline.
+        _, parts, stats, _ = cv2.connectedComponentsWithStats((tile < 174).astype(np.uint8))
+        for i, (u, v, w, h, _) in enumerate(stats):
+            if i and v == 0 and u + w < 0.47 * dx and h < 0.35 * dy and h > w:
+                tile[parts == i] = 255
+    return tile, x, y
 
 
 def _bridge_cross_gaps(mask: np.ndarray[Any, Any], chromatic: np.ndarray[Any, Any]) -> np.ndarray[Any, Any]:
-    # A colored stroke can cover a short piece of a spine. Join only gaps
+    # A shallow colored stroke can cover a short piece of a spine. Join only gaps
     # backed by color, and only for axis detection, never for the data lines.
-    closed = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((1, 15), np.uint8))
+    closed = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((1, 37), np.uint8))
     return mask | (closed & chromatic)
 
 
@@ -124,8 +257,13 @@ def _cross_frames(
 ) -> list[tuple[Box, CrossAxes]]:
     dark = ((gray < 133) & (chroma < 35)).astype(np.uint8)
     chromatic = (chroma >= 35).astype(np.uint8)
-    horizontal_ink = _bridge_cross_gaps(dark, chromatic)
-    vertical_ink = _bridge_cross_gaps(dark.T.copy(), chromatic.T.copy())
+    # A faded antialias fringe can split a gray axis next to a tick.
+    # Permit only one or two pixels with measured gray ink, never white.
+    fringe = (gray < 156) & (chroma < 35)
+    h_join = cv2.morphologyEx(dark, cv2.MORPH_CLOSE, np.ones((1, 3), np.uint8))
+    v_join = cv2.morphologyEx(dark, cv2.MORPH_CLOSE, np.ones((3, 1), np.uint8))
+    horizontal_ink = _bridge_cross_gaps(dark | ((h_join != 0) & fringe), chromatic)
+    vertical_ink = _bridge_cross_gaps((dark | ((v_join != 0) & fringe)).T.copy(), chromatic.T.copy())
     horizontal = _spines(horizontal_ink, minimum)
     vertical = _spines(vertical_ink, minimum)
     intersections = horizontal_ink & vertical_ink.T
@@ -148,6 +286,38 @@ def _locate_frame(rgb: np.ndarray[Any, Any], config: ParserConfig) -> tuple[Box,
     max_v = rgb.max(axis=2).astype(np.int16)
     min_v = rgb.min(axis=2).astype(np.int16)
     chroma = max_v - min_v
+    # Dark gray rulings often look like dozens of independent plots. A
+    # unique dark axis pair must have its own tick AND grid evidence. Other
+    # long dark spines (e.g. insets) forbid this shortcut.
+    ink = np.where(chroma < 35, gray, 255)
+    projected = [_runs((a < 100).sum(axis=0) > a.shape[0] * 0.55) for a in (ink, ink.T)]
+    if all(len(bands) == 1 and 1 <= bands[0][1] - bands[0][0] <= 8 for bands in projected):
+        x, y = (round((bands[0][0] + bands[0][1] - 1) / 2) for bands in projected)
+        if min(x, y, gray.shape[1] - x, gray.shape[0] - y) >= 24:
+            proposed = _printed_grid(ink, CrossAxes(x, y, 9), chroma)
+            if proposed.grid_x and all(
+                abs(p - axis) <= 5
+                for mat, axis in ((ink, y), (ink.T, x))
+                for p, _, _ in _spines((mat < 100).astype(np.uint8), config.minimum_plot_px)
+            ):
+                outer = Box(
+                    left=int(np.floor(proposed.grid_x[0])),
+                    right=int(np.ceil(proposed.grid_x[-1])),
+                    top=int(np.floor(proposed.grid_y[0])),
+                    bottom=int(np.ceil(proposed.grid_y[-1])),
+                )
+                if min(outer.right - outer.left, outer.bottom - outer.top) >= config.minimum_plot_px:
+                    interior = gray[outer.top : outer.bottom, outer.left : outer.right]
+                    if np.mean(interior > 220) < 0.72 or np.mean(interior < 100) > 0.12:
+                        raise QualityError("LOW_IMAGE_CLARITY")
+                    measured = _measure_ticks(ink, chroma, outer, proposed)
+                    return (
+                        outer,
+                        "cross",
+                        CrossAxes(
+                            x, y, measured.tick_radius, proposed.grid_x, proposed.grid_y, proposed.dark_grid
+                        ),
+                    )
     mask = ((gray < 157) & (chroma < 50)).astype(np.uint8)
     horizontal = _spines(mask, config.minimum_plot_px)
     vertical = _spines(mask.T.copy(), config.minimum_plot_px)
@@ -192,7 +362,11 @@ def _locate_frame(rgb: np.ndarray[Any, Any], config: ParserConfig) -> tuple[Box,
     cross = None
     if crosses:
         extent, cross = crosses[0]
-        box = _cross_box(np.where(chroma < 35, gray, 255), extent, cross)
+        ink = np.where(chroma < 35, gray, 255)
+        cross = _measure_ticks(ink, chroma, extent, cross)
+        if cross.tick_radius:
+            _restore_large_ticks(ink, chroma, cross)
+        box = _cross_box(ink, extent, cross)
         frame_type = "cross"
     elif not choices:
         raise QualityError("UNSUPPORTED_GRAPH")
@@ -292,19 +466,101 @@ def _tick_marks(gray: np.ndarray[Any, Any], box: Box, axis: str) -> list[float]:
     return [start + (a + b - 1) / 2 for a, b in _runs(projection >= 2) if 1 <= b - a <= 7]
 
 
+def _restore_tick_strokes(
+    gray: np.ndarray[Any, Any], chroma: np.ndarray[Any, Any], cross: CrossAxes,
+) -> None:
+    # Repair the axis mask only. A tick may pass behind a colored line.
+    # Require actual dark ink at both ends and color in every missing pixel.
+    for aligned, colors, p, origin in (
+        (gray, chroma, cross.y, cross.x), (gray.T, chroma.T, cross.x, cross.y)
+    ):
+        strip = aligned[p - 5 : p + 6]
+        colored = colors[p - 5 : p + 6] >= 35
+        ink = strip < 156
+        supported = (ink[2:9] | colored[2:9]).all(axis=0)
+        supported[origin - 8 : origin + 9] = False
+        for end in (slice(2, None, -1), slice(8, None)):
+            through_color = np.logical_and.accumulate((ink | colored)[end], axis=0)
+            supported &= (through_color & ink[end]).any(axis=0)
+        # Don't merge adjacent ticks or move an existing mark.
+        existing = ink[2:9].all(axis=0)
+        nearby = np.convolve(existing, np.ones(3, dtype=int), mode="same") > 0
+        core = strip[2:9]
+        core[colored[2:9] & supported & ~nearby] = 0
+
+
+def _measure_ticks(
+    gray: np.ndarray[Any, Any],
+    chroma: np.ndarray[Any, Any],
+    box: Box,
+    cross: CrossAxes,
+) -> CrossAxes:
+    # Long textbook ticks need a wider label crop. Only switch layouts when
+    # both axes have at least three long, two-sided strokes. Measure ink,
+    # never infer missing tick positions or values from spacing.
+    lengths = []
+    for axis, aligned, colors, p, origin in (
+        ("x", gray, chroma, cross.y, cross.x),
+        ("y", gray.T, chroma.T, cross.x, cross.y),
+    ):
+        strip = aligned[p - 12 : p + 13]
+        ink = strip < 156
+        center = ink[6:19] | (colors[p - 6 : p + 7] >= 35)
+        marks = center.all(axis=0) & ink[:7].any(axis=0) & ink[-7:].any(axis=0)
+        marks[origin - 8 : origin + 9] = False
+        strokes = [(a, b) for a, b in _runs(marks) if b - a <= 7]
+        if len(strokes) < 3:
+            return cross
+        lo, hi = (box.left, box.right) if axis == "x" else (box.top, box.bottom)
+        if len(strokes) < 0.7 * len(_cross_marks(gray, box, cross, axis)):
+            return cross
+        for a, b in strokes:
+            if lo <= a < b <= hi:
+                rows = np.flatnonzero(ink[:, a:b].any(axis=1))
+                lengths.append(min(12 - int(rows[0]), int(rows[-1]) - 12))
+    if not lengths or np.median(lengths) < 7:
+        return cross
+    return CrossAxes(cross.x, cross.y, round(float(np.median(lengths))))
+
+
+def _restore_large_ticks(
+    gray: np.ndarray[Any, Any],
+    chroma: np.ndarray[Any, Any],
+    cross: CrossAxes,
+) -> None:
+    for aligned, colors, p, origin in (
+        (gray, chroma, cross.y, cross.x),
+        (gray.T, chroma.T, cross.x, cross.y),
+    ):
+        strip = aligned[p - 8 : p + 9]
+        ink = strip < 156
+        colored = colors[p - 8 : p + 9] >= 35
+        supported = (ink | colored)[2:-2].all(axis=0) & ink[:3].any(axis=0) & ink[-3:].any(axis=0)
+        supported[origin - 8 : origin + 9] = False
+        strip[colored & supported] = 0
+
+
 def _cross_marks(gray: np.ndarray[Any, Any], box: Box, cross: CrossAxes, axis: str) -> list[float]:
+    if cross.grid_x:
+        return list(cross.grid_x if axis == "x" else cross.grid_y)
     # Detect a narrow, dark stroke crossing the axis from both sides. The
     # perpendicular spine creates a run too, but cannot count as a tick mark.
     start, end, coordinate, origin = (
-        (box.left, box.right, cross.y, cross.x) if axis == "x"
-        else (box.top, box.bottom, cross.x, cross.y)
+        (box.left, box.right, cross.y, cross.x) if axis == "x" else (box.top, box.bottom, cross.x, cross.y)
     )
     aligned = gray if axis == "x" else gray.T
     ink = aligned[coordinate - 3 : coordinate + 4, start : end + 1] < 156
     return [
         start + (a + b - 1) / 2
         for a, b in _runs(ink.all(axis=0))
-        if 1 <= b - a <= 7 and abs(start + (a + b - 1) / 2 - origin) > 8
+        if 1 <= b - a <= 7
+        and abs(start + (a + b - 1) / 2 - origin) > 8
+        # Short diagonals at the tip of an arrow are not ticks.
+        and not (
+            cross.tick_radius
+            and min(a, end - start + 1 - b) < cross.tick_radius
+            and not (aligned[coordinate - 6 : coordinate + 7, start + a : start + b] < 156).all(axis=0).any()
+        )
     ]
 
 
@@ -333,11 +589,98 @@ def _parse_number(raw: str) -> float | None:
     return value if abs(value) <= 1e9 else None
 
 
+def _minus_end(label: np.ndarray[Any, Any]) -> int:
+    # At small sizes the minus and a digit's crossbar can touch. Find a
+    # short horizontal prefix before the first tall stroke, including faint
+    # antialiased edges. A decimal point is too low to be a minus.
+    height, width = label.shape
+    ink = label < 174
+    if height >= 24:
+        groups = _runs(ink.any(axis=0))
+        if len(groups) >= 2:
+            stop = groups[0][1]
+            rows = np.flatnonzero(ink[:, :stop].any(axis=1))
+            if stop >= max(6, 2 * len(rows)) and len(rows) <= height * 0.26 and 0.12 < rows.mean() / height < 0.7:
+                return groups[1][0]
+    end = 0
+    for stop in range(1, min(width - 2, height + 1)):
+        rows = np.flatnonzero(ink[:, :stop].any(axis=1))
+        if rows[-1] - rows[0] + 1 > max(3, height * 0.20):
+            break
+        if not ink[:, stop - 1].any():
+            break
+        end = stop
+    if end < 3 or np.count_nonzero((label[:, :end] < 145).any(axis=0)) < 3:
+        return 0
+    rows = np.flatnonzero(ink[:, :end].any(axis=1))
+    if end <= len(rows) or not 0.24 < float(rows.mean()) / height < 0.78:
+        return 0
+    return int(np.flatnonzero(ink[:, end:].any(axis=0))[0]) + end
+
+
+def _read_digits(label: np.ndarray[Any, Any]) -> tuple[str, float] | None:
+    height, width = label.shape
+    narrow = width < height * 0.45
+
+    def read(scale: int, psm: int) -> tuple[str, float] | None:
+        enlarged = cv2.resize(label, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
+        if narrow:
+            # Give the line OCR a word-sized image. All three copies must
+            # agree and still contribute only one observed tick.
+            gap = round(enlarged.shape[0] * 0.4)
+            enlarged = np.tile(np.pad(enlarged, ((0, 0), (0, gap)), constant_values=255), 3)
+        tile = cv2.copyMakeBorder(enlarged, 12, 14, 14, 14, cv2.BORDER_CONSTANT, value=255)
+        words = [item for item in _ocr(tile, psm, "0123456789.-−") if item["text"].strip()]
+        if not words:
+            return None
+        raw = "".join(item["text"] for item in words)
+        if narrow:
+            if not re.fullmatch(r"(\d)\1\1", raw):
+                return None
+            raw = raw[0]
+        return raw, min(float(item["conf"]) for item in words)
+
+    if narrow:
+        result = read(3, 7) or read(4, 7)
+        if result and height <= 14 and result[1] < 85:
+            check = read(4, 7)
+            if not check or check[0] != result[0]:
+                return None
+        return result
+    # A small serif can widen a thin stem. Keep the ordinary reading
+    # unless the repeated word and an independent scale both agree.
+    if height <= 16 and width <= height * 0.52:
+        narrow = True
+        repeated = read(4, 7)
+        narrow = False
+        if repeated and repeated[1] >= 85:
+            single = read(3, 7)
+            if single and single[0] == repeated[0]:
+                return single
+    result = read(2, 7) or read(2, 6) or read(3, 7)
+    if not result and height >= 24 and width < height:
+        words = [w for w in _ocr(np.pad(label, 15, constant_values=255), 13, "0123456789.-") if w["text"]]
+        if len(words) == 1 and float(words[0]["conf"]) >= 30 and words[0]["text"].isdigit():
+            result = words[0]["text"], float(words[0]["conf"])
+    if result and height <= 14 and result[1] < 85:
+        for scale in (3, 4):
+            alternative = read(scale, 7)
+            if alternative and _parse_number(alternative[0]) != _parse_number(result[0]):
+                return None
+    return result
+
+
 def _local_number(
     crop: np.ndarray[Any, Any],
     left: int,
     top: int,
 ) -> tuple[str, float, Box, float] | None:
+    if crop.size and crop.shape[0] >= 30:
+        # Only pale isolated specks. A dark dot or short sign must remain.
+        _, components, stats, _ = cv2.connectedComponentsWithStats((crop < 174).astype(np.uint8))
+        pale = stats[:, 4] <= 2
+        pale[components[crop < 145]] = False
+        crop = np.where(pale[components], 255, crop)
     rows, cols = np.where(crop < 174)
     if not len(rows):
         return None
@@ -345,63 +688,32 @@ def _local_number(
     if y2 - y1 < 7 or x2 - x1 < 3:
         return None
     trimmed = crop[y1:y2, x1:x2]
-    normalized = cv2.copyMakeBorder(
-        cv2.resize(trimmed, None, fx=2, fy=2, interpolation=cv2.INTER_CUBIC),
-        12,
-        14,
-        14,
-        14,
-        cv2.BORDER_CONSTANT,
-        value=255,
-    )
-    words = [item for item in _ocr(normalized, 7, "0123456789.-−") if item["text"].strip()]
-    if not words:
-        words = [item for item in _ocr(normalized, 6, "0123456789.-−") if item["text"].strip()]
-    if not words:
-        enlarged = cv2.copyMakeBorder(
-            cv2.resize(trimmed, None, fx=3, fy=3, interpolation=cv2.INTER_CUBIC),
-            12, 14, 14, 14, cv2.BORDER_CONSTANT, value=255,
-        )
-        words = [item for item in _ocr(enlarged, 7, "0123456789.-−") if item["text"].strip()]
-    if not words:
+    minus = _minus_end(trimmed)
+    digits = trimmed[:, minus:]
+    result = _read_digits(digits)
+    if (
+        (not result or _parse_number(result[0]) is None)
+        and digits.shape[0] >= 24 and digits.shape[1] < digits.shape[0]
+    ):
+        # Check a single large, blurred glyph at two ink thresholds.
+        # It still has one position and supplies only one observation.
+        votes = [_read_digits(np.where(digits < t, 0, 255).astype(np.uint8)) for t in (130, 173)]
+        first, second = votes
+        if first and second and first[0] == second[0] and min(first[1], second[1]) >= 80:
+            result = first
+    if not result:
         return None
-    # Tiny glyphs can flip 5/6 at one interpolation scale. Only replace a
-    # low-confidence reading when two other render scales agree; calibration
-    # still treats the resulting number as an untrusted OCR candidate.
-    if trimmed.shape[0] <= 14 and min(float(item["conf"]) for item in words) < 85:
-        alternatives = []
-        for scale in (3, 4):
-            enlarged = cv2.copyMakeBorder(
-                cv2.resize(trimmed, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC),
-                12, 14, 14, 14, cv2.BORDER_CONSTANT, value=255,
-            )
-            alternative = [item for item in _ocr(enlarged, 7, "0123456789.-−") if item["text"].strip()]
-            alternatives.append(alternative)
-        texts = ["".join(item["text"] for item in alternative) for alternative in alternatives]
-        if texts[0] == texts[1] and _parse_number(texts[0]) is not None:
-            words = alternatives[0]
-    raw = "".join(item["text"] for item in words)
+    raw, confidence = result
+    if minus:
+        raw = "-" + raw
     value = _parse_number(raw)
     if value is None:
         return None
-    # Verify a minus glyph independently from the OCR choice where it is separated from the digits.
-    left_runs = _runs((trimmed < 145).any(axis=0))
-    if len(left_runs) > 1:
-        a, b = left_runs[0]
-        glyph_rows = np.where((trimmed[:, a:b] < 145).any(axis=1))[0]
-        if (
-            b - a >= 3
-            and len(glyph_rows) <= max(3, trimmed.shape[0] * 0.20)
-            and 0.24 < float(glyph_rows.mean()) / trimmed.shape[0] < 0.78
-            and not raw.startswith(("-", "−"))
-        ):
-            raw = "-" + raw
-            value = -abs(value)
     return (
         raw,
         value,
         Box(left=left + x1, right=left + x2, top=top + y1, bottom=top + y2),
-        min(float(item["conf"]) for item in words),
+        confidence,
     )
 
 
@@ -434,8 +746,20 @@ def _cross_label_crop(
         if i and i != anchor and area >= 3 and w >= 2 and top - 3 <= t and t + h <= bottom + 3:
             keep.append(i)
     isolated = np.where(np.isin(labels, keep), crop, 255).astype(np.uint8)
+    glyphs = _runs((isolated < 174).any(axis=0))
+    if axis == "x" and p < cross.x and len(glyphs) >= 2:
+        # The shared origin label can enter the right edge of this crop.
+        # Separate it only at a wide gap after a centered tick label, and
+        # only inside the region re-read below by _verify_origin_label.
+        end, following = glyphs[-2][1], glyphs[-1][0]
+        near_origin = cross.x - min(35, round((cross.x - p) * 0.75))
+        if (
+            following - end > height / 2
+            and x + following >= near_origin
+            and abs(x + (glyphs[0][0] + end - 1) / 2 - p) <= 3
+        ):
+            isolated = isolated[:, :end]
     if axis == "y":
-        glyphs = _runs((isolated < 174).any(axis=0))
         start = glyphs[-1][0]
         for a, b in reversed(glyphs[:-1]):
             if start - b > 8:
@@ -445,12 +769,49 @@ def _cross_label_crop(
     return isolated, x, y
 
 
+def _join_obscured_digit(
+    crop: np.ndarray[Any, Any], chroma: np.ndarray[Any, Any]
+) -> np.ndarray[Any, Any]:
+    # Only rejoin the stem of a tall, narrow digit split into two large
+    # components by a coloured stroke. Do not bridge decimals or minus signs.
+    _, _, stats, _ = cv2.connectedComponentsWithStats((crop < 174).astype(np.uint8))
+    if len(stats) != 3 or min(stats[1:, 3]) < 8:
+        return crop
+    rows, cols = np.where(crop < 174)
+    if np.ptp(cols) > np.ptp(rows)*0.55:
+        return crop
+    restored = cv2.morphologyEx(crop, cv2.MORPH_OPEN, np.ones((5, 1), np.uint8))
+    gap = (restored < 145) & (crop >= 174)
+    color = cv2.dilate((chroma >= 35).astype(np.uint8), np.ones((3, 3), np.uint8))
+    if gap.sum() < 3 or not color[gap].all():
+        return crop
+    return np.where(gap, restored, crop)
+
+
+def _covered_label(crop: np.ndarray[Any, Any], color: np.ndarray[Any, Any]) -> bool:
+    # Test before OCR, without consulting the mapping or the expected number.
+    # A stroke cutting off the top/bottom may barely enter the remaining ink.
+    rows, cols = np.where(crop < 145)
+    if len(rows) < 7:
+        return False
+    t, b = int(rows.min()), int(rows.max()) + 1
+    l, r = int(cols.min()), int(cols.max()) + 1
+    core = color[t:b, l:r] >= 55
+    surround = color[max(t-2, 0):b+2, max(l-2, 0):r+2] >= 55
+    return bool(
+        core.mean() >= 0.20
+        or (b - t <= 11 and core.any() and surround.mean() >= 0.095)
+        or (b - t < 7 and surround.mean() >= 0.15)
+    )
+
+
 def _axis_ticks(
     gray: np.ndarray[Any, Any],
     box: Box,
     axis: str,
     evidence: list[Evidence],
     cross: CrossAxes | None = None,
+    chroma: np.ndarray[Any, Any] | None = None,
 ) -> list[Tick]:
     marks = _cross_marks(gray, box, cross, axis) if cross else _tick_marks(gray, box, axis)
     if len(marks) > 64:
@@ -468,7 +829,25 @@ def _axis_ticks(
     ticks = []
     for idx, pixel in enumerate(marks):
         p = round(pixel)
-        if cross:
+        if cross and cross.grid_x:
+            if any(item.id == "shared-label" for item in evidence) and (
+                (axis == "x" and 0 < cross.x - p <= 55) or (axis == "y" and 0 < p - cross.y <= 55)
+            ):
+                continue
+            crop, x, y = _grid_label(gray, cross, axis, p)
+        elif cross and cross.tick_radius:
+            # The tick length scales with the printed type size. Keep the
+            # full minus/decimal group but do not cross into the next label.
+            radius = cross.tick_radius
+            gap = radius + 3
+            if axis == "x":
+                x, y = max(0, p - band), cross.y + gap
+                crop = gray[y:y + 5 * radius, x:p + band + 1]
+            else:
+                half = min(band, 2 * radius + 4)
+                x, y = max(0, cross.x - 10 * radius), max(0, p - half)
+                crop = gray[y:p + half + 1, x:cross.x - gap]
+        elif cross:
             crop, x, y = _cross_label_crop(gray, cross, axis, p, band)
         elif axis == "x":
             x, y = max(0, p - band), box.bottom + 3
@@ -516,6 +895,70 @@ def _axis_ticks(
                 a, b = min(rows, key=lambda run: abs((run[0] + run[1] - 1) / 2 - (p - y)))
                 crop = crop[a:b]
                 y += a
+        if not cross and axis == "x" and p in (lo, hi) and len(marks) >= 3:
+            # A frame corner can share part of its crop with the first
+            # inward tick. Only skip a duplicate when *all* ink is inside
+            # the next tick's crop and the full label is centered there.
+            neighbor = round(marks[1] if p == lo else marks[-2])
+            columns = np.flatnonzero((crop < 174).any(axis=0)) + x
+            if len(columns) and np.max(np.abs(columns - neighbor)) < band:
+                window = gray[y : y + len(crop), neighbor - band : neighbor + band + 1]
+                full = np.flatnonzero((window < 174).any(axis=0))
+                if (
+                    len(full) and 0 < full[0] and full[-1] < 2 * band
+                    and abs((full[0] + full[-1]) / 2 - band) <= 2
+                ):
+                    continue
+        if (
+            cross and not cross.tick_radius and not cross.grid_x and chroma is not None and crop.size
+            and _covered_label(crop, chroma[y:y+crop.shape[0], x:x+crop.shape[1]])
+        ):
+            evidence.append(Evidence(
+                id=f"{axis}-covered-{idx + 1}", kind="quality_check", source="cv",
+                bbox_px=Box(left=x, top=y, right=x+crop.shape[1], bottom=y+crop.shape[0]),
+                metadata={"reason": "color_overlap", "pixel": pixel, "excluded": True},
+            ))
+            continue
+        if cross and cross.dark_grid and crop.size:
+            # A filled point may overwrite a numeral. Exclude that whole
+            # window from calibration, never infer the missing number.
+            if _round_ink(crop).sum() >= 220:
+                continue
+            if chroma is not None:
+                hue_patch = chroma[y:y+crop.shape[0], x:x+crop.shape[1]]
+                yy, xx = np.where(crop < 145)
+                if len(xx) > 10:
+                    overlap = hue_patch[int(yy.min()):int(yy.max())+1, int(xx.min()):int(xx.max())+1] >= 60
+                    # A long minus can dilute a stroke through the digit.
+                    glyph = crop[yy.min():yy.max()+1, xx.min():xx.max()+1]
+                    offset = _minus_end(glyph)
+                    if overlap[:, offset:].mean() > 0.12:
+                        continue
+        if cross and cross.tick_radius and not cross.grid_x and chroma is not None and crop.size:
+            color = chroma[y:y+crop.shape[0], x:x+crop.shape[1]]
+            if axis == "y":
+                # The top edge can include the bottom serif of a previously
+                # read x label. Remove only the overlap with that evidence.
+                crop = crop.copy()
+                for item in evidence:
+                    label = item.bbox_px
+                    if item.kind == "ocr_tick" and item.metadata.get("axis") == "x" and label:
+                        l, r = max(label.left - x, 0), min(label.right - x, crop.shape[1])
+                        if l < r and label.top < y < label.bottom <= y + 4:
+                            crop[:label.bottom-y, l:r] = 255
+            crop = _join_obscured_digit(crop, color)
+            yy, xx = np.where(crop < 145)
+            if len(xx) >= 7:
+                h = int(np.ptp(yy)) + 1
+                left = max(0, int(xx.min()) - h)
+                area = color[yy.min():yy.max()+1, left:xx.max()+1]
+                if (area >= 50).mean() > 0.12:
+                    evidence.append(Evidence(
+                        id=f"{axis}-covered-{idx + 1}", kind="quality_check", source="cv",
+                        bbox_px=Box(left=x, top=y, right=x+crop.shape[1], bottom=y+crop.shape[0]),
+                        metadata={"reason": "color_overlap", "pixel": pixel, "excluded": True},
+                    ))
+                    continue
         token = _local_number(crop, x, y)
         if token is None:
             # Blank tick labels are allowed, but a nontrivial unrecognized glyph
@@ -566,6 +1009,19 @@ def _verify_origin_label(
     right = cross.x + min(28, round(x_distance * 0.55))
     top = cross.y - max(4, min(13, round(y_distance * 0.40)))
     bottom = cross.y + min(34, round(y_distance * 0.85))
+    if cross.dark_grid:
+        left = cross.x - min(55,round(x_distance*0.71))
+        # Stay clear of the next measured horizontal tick. Its two
+        # halves would otherwise look like marks on either side of zero.
+        bottom = cross.y + min(52, round(y_distance) - 5)
+    elif cross.grid_x:
+        # The zero is often flush against both spines. Exclude their dark
+        # cores, without clipping a potentially conflicting numeral.
+        left = cross.x - round(x_distance*0.59)
+        bottom = cross.y + round(y_distance*0.64)
+    elif cross.tick_radius:
+        left = cross.x - min(round(x_distance * 0.65), 6 * cross.tick_radius)
+        bottom = cross.y + min(round(y_distance * 0.75), 6 * cross.tick_radius)
     crop = gray[top:bottom, left:right].copy()
     # A missing label is valid. If the chart prints a shared origin label,
     # confirm it independently of the nonzero ticks used for the calibration.
@@ -584,8 +1040,33 @@ def _verify_origin_label(
             t, b = max(top, label.top), min(bottom, label.bottom)
             if l < r and t < b:
                 crop[t - top : b - top, l - left : r - left] = 255
+    if cross.grid_x:
+        # Thin antialias fringes of both spines survive the projection.
+        crop[:, cross.x-left-3:cross.x-left+4] = 255
+        crop[cross.y-top-3:cross.y-top+4] = 255
+    if cross.tick_radius and not cross.grid_x:
+        # The fringe of a wide horizontal spine may be one pixel high.
+        # Require it to be in the spine band and nearly all light gray.
+        _, parts, stats, _ = cv2.connectedComponentsWithStats((crop < 174).astype(np.uint8))
+        for i, (x, y, w, h, _) in enumerate(stats):
+            on_axis = (h <= 2 and abs(y + top - cross.y) <= 4) or (w <= 2 and abs(x + left - cross.x) <= 4)
+            if i and on_axis and (w * h <= 2 or np.median(crop[parts == i]) >= 145):
+                crop[parts == i] = 255
     if np.count_nonzero(crop < 145) >= 7:
+        # Isolated compression specks can enlarge the box around a zero.
+        # Keep every component with two or more connected ink pixels.
+        _, labels, stats, _ = cv2.connectedComponentsWithStats((crop < 174).astype(np.uint8))
+        specks = stats[labels, cv2.CC_STAT_AREA] == 1
+        if np.count_nonzero(specks) <= 2:
+            crop[specks] = 255
         number = _local_number(crop, left, top)
+        if number is None and cross.grid_x:
+            rows, cols = np.where(crop < 174)
+            glyph = crop[rows.min():rows.max()+1, cols.min():cols.max()+1]
+            tile = np.pad(cv2.resize(glyph, None, fx=3, fy=3), 15, constant_values=255)
+            tokens = [w for w in _ocr(tile, 13, "0123456789.-") if w["text"].strip()]
+            if len(tokens) == 1 and tokens[0]["text"] == "0" and float(tokens[0]["conf"]) >= 60:
+                return
         if number is None or number[1] != 0:
             raise QualityError("ORIGIN_MISMATCH")
 
@@ -595,32 +1076,60 @@ def _hue_difference(hues: np.ndarray[Any, Any], hue: int) -> np.ndarray[Any, Any
 
 
 def _fit(
-    mask: np.ndarray[Any, Any], crop: np.ndarray[Any, Any], box: Box, hue: int, cfg: ParserConfig
+    mask: np.ndarray[Any, Any],
+    crop: np.ndarray[Any, Any],
+    box: Box,
+    hue: int,
+    cfg: ParserConfig,
+    *,
+    allow_steep: bool = False,
+    paired_edges: bool = False,
 ) -> Fitted:
     rows, cols = np.where(mask)
     keys, counts = np.unique(cols, return_counts=True)
-    if len(keys) < cfg.minimum_columns or keys[-1] - keys[0] < cfg.minimum_line_span * crop.shape[1]:
+    if len(keys) < cfg.minimum_columns:
         raise QualityError("LOW_SPAN")
+    span = int(keys[-1] - keys[0])
+    if span < cfg.minimum_line_span * crop.shape[1]:
+        if not allow_steep or span < 0.15 * crop.shape[1] or np.ptp(rows) < max(2 * span, crop.shape[0] / 2):
+            raise QualityError("LOW_SPAN")
+        # Independently check the long dimension, then keep the original
+        # column fit, its residuals and its y uncertainty for every answer.
+        swapped = Box(left=box.top, top=box.left, right=box.bottom, bottom=box.right)
+        _fit(mask.T, crop.transpose(1, 0, 2), swapped, hue, cfg)
     order = np.argsort(cols, kind="stable")
     offsets = np.r_[0, np.cumsum(counts[:-1])]
     centers = np.array(
         [np.median(rows[order[start : start + count]]) for start, count in zip(offsets, counts)]
     )
     thickness = float(np.quantile(counts, 0.5))
-    slope, intercept = np.polyfit(keys, centers, 1)
+    complete = np.ones(len(keys), dtype=bool)
+    if paired_edges:
+        # A numeral or another line can leave only one side of a thick
+        # stroke visible. Use the midpoints of contiguous full-width scans,
+        # retaining ALL pixels below for the straightness check.
+        ranges = np.maximum.reduceat(rows[order], offsets) - np.minimum.reduceat(rows[order], offsets) + 1
+        complete = (counts == ranges) & (np.abs(counts - thickness) <= max(2, thickness * 0.20))
+        if (
+            complete.sum() < cfg.minimum_columns
+            or complete.mean() < 0.65
+            or any(chunk.mean() < 0.25 for chunk in np.array_split(complete, 8))
+        ):
+            raise QualityError("DISCONTINUOUS_SERIES")
+    slope, intercept = np.polyfit(keys[complete], centers[complete], 1)
     err = np.abs(centers - slope * keys - intercept)
     median_error = float(np.median(err))
-    tight = err <= max(1.5, median_error * 3.5)
+    tight = complete & (err <= max(1.5, median_error * 3.5))
     if np.count_nonzero(tight) >= 0.90 * len(keys):
         slope, intercept = np.polyfit(keys[tight], centers[tight], 1)
     normal = (1 + slope**2) ** 0.5
     err = np.abs(centers - slope * keys - intercept) / normal
-    residual = float(np.quantile(err, 0.90))
+    residual = float(np.quantile(err[complete], 0.90))
     pixel_residuals = np.abs(rows - slope * cols - intercept) / normal
     if (
         residual > cfg.line_residual_px
-        or np.quantile(err, 0.99) > 3.5
-        or np.max(err) > 5.0
+        or np.quantile(err[complete], 0.99) > 3.5
+        or np.max(err[complete]) > 5.0
         or np.quantile(pixel_residuals, 0.94) > 5.5
         or any(float(np.median(group)) > cfg.line_residual_px for group in np.array_split(err, 8))
     ):
@@ -639,6 +1148,17 @@ def _fit(
         for i in np.linspace(0, len(keys) - 1, min(24, len(keys)), dtype=int)
     ]
     pixel_error = max(1.0, (thickness - 1) * 0.23, residual * normal)
+    if paired_edges:
+        # Delete each eighth in turn. Propagate the larger of the observed
+        # y scatter and endpoint movement (never below one image pixel).
+        pixel_error = max(1.0, residual * normal)
+        ends = np.array([keys[0], keys[-1]])
+        for section in np.array_split(np.arange(len(keys)), 8):
+            keep = complete.copy()
+            keep[section] = False
+            m, k = np.polyfit(keys[keep], centers[keep], 1)
+            shift = np.max(np.abs((m - slope) * ends + k - intercept))
+            pixel_error = max(pixel_error, float(shift))
     return Fitted(mask, hue, endpoints, residual, len(keys), color, pixel_error, samples)
 
 
@@ -680,8 +1200,196 @@ def _legend_frame(rgb: np.ndarray[Any, Any], box: Box, first: Fitted, second: Fi
     return frames[0] if len(frames) == 1 else None
 
 
+def _without_grid(good: np.ndarray[Any, Any]) -> np.ndarray[Any, Any]:
+    """Remove isolated pinpoints only on a repeated two-dimensional lattice."""
+    count, parts, stats, _ = cv2.connectedComponentsWithStats(good.astype(np.uint8))
+    if count < 101:
+        return good
+    small = (stats[:, 2] <= 6) & (stats[:, 3] <= 6) & (stats[:, 4] <= 18)
+    small[0] = False
+    dots = small[parts]
+    lattice = np.zeros_like(good)
+    for aligned, keep in ((dots, lattice), (dots.T, lattice.T)):
+        bands = [
+            (a, b) for a, b in _runs(aligned.sum(axis=0) >= max(18, aligned.shape[0] * 0.04)) if b - a <= 6
+        ]
+        if len(bands) < 4:
+            return good
+        for a, b in bands:
+            keep[:, max(0, a - 2) : b + 2] = True
+    if np.count_nonzero(dots & lattice) < 0.85 * dots.sum():
+        return good
+    return good & ~(dots & (lattice | (stats[parts, 4] == 1)))
+
+
+def _endpoint_letter(mask: np.ndarray[Any, Any], box: Box, hue: int) -> tuple[str, Evidence] | None:
+    """An isolated letter beside a stroke may name it. Never use the hue as a name."""
+    _, parts, stats, _ = cv2.connectedComponentsWithStats(mask.astype(np.uint8))
+    long = np.maximum(stats[:, 2], stats[:, 3]) >= 64
+    long[0] = False
+    stroke = long[parts]
+    cols = np.flatnonzero(stroke.any(axis=0))
+    if not len(cols):
+        return None
+    matches = []
+    for i, (x, y, w, h, area) in enumerate(stats):
+        if not i or not (9 <= w <= 48 and 12 <= h <= 54 and 0.12 <= area / (w * h) <= 0.7):
+            continue
+        edge = cols[0] if x < cols[0] else cols[-1]
+        gap = max(x - edge, edge - (x + w - 1))
+        if not 2 <= gap <= 2 * h or abs(y + h / 2 - np.median(np.flatnonzero(stroke[:, edge]))) > 1.5 * h:
+            continue
+        ink = ((parts[y : y + h, x : x + w] != i) * 255).astype(np.uint8)
+        tile = np.pad(cv2.resize(ink, None, fx=3, fy=3), 15, constant_values=255)
+        words = _ocr(tile, 13, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789")
+        words = [w for w in words if w["text"].strip()]
+        if len(words) != 1 or float(words[0]["conf"]) < 80 or words[0]["text"] not in ("a", "A", "b", "B"):
+            continue
+        left, top = int(x + box.left + 1), int(y + box.top + 1)
+        name = words[0]["text"]
+        label = Evidence(
+            id="legend-candidate",
+            kind="legend",
+            source="ocr",
+            raw_text=name,
+            bbox_px=Box(left=left, right=left + int(w), top=top, bottom=top + int(h)),
+            metadata={"location": "endpoint", "hue": hue, "confidence": float(words[0]["conf"])},
+        )
+        matches.append((i, name.upper(), label))
+    if len(matches) != 1:
+        return None
+    index, name, label = matches[0]
+    mask[parts == index] = False
+    return name, label
+
+
+def _equation_stroke(mask: np.ndarray[Any, Any]) -> np.ndarray[Any, Any] | None:
+    """Separate glyphs beside a shaft, without reading an equation or coordinate."""
+    _, labels, stats, _ = cv2.connectedComponentsWithStats(mask.astype(np.uint8))
+    glyphs = [tuple(map(int, row)) for row in stats[1:] if 16 <= row[4] and max(row[2:4]) < 64]
+    if not 1 <= len(glyphs) <= 32:
+        return None
+    long = np.maximum(stats[:, 2], stats[:, 3]) >= 64
+    long[0] = False
+    shaft = long[labels]
+    if not shaft.any() or shaft.sum() <= 2 * (mask & ~shaft).sum():
+        return None
+    cols = np.flatnonzero(shaft.any(axis=0))
+    glyphs = [
+        (x, y, w, h, area) for x, y, w, h, area in glyphs
+        if not (h >= 15 and w >= 8 and (x > cols[-1] or x + w < cols[0]))
+    ]
+    if not glyphs:
+        return shaft
+    if max(y+h for _, y, _, h, _ in glyphs) - min(t[1] for t in glyphs) > 64:
+        return None
+    bars = [(x, y, w, h) for x, y, w, h, _ in glyphs if w >= 4*h and w >= 12]
+    equal = any(
+        abs(x-u) <= 2 and abs(w-width) <= 3 and h < abs(y-v) <= w * 0.55
+        for (x, y, w, h), (u, v, width, _) in itertools.combinations(bars, 2)
+    )
+    first, last = min(glyphs), max(glyphs)
+    brackets = (
+        len(glyphs) >= 5 and min(first[3], last[3]) >= 2 * max(first[2], last[2])
+        and abs(first[1] - last[1]) <= 3 and abs(first[3] - last[3]) <= 3
+        and any(h <= 15 and w < h for _, _, w, h, _ in glyphs)
+    )
+    if not equal and not brackets:
+        return None
+    # Require several full-height letters. Do not treat a stack of
+    # dashed short strokes, or a separate line, as an equation.
+    if sum(h >= 15 for _, _, _, h, _ in glyphs) < 3:
+        return None
+    return shaft
+
+
+def _printed_marker(crop: np.ndarray[Any, Any]) -> np.ndarray[Any, Any]:
+    dark = cv2.cvtColor(crop, cv2.COLOR_RGB2GRAY) < 135
+    disk = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (19, 19))
+    return cv2.morphologyEx(dark.astype(np.uint8), cv2.MORPH_OPEN, disk)
+
+
+def _arrow_core(mask: np.ndarray[Any, Any], crop: np.ndarray[Any, Any]) -> np.ndarray[Any, Any]:
+    """Recognize two flared arrowheads before extracting the saturated shaft."""
+    rows, cols = np.where(mask)
+    pts = np.column_stack((cols, rows)).astype(np.float32)
+    dx, dy, cx, cy = cv2.fitLine(pts, cv2.DIST_HUBER, 0, 0.01, 0.01).ravel()
+    along = dx * (cols - cx) + dy * (rows - cy)
+    across = dy * (cols - cx) - dx * (rows - cy)
+    length = float(np.ptp(along))
+    cap = min(80.0, length * 0.12)
+    if cap < 30:
+        return mask
+    for distance in (along - along.min(), along.max() - along):
+        ends = across[distance < cap]
+        if not (ends.min() < -8 and ends.max() > 8 and np.max(np.abs(ends)) <= 22):
+            return mask
+        if np.quantile(np.abs(across[distance < 8]), 0.90) > 12:
+            return mask
+    # Never discard a bend in the shaft or a detached same-colour annotation.
+    end = np.minimum(along - along.min(), along.max() - along) < cap
+    shaft = np.abs(across[~end])
+    outlier = (~end) & (np.abs(across) > 9)
+    if not len(shaft) or outlier.sum() > 3 or np.quantile(shaft, 0.94) > 5.5:
+        return mask
+    chroma = np.ptp(crop[mask], axis=1)
+    strong = chroma >= 0.65 * np.quantile(chroma[~end], 0.95)
+    core = mask.copy()
+    core[rows, cols] = strong & ~outlier & (~end | (np.abs(across) <= 5))
+    return core
+
+
+def _round_ink(value: np.ndarray[Any, Any]) -> np.ndarray[Any, Any]:
+    disk = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (15, 15))
+    return cv2.morphologyEx((value < 110).astype(np.uint8), cv2.MORPH_OPEN, disk)
+
+
+def _intersection_marker(
+    first: Fitted,
+    second: Fitted,
+    box: Box,
+    extra: np.ndarray[Any, Any],
+) -> Box | None:
+    # Solve from the two strokes before looking at the dot. The dot never
+    # supplies a coordinate, slope, or calibration anchor.
+    p, q = first.endpoints
+    r, s = second.endpoints
+    m = (q.y - p.y) / (q.x - p.x)
+    n = (s.y - r.y) / (s.x - r.x)
+    if abs(m - n) < 1e-6:
+        return None
+    x = (r.y - p.y + m * p.x - n * r.x) / (m - n)
+    y = p.y + m * (x - p.x)
+    u, v = round(x) - box.left - 1, round(y) - box.top - 1
+    if not (0 <= v < extra.shape[0] and 0 <= u < extra.shape[1] and extra[v, u]):
+        return None
+    _, parts, stats, centers = cv2.connectedComponentsWithStats(extra.astype(np.uint8))
+    index = parts[v, u]
+    a, b, w, h, area = map(int, stats[index])
+    if (
+        not 5 <= min(w, h) <= max(w, h) <= 28
+        or abs(w - h) > 2
+        or not 0.56 <= area / (w * h) <= 0.93
+        or np.hypot(*(centers[index] - [x - box.left - 1, y - box.top - 1])) > 1.5
+    ):
+        return None
+    radius = max(w, h) + 3
+    for fit in (first, second):
+        nearby = fit.mask[max(0, v - radius) : v + radius + 1]
+        if not nearby[:, max(0, u - radius) : u].any() or not nearby[:, u + 1 : u + radius + 1].any():
+            return None
+    left, top = box.left + a + 1, box.top + b + 1
+    return Box(left=left, top=top, right=left + w - 1, bottom=top + h - 1)
+
+
 def _check_continuity(
-    fit: Fitted, other: Fitted, box: Box, legend_frame: Box | None
+    fit: Fitted,
+    other: Fitted,
+    box: Box,
+    legend_frame: Box | None,
+    marker: Box | None = None,
+    printed: np.ndarray[Any, Any] | None = None,
+    dots: tuple[Box, ...] = (),
 ) -> list[tuple[int, int]]:
     columns = fit.mask.any(axis=0)
     limits = np.flatnonzero(columns)
@@ -691,7 +1399,7 @@ def _check_continuity(
     start = origin + offset
     spans = []
 
-    def y_at(x: int) -> float:
+    def y_at(x: float) -> float:
         return first.y + (last.y - first.y) * (x - first.x) / (last.x - first.x)
 
     def other_covers(col: int) -> bool:
@@ -704,6 +1412,35 @@ def _check_continuity(
         if b - a <= 28 and all(other_covers(col) for col in range(a + origin, b + origin)):
             continue
         gap_left, gap_right = a + origin + offset, b - 1 + origin + offset
+        # Raster edges lose a couple of mixed pixels around an opaque dot.
+        if marker and all(
+            any(
+                marker.left <= x + i <= marker.right and marker.top - 1 <= y_at(x + i) <= marker.bottom + 1
+                for i in range(-3, 4)
+            )
+            for x in (gap_left, gap_right)
+        ):
+            continue
+        if (
+            printed is not None
+            and b - a <= 9
+            and all(
+                printed[max(0, round(y_at(x)) - 5) : round(y_at(x)) + 6, x].any()
+                for x in range(gap_left, gap_right + 1)
+            )
+        ):
+            spans.append((start, gap_left - 1))
+            start = gap_right + 1
+            continue
+        if any(
+            dot.left - 2 <= gap_left <= gap_right <= dot.right + 2
+            # Use the perpendicular distance. Vertical residual alone
+            # magnifies a one-pixel displacement on steep lines.
+            and abs(y_at((dot.left + dot.right) / 2) - (dot.top + dot.bottom) / 2)
+            <= 3 * np.hypot(1, (last.y - first.y) / (last.x - first.x))
+            for dot in dots
+        ):
+            continue
         edge_pad = 3  # The fitted center and the rasterized border need not hit the same pixel.
         if (
             legend_frame is None
@@ -723,11 +1460,21 @@ def _check_continuity(
     return spans
 
 
-def _fit_lines(rgb: np.ndarray[Any, Any], box: Box, cfg: ParserConfig) -> list[Fitted]:
+def _fit_lines(
+    rgb: np.ndarray[Any, Any],
+    box: Box,
+    cfg: ParserConfig,
+    *,
+    large_ticks: bool = False,
+    grid: bool = False,
+    tick_boxes: tuple[Box, ...] = (),
+) -> list[Fitted]:
     crop = rgb[box.top + 1 : box.bottom, box.left + 1 : box.right]
     hsv = cv2.cvtColor(crop, cv2.COLOR_RGB2HSV)
     hues = hsv[:, :, 0]
     good = _colored_pixels(hsv, cfg)
+    if large_ticks:
+        good = _without_grid(good)
     remaining = good.copy()
     candidates = []
     minimum = max(70, int(crop.shape[1] * 0.17))
@@ -757,6 +1504,7 @@ def _fit_lines(rgb: np.ndarray[Any, Any], box: Box, cfg: ParserConfig) -> list[F
     if pair_distance < cfg.hue_separation:
         raise QualityError("SERIES_AMBIGUOUS")
     cleaned = []
+    printed_dots = None
     for hue, mask in candidates:
         # An internal legend is removable only after independent color-stroke
         # geometry plus adjacent OCR confirms a safe short label.
@@ -764,6 +1512,7 @@ def _fit_lines(rgb: np.ndarray[Any, Any], box: Box, cfg: ParserConfig) -> list[F
             legend = _legend(rgb, box, hue, "legend-candidate", cfg)
         except QualityError:
             legend = None
+        paired_edges = False
         if legend:
             stroke = legend[1].metadata["stroke_box"]
             x1, x2 = max(0, stroke[0] - box.left - 2), min(mask.shape[1], stroke[2] - box.left + 1)
@@ -771,13 +1520,89 @@ def _fit_lines(rgb: np.ndarray[Any, Any], box: Box, cfg: ParserConfig) -> list[F
             if x1 < x2 and y1 < y2:
                 mask = mask.copy()
                 mask[y1:y2, x1:x2] = False
-        fit = _fit(mask, crop, box, hue, cfg)
+        elif grid:
+            # JPEG halos at a dot can touch the shaft. Keep pixels with
+            # strong hue support, including the full width of the shaft.
+            mask = good & (_hue_difference(hues, hue) <= 8)
+            _, parts, stats, _ = cv2.connectedComponentsWithStats(mask.astype(np.uint8))
+            dust = stats[parts, 4] <= 24
+            if dust.sum() < mask.sum() * 0.01:
+                mask[dust] = False
+            core = _arrow_core(mask, crop)
+            paired_edges = core is not mask
+            mask = core
+        elif large_ticks:
+            if mask.sum() > 1000:
+                _, parts, stats, _ = cv2.connectedComponentsWithStats(mask.astype(np.uint8))
+                # Compression and resampling can leave single pixels or
+                # pairs. Never remove a connected stroke or a field of dots.
+                dust = stats[parts, 4] <= 2
+                if dust.sum() <= mask.sum() * 0.005:
+                    mask[dust] = False
+            stroke = _equation_stroke(mask)
+            if stroke is not None:
+                dots_mask = _printed_marker(crop)
+                # Only cut out interior round marks. Preserve both flares.
+                cols = np.flatnonzero(stroke.any(axis=0))
+                _, ids, stats, _ = cv2.connectedComponentsWithStats(dots_mask)
+                for i, (x, _, w, h, _) in enumerate(stats):
+                    if (
+                        i and abs(w - h) <= 2 and max(w, h) <= 28
+                        and cols[0] + 60 < x < cols[-1] - 60
+                    ):
+                        dot_region = cv2.dilate((ids == i).astype(np.uint8), np.ones((3, 3), np.uint8))
+                        stroke[dot_region > 0] = False
+                # Revalidate the full shaft after the text is isolated.
+                # A gap at the dot must still pass _intersection_marker.
+                core = _arrow_core(stroke, crop)
+                if core is not stroke:
+                    mask = core
+                    paired_edges = True
+                    printed_dots = dots_mask
+            legend = _endpoint_letter(mask, box, hue)
+        fit = _fit(mask, crop, box, hue, cfg, allow_steep=large_ticks, paired_edges=paired_edges)
         fit.legend = legend
         cleaned.append(fit)
     first, second = cleaned
     legend_frame = _legend_frame(rgb, box, first, second)
-    first.visible_spans = _check_continuity(first, second, box, legend_frame)
-    second.visible_spans = _check_continuity(second, first, box, legend_frame)
+    marker = None
+    dots: list[Box] = []
+    if large_ticks:
+        extra = good & (_hue_difference(hues, first.hue) > 11) & (_hue_difference(hues, second.hue) > 11)
+        marker = _intersection_marker(first, second, box, extra)
+        if marker is None:
+            # JPEG chroma halos can connect a few edge pixels to a dot.
+            vivid = extra & (hsv[:, :, 1] >= 150)
+            if vivid.any():
+                peak_hue = int(np.argmax(np.bincount(hues[vivid].astype(np.int64))))
+                isolated = vivid & (_hue_difference(hues, peak_hue) <= 7)
+                marker = _intersection_marker(first, second, box, isolated)
+        if marker is None and printed_dots is not None:
+            marker = _intersection_marker(first, second, box, printed_dots)
+        if marker is None and grid:
+            black = _round_ink(hsv[:, :, 2])
+            marker = _intersection_marker(first, second, box, black)
+            # A printed black data point can be on just one line (e.g.
+            # parallel lines). Its center must lie on that fitted stroke.
+            for x, y, w, h, area in cv2.connectedComponentsWithStats(black)[2][1:]:
+                if 15 <= min(w, h) <= max(w, h) <= 28 and abs(w - h) <= 2 and 0.68 <= area / (w * h) <= 0.89:
+                    left, top = int(x) + box.left + 1, int(y) + box.top + 1
+                    dots.append(Box(left=left, top=top, right=left + int(w) - 1, bottom=top + int(h) - 1))
+        endpoints = [
+            line.legend
+            for line in cleaned
+            if line.legend and line.legend[1].metadata["location"] == "endpoint"
+        ]
+        if endpoints and {name for name, _ in endpoints} != {"A", "B"}:
+            raise QualityError("SERIES_AMBIGUOUS")
+    printed = None
+    if grid:
+        printed = np.zeros(rgb.shape[:2], dtype=bool)
+        for label in tick_boxes:
+            region = np.s_[label.top : label.bottom, label.left : label.right]
+            printed[region] = rgb[region].max(axis=2) < 120
+    first.visible_spans = _check_continuity(first, second, box, legend_frame, marker, printed, tuple(dots))
+    second.visible_spans = _check_continuity(second, first, box, legend_frame, marker, printed, tuple(dots))
     return [first, second]
 
 
@@ -895,6 +1720,8 @@ def parse(
     try:
         box, frame_type, cross = _locate_frame(rgb, config)
         metadata: dict[str, Any] = {"frame_type": frame_type}
+        if cross and cross.grid_x:
+            metadata["grid"] = {"x": cross.grid_x, "y": cross.grid_y}
         if cross:
             metadata["crossing_px"] = [cross.x, cross.y]
         evidence.append(Evidence(id="plot", kind="plot_box", bbox_px=box, source="cv", metadata=metadata))
@@ -907,15 +1734,32 @@ def parse(
         gray = gray.copy()
         chroma = rgb.max(axis=2).astype(np.int16) - rgb.min(axis=2).astype(np.int16)
         gray[chroma >= 35] = 255
+        if cross and cross.grid_x:
+            if cross.dark_grid and max(np.median(np.diff(cross.grid_x)), np.median(np.diff(cross.grid_y))) <= 55:
+                _dense_ink(gray, cross, evidence)
+            else:
+                gray[gray >= (123 if cross.dark_grid else 115)] = 255
+            # JPEG ringing can leave tiny, dark, nearly neutral fragments
+            # right on a chromatic boundary. Never remove a full glyph.
+            fringe = cv2.dilate((chroma >= 35).astype(np.uint8), np.ones((5,5), np.uint8))
+            _, parts, stats, _ = cv2.connectedComponentsWithStats((gray < 115).astype(np.uint8))
+            gray[(stats[parts,4] <= 12) & (fringe != 0)] = 255
+        elif cross and cross.tick_radius:
+            fringe = cv2.dilate((chroma >= 35).astype(np.uint8), np.ones((5, 5), np.uint8))
+            _, parts, stats, _ = cv2.connectedComponentsWithStats((gray < 174).astype(np.uint8))
+            gray[(stats[parts, 4] <= 8) & (fringe != 0)] = 255
+            _restore_large_ticks(gray, chroma, cross)
+        elif cross:
+            _restore_tick_strokes(gray, chroma, cross)
         try:
-            candidate = calibrate(_axis_ticks(gray, box, "x", evidence, cross), (box.left, box.right), "x", config)
+            candidate = calibrate(_axis_ticks(gray, box, "x", evidence, cross, chroma), (box.left, box.right), "x", config)
             if cross:
                 _cross_calibration(candidate, cross.x, config)
             xaxis = candidate
         except QualityError as error:
             failures.append(f"X_{error}")
         try:
-            candidate = calibrate(_axis_ticks(gray, box, "y", evidence, cross), (box.top, box.bottom), "y", config)
+            candidate = calibrate(_axis_ticks(gray, box, "y", evidence, cross, chroma), (box.top, box.bottom), "y", config)
             if cross:
                 _cross_calibration(candidate, cross.y, config)
             yaxis = candidate
@@ -927,7 +1771,10 @@ def parse(
             except QualityError as error:
                 failures.append(str(error))
         try:
-            fitted = _fit_lines(rgb, box, config)
+            fitted = _fit_lines(
+                rgb, box, config, large_ticks=bool(cross and cross.tick_radius), grid=bool(cross and cross.grid_x),
+                tick_boxes=tuple(e.bbox_px for e in evidence if e.kind=="ocr_tick" and e.bbox_px),
+            )
             if xaxis.mapping and yaxis.mapping and (not cross or not failures):
                 labels = [fit.legend for fit in fitted]
                 if all(labels) and labels[0] and labels[1] and labels[0][0].lower() == labels[1][0].lower():
@@ -1001,7 +1848,7 @@ def parse(
         },
     )
     scene = Scene(
-        parser_version="2.2.0",
+        parser_version="2.6.1",
         session_id=session,
         image_sha256=hashlib.sha256(original).hexdigest(),
         title=title,

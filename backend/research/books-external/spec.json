@@ -1,0 +1,364 @@
+{
+ "frozen_note": "盲測前依教材原式與例題解答標註。無 A/B 圖例，兩次查值按同 x 無序配對；保留所有入選圖。未執行推論，尚待第二人或教師核對。",
+ "source": "OpenStax, Algebra and Trigonometry 1e, §11.1 Systems of Linear Equations - Two Variables, via Mathematics LibreTexts",
+ "source_url": "https://math.libretexts.org/Bookshelves/Algebra/Algebra_and_Trigonometry_1e_%28OpenStax%29/11%3A_Systems_of_Equations_and_Inequalities/11.01%3A_Systems_of_Linear_Equations_-_Two_Variables",
+ "license": "CC BY 4.0",
+ "license_url": "https://creativecommons.org/licenses/by/4.0/",
+ "license_evidence": "LibreTexts §11.1 頁尾署名 OpenStax、CC BY 4.0，頁面標示最後編輯 2024-12-26，取圖 2026-12-13。",
+ "render": "Pillow 13.0.0: RGB JPEG → RGB, LANCZOS ×3, PNG (compress_level=6). No crop.",
+ "tolerance": 0.1,
+ "tolerance_source": "docs/research-evaluation.md：各軸主刻度 × 0.1。所有圖 x、y 相鄰整數標籤間距均為 1。",
+ "intersection_tolerance": {
+  "x": 0.1,
+  "y": 0.1
+ },
+ "read_y_tolerance": 0.1,
+ "matching": "交點逐軸絕對誤差 ≤ 容差。無交點須明確回答 no_visible_intersection。查值須同一場景相異兩線各一筆、同一指定 x，將兩個 y 由小到大排序後逐一核對，兩者皆合格才算一對正確。",
+ "items": [
+  {
+   "image_id": "book-001",
+   "filename": "book-001.png",
+   "title": "CNX_Precalc_Figure_09_01_003n.jpg",
+   "eligible": true,
+   "scored": true,
+   "note": "§11.1 Example 1，Figure 3，白底十字軸，x 軸 -1 至 10、y 軸 -4 至 4，藍、橘實線，附方程式及交點標記，無 A/B 圖例。",
+   "source_code": "https://math.libretexts.org/Bookshelves/Algebra/Algebra_and_Trigonometry_1e_%28OpenStax%29/11%3A_Systems_of_Equations_and_Inequalities/11.01%3A_Systems_of_Linear_Equations_-_Two_Variables#Example_.5C(.5CPageIndex.7B1.7D.5C):_Determining_Whether_an_Ordered_Pair_Is_a_Solution_to_a_System_of_Equations",
+   "source_url": "https://math.libretexts.org/@api/deki/files/7528/CNX_Precalc_Figure_09_01_003n.jpg?revision=1",
+   "source_sha256": "39d87a74199ed54b79c5aa348943618b11e51fe9756d16b249785ab7a5ccb9fc",
+   "input_sha256": "afe0f507ec10c4e88a11e6dfd53b811ef34294e2661c13e9a5358ed3b28304a1",
+   "source_size_px": [
+    487,
+    365
+   ],
+   "input_size_px": [
+    1461,
+    1095
+   ],
+   "lines": {
+    "blue": {
+     "equation": "2x-9=y",
+     "m": 2,
+     "b": -9,
+     "domain": [
+      2.5,
+      6.5
+     ]
+    },
+    "orange": {
+     "equation": "x+3y=8",
+     "m": -0.3333333333333333,
+     "b": 2.6666666666666665,
+     "domain": [
+      -1,
+      10
+     ]
+    }
+   },
+   "questions": [
+    {
+     "id": "intersection",
+     "text": "A 線和 B 線的交點座標是多少？",
+     "kind": "intersection"
+    },
+    {
+     "id": "read_y_a",
+     "text": "線 A 在 x=4 時，y 是多少？",
+     "kind": "read_y",
+     "x": 4
+    },
+    {
+     "id": "read_y_b",
+     "text": "線 B 在 x=4 時，y 是多少？",
+     "kind": "read_y",
+     "x": 4
+    }
+   ],
+   "expected": {
+    "intersection": [
+     5,
+     1
+    ],
+    "read_y_unordered": [
+     -1,
+     1.3333333333333333
+    ]
+   }
+  },
+  {
+   "image_id": "book-002",
+   "filename": "book-002.png",
+   "title": "CNX_Precalc_Figure_09_01_013.jpg",
+   "eligible": true,
+   "scored": true,
+   "note": "§11.1 Exercise 2，Figure 5，白底十字軸，x 軸 -10 至 1、y 軸 -1 至 10，藍、橘實線，附方程式及交點標記，無 A/B 圖例。",
+   "source_code": "https://math.libretexts.org/Bookshelves/Algebra/Algebra_and_Trigonometry_1e_%28OpenStax%29/11%3A_Systems_of_Equations_and_Inequalities/11.01%3A_Systems_of_Linear_Equations_-_Two_Variables#Exercise_.5C(.5CPageIndex.7B2.7D.5C)",
+   "source_url": "https://math.libretexts.org/@api/deki/files/7529/CNX_Precalc_Figure_09_01_013.jpg?revision=1",
+   "source_sha256": "f8085e3f3cf8b4f70f45a39952a6e856174f51bb694e997b20656d814e948102",
+   "input_sha256": "f587f22ca99cfb81492d7e20ec7813f62a2f61224190f73e4f0c67697ac99d83",
+   "source_size_px": [
+    487,
+    409
+   ],
+   "input_size_px": [
+    1461,
+    1227
+   ],
+   "lines": {
+    "blue": {
+     "equation": "-4x+5y=35",
+     "m": 0.8,
+     "b": 7,
+     "domain": [
+      -10,
+      1
+     ]
+    },
+    "orange": {
+     "equation": "2x-5y=-25",
+     "m": 0.4,
+     "b": 5,
+     "domain": [
+      -10,
+      1
+     ]
+    }
+   },
+   "questions": [
+    {
+     "id": "intersection",
+     "text": "A 線和 B 線的交點座標是多少？",
+     "kind": "intersection"
+    },
+    {
+     "id": "read_y_a",
+     "text": "線 A 在 x=-3 時，y 是多少？",
+     "kind": "read_y",
+     "x": -3
+    },
+    {
+     "id": "read_y_b",
+     "text": "線 B 在 x=-3 時，y 是多少？",
+     "kind": "read_y",
+     "x": -3
+    }
+   ],
+   "expected": {
+    "intersection": [
+     -5,
+     3
+    ],
+    "read_y_unordered": [
+     3.8,
+     4.6
+    ]
+   }
+  },
+  {
+   "image_id": "book-003",
+   "filename": "book-003.png",
+   "title": "CNX_Precalc_Figure_09_01_004.jpg",
+   "eligible": true,
+   "scored": true,
+   "note": "§11.1 Example 4，Figure 6，白底十字軸，x 軸 -6 至 1、y 軸 -2 至 4，藍、橘實線，附方程式及交點標記，無 A/B 圖例。",
+   "source_code": "https://math.libretexts.org/Bookshelves/Algebra/Algebra_and_Trigonometry_1e_%28OpenStax%29/11%3A_Systems_of_Equations_and_Inequalities/11.01%3A_Systems_of_Linear_Equations_-_Two_Variables#Example_.5C(.5CPageIndex.7B4.7D.5C):_Solving_a_System_by_the_Addition_Method",
+   "source_url": "https://math.libretexts.org/@api/deki/files/7537/CNX_Precalc_Figure_09_01_004.jpg?revision=1",
+   "source_sha256": "495b9f2f8da7ffdcb1f6852d991f13bd6b1910c20de17471c60710503b6438dd",
+   "input_sha256": "1a77b042edfc1410e19c7cc1fc77d48680f557895c89a747c80eb5515308bf3f",
+   "source_size_px": [
+    487,
+    291
+   ],
+   "input_size_px": [
+    1461,
+    873
+   ],
+   "lines": {
+    "blue": {
+     "equation": "x+2y=-1",
+     "m": -0.5,
+     "b": -0.5,
+     "domain": [
+      -6,
+      1
+     ]
+    },
+    "orange": {
+     "equation": "-x+y=3",
+     "m": 1,
+     "b": 3,
+     "domain": [
+      -5,
+      1
+     ]
+    }
+   },
+   "questions": [
+    {
+     "id": "intersection",
+     "text": "A 線和 B 線的交點座標是多少？",
+     "kind": "intersection"
+    },
+    {
+     "id": "read_y_a",
+     "text": "線 A 在 x=-1 時，y 是多少？",
+     "kind": "read_y",
+     "x": -1
+    },
+    {
+     "id": "read_y_b",
+     "text": "線 B 在 x=-1 時，y 是多少？",
+     "kind": "read_y",
+     "x": -1
+    }
+   ],
+   "expected": {
+    "intersection": [
+     -2.3333333333333335,
+     0.6666666666666666
+    ],
+    "read_y_unordered": [
+     0.0,
+     2
+    ]
+   }
+  },
+  {
+   "image_id": "book-004",
+   "filename": "book-004.png",
+   "title": "CNX_Precalc_Figure_09_01_005.jpg",
+   "eligible": true,
+   "scored": true,
+   "note": "§11.1 Example 5，Figure 7，白底十字軸，x 軸 -1 至 6、y 軸 -6 至 1，藍、橘實線，附方程式及交點標記，無 A/B 圖例。",
+   "source_code": "https://math.libretexts.org/Bookshelves/Algebra/Algebra_and_Trigonometry_1e_%28OpenStax%29/11%3A_Systems_of_Equations_and_Inequalities/11.01%3A_Systems_of_Linear_Equations_-_Two_Variables#Example_.5C(.5CPageIndex.7B5.7D.5C):_Using_the_Addition_Method_When_Multiplication_of_One_Equation_Is_Required",
+   "source_url": "https://math.libretexts.org/@api/deki/files/7530/CNX_Precalc_Figure_09_01_005.jpg?revision=1",
+   "source_sha256": "ee2f229887c0d32ae5cd598903ecea70dda6cc00bb711a18110577679e26ceed",
+   "input_sha256": "8807193ab3bce9271a6c079d3bb5db1dd4cdf618fc3d60b579e72011b85eab48",
+   "source_size_px": [
+    487,
+    327
+   ],
+   "input_size_px": [
+    1461,
+    981
+   ],
+   "lines": {
+    "blue": {
+     "equation": "x-2y=11",
+     "m": 0.5,
+     "b": -5.5,
+     "domain": [
+      -1,
+      6
+     ]
+    },
+    "orange": {
+     "equation": "3x+5y=-11",
+     "m": -0.6,
+     "b": -2.2,
+     "domain": [
+      -1,
+      6
+     ]
+    }
+   },
+   "questions": [
+    {
+     "id": "intersection",
+     "text": "A 線和 B 線的交點座標是多少？",
+     "kind": "intersection"
+    },
+    {
+     "id": "read_y_a",
+     "text": "線 A 在 x=1 時，y 是多少？",
+     "kind": "read_y",
+     "x": 1
+    },
+    {
+     "id": "read_y_b",
+     "text": "線 B 在 x=1 時，y 是多少？",
+     "kind": "read_y",
+     "x": 1
+    }
+   ],
+   "expected": {
+    "intersection": [
+     3,
+     -4
+    ],
+    "read_y_unordered": [
+     -5.0,
+     -2.8
+    ]
+   }
+  },
+  {
+   "image_id": "book-005",
+   "filename": "book-005.png",
+   "title": "CNX_Precalc_Figure_09_01_006.jpg",
+   "eligible": true,
+   "scored": true,
+   "note": "§11.1 Example 6，Figure 8，白底十字軸，x 軸 -6 至 3、y 軸 -7 至 1，藍、橘實線，附方程式及交點標記，無 A/B 圖例。",
+   "source_code": "https://math.libretexts.org/Bookshelves/Algebra/Algebra_and_Trigonometry_1e_%28OpenStax%29/11%3A_Systems_of_Equations_and_Inequalities/11.01%3A_Systems_of_Linear_Equations_-_Two_Variables#Example_.5C(.5CPageIndex.7B6.7D.5C):_Using_the_Addition_Method_When_Multiplication_of_Both_Equations_Is_Required",
+   "source_url": "https://math.libretexts.org/@api/deki/files/7531/CNX_Precalc_Figure_09_01_006.jpg?revision=1",
+   "source_sha256": "0366281266250e3c22acce4d730b6ab94528d367be3f482d5e5d4191ca162f6b",
+   "input_sha256": "37a16c6a3af4838a5cf46d929ddfe0d9ee3038f5e9ba4f68df35d4401550818c",
+   "source_size_px": [
+    487,
+    366
+   ],
+   "input_size_px": [
+    1461,
+    1098
+   ],
+   "lines": {
+    "blue": {
+     "equation": "5x-10y=30",
+     "m": 0.5,
+     "b": -3,
+     "domain": [
+      -6,
+      3
+     ]
+    },
+    "orange": {
+     "equation": "2x+3y=-16",
+     "m": -0.6666666666666666,
+     "b": -5.333333333333333,
+     "domain": [
+      -6,
+      2.5
+     ]
+    }
+   },
+   "questions": [
+    {
+     "id": "intersection",
+     "text": "A 線和 B 線的交點座標是多少？",
+     "kind": "intersection"
+    },
+    {
+     "id": "read_y_a",
+     "text": "線 A 在 x=-4 時，y 是多少？",
+     "kind": "read_y",
+     "x": -4
+    },
+    {
+     "id": "read_y_b",
+     "text": "線 B 在 x=-4 時，y 是多少？",
+     "kind": "read_y",
+     "x": -4
+    }
+   ],
+   "expected": {
+    "intersection": [
+     -2,
+     -4
+    ],
+    "read_y_unordered": [
+     -5.0,
+     -2.6666666666666665
+    ]
+   }
+  }
+ ]
+}

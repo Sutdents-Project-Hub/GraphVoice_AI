@@ -3,6 +3,7 @@
 import { ChangeEvent, FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { Icon } from "./icons";
+import { Trace } from "./trace";
 import {
   ApiError,
   asArray,
@@ -23,8 +24,9 @@ import {
   type EvaluationSummary,
   type SceneResponse,
   type TeacherInput,
+  type TracePoint,
 } from "@/lib/api";
-import { commonVisibleXDomain, formatQuestionNumber, pickImagePoint, projectValueToPixel, stepValue, visibleRangesLabel } from "@/lib/workbench";
+import { commonVisibleXDomain, pickImagePoint, projectValueToPixel, suggestedX, visibleRangesLabel } from "@/lib/workbench";
 
 type ExampleItem = ExampleInfo;
 type TickDraft = { pixel: string; value: string };
@@ -58,12 +60,17 @@ const REASON_LABELS: Record<string, string> = {
   LOW_SPAN: "可用線段範圍不足",
   NO_OVERLAP: "兩條線沒有可共同檢查的圖內範圍",
   OUTSIDE_VISIBLE_DOMAIN: "指定位置超出圖中可見範圍",
+  ORIGIN_MISMATCH: "刻度推算的原點與兩軸交叉處不符",
+  UNSTABLE_COMPARISON: "兩條線的比較對像素誤差過於敏感",
+  OVERLAPPING_COMPARISON: "兩條線的估計範圍重疊，無法可靠排序",
+  UNSTABLE_AXIS_INTERCEPT: "與座標軸的交點對像素誤差過於敏感",
+  UNSTABLE_READ_Y: "線條或刻度稍微偏移，讀到的 y 就差太多。請換一張較清晰的圖。",
   UNSTABLE_INTERSECTION: "交點對像素誤差過於敏感",
   AMBIGUOUS_INTENT: "問題意思不明確",
   UNSUPPORTED_QUERY: "問題不在目前支援的圖內問答範圍",
   MISSING_CONTEXT: "尚無可供追問的已確認答案",
   NEEDS_REVIEW: "需要教師核對圖表資料",
-  TEACHER_TWO_ANCHORS: "教師核對模式缺少必要的校準點",
+  TEACHER_TWO_ANCHORS: "教師僅提供兩個校準點，該軸未做獨立刻度檢查",
   PROVIDER_UNAVAILABLE: "必要的分析服務目前無法使用",
   EXPIRED_SCENE: "場景已逾時，請重新選擇圖表",
   INVALID_INPUT: "輸入資料格式不正確",
@@ -203,11 +210,16 @@ export default function Workbench() {
   const [recording, setRecording] = useState(false);
   const [recordSeconds, setRecordSeconds] = useState(0);
   const [audioMessage, setAudioMessage] = useState("");
+  const [speakingId, setSpeakingId] = useState("");
   const [audioBusy, setAudioBusy] = useState("");
   const [speechConsent, setSpeechConsent] = useState<Record<string, boolean>>({});
-  const [exploreIndex, setExploreIndex] = useState(0);
-  const [exploreResult, setExploreResult] = useState<Record<string, unknown>>();
-  const [explorationSoundOn, setExplorationSoundOn] = useState(false);
+  const [cursor, setCursor] = useState<TracePoint>();
+  const traceControls = useRef<{ stop: () => void }>(null);
+  const questionInput = useRef<HTMLTextAreaElement>(null);
+  const sceneHeading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (scene) sceneHeading.current?.focus();
+  }, [scene]);
   const [evaluationOpen, setEvaluationOpen] = useState(false);
   const [evaluationSummary, setEvaluationSummary] = useState<EvaluationSummary>();
   const [evaluationLoading, setEvaluationLoading] = useState(false);
@@ -228,13 +240,6 @@ export default function Workbench() {
   const playerRef = useRef<HTMLAudioElement | undefined>(undefined);
   const audioUrlRef = useRef<string | undefined>(undefined);
   const graphImageRef = useRef<HTMLImageElement>(null);
-  const audioContextRef = useRef<AudioContext | undefined>(undefined);
-  const explorationOscillatorsRef = useRef<OscillatorNode[]>([]);
-  const explorationGainRef = useRef<GainNode | undefined>(undefined);
-  const explorationSoundOnRef = useRef(false);
-  const explorationToneGenerationRef = useRef(0);
-  const explorationToneTimerRef = useRef<number | undefined>(undefined);
-  const speechActiveRef = useRef(false);
   const evaluationControllerRef = useRef<AbortController | undefined>(undefined);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const clearTriggerRef = useRef<HTMLButtonElement>(null);
@@ -252,23 +257,9 @@ export default function Workbench() {
     return controller;
   }, []);
 
-  const stopExplorationAudio = useCallback(() => {
-    explorationToneGenerationRef.current += 1;
-    window.clearTimeout(explorationToneTimerRef.current);
-    explorationToneTimerRef.current = undefined;
-    for (const oscillator of explorationOscillatorsRef.current) {
-      try { oscillator.stop(); } catch { /* Oscillator already stopped. */ }
-      oscillator.disconnect();
-    }
-    explorationOscillatorsRef.current = [];
-    explorationGainRef.current?.disconnect();
-    explorationGainRef.current = undefined;
-  }, []);
-
   const stopAudio = useCallback(() => {
     speechRunId.current += 1;
-    speechActiveRef.current = false;
-    stopExplorationAudio();
+    traceControls.current?.stop();
     controllers.current.get("speech")?.abort();
     controllers.current.delete("speech");
     playerRef.current?.pause();
@@ -277,8 +268,17 @@ export default function Workbench() {
     if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
     audioUrlRef.current = undefined;
     if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
-    setAudioBusy("");
-  }, [stopExplorationAudio]);
+    setSpeakingId("");
+    setAudioBusy(current => current === "playing" ? "" : current);
+    setAudioMessage(message => /^(正在朗讀答案|使用此瀏覽器提供的本機)/.test(message) ? "" : message);
+  }, []);
+
+  useEffect(() => {
+    if (audioBusy !== "playing") return;
+    const stop = (event: KeyboardEvent) => { if (event.key === "Escape") stopAudio(); };
+    document.addEventListener("keydown", stop);
+    return () => document.removeEventListener("keydown", stop);
+  }, [audioBusy, stopAudio]);
 
   const stopRecorder = useCallback((discard: boolean) => {
     window.clearInterval(recordTimerRef.current);
@@ -358,18 +358,11 @@ export default function Workbench() {
       evaluationControllerRef.current = undefined;
       microphoneRequestId.current += 1;
       speechRunId.current += 1;
-      stopExplorationAudio();
       playerRef.current?.pause();
       playerRef.current = undefined;
       if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
       audioUrlRef.current = undefined;
       if ("speechSynthesis" in window) window.speechSynthesis.cancel();
-      for (const oscillator of explorationOscillatorsRef.current) {
-        try { oscillator.stop(); } catch { /* Oscillator already stopped. */ }
-        oscillator.disconnect();
-      }
-      void audioContextRef.current?.close();
-      audioContextRef.current = undefined;
       window.clearInterval(recordTimerRef.current);
       if (recorderRef.current && recorderRef.current.state !== "inactive") {
         recorderRef.current.ondataavailable = null;
@@ -404,10 +397,10 @@ export default function Workbench() {
     setExpandedEvidence(false);
     setTeacherOpen(false);
     setTeacherPickMessage("");
-    setExploreIndex(0);
-    setExploreResult(undefined);
-    explorationSoundOnRef.current = false;
-    setExplorationSoundOn(false);
+    setCursor(undefined);
+    setTeacherReason("");
+    setConfirmedTeacher(false);
+    setEvidenceLayers(EVIDENCE_LAYER_DEFAULTS);
     setAllowProviderForImage(false);
     setAllowProviderForQuestion(false);
     setError("");
@@ -485,10 +478,10 @@ export default function Workbench() {
     setQuestion("");
     setExpandedEvidence(false);
     setTeacherOpen(false);
-    setExploreIndex(0);
-    setExploreResult(undefined);
-    explorationSoundOnRef.current = false;
-    setExplorationSoundOn(false);
+    setCursor(undefined);
+    setTeacherReason("");
+    setConfirmedTeacher(false);
+    setEvidenceLayers(EVIDENCE_LAYER_DEFAULTS);
     setAllowProviderForImage(false);
     setAllowProviderForQuestion(false);
     setError("");
@@ -506,7 +499,7 @@ export default function Workbench() {
       previewRef.current = url;
       setPreviewUrl(url);
       setPreviewName(item.title);
-      const response = await createScene(image, `${item.id}.png`, controller.signal, allowProviderForImage);
+      const response = await createScene(image, `${item.title}.png`, controller.signal, allowProviderForImage);
       if (controller.signal.aborted || currentEpoch !== epoch.current || controllers.current.get("scene") !== controller) return;
       const parsed = responseScene(response);
       sceneRef.current = text(parsed.scene_id);
@@ -529,9 +522,10 @@ export default function Workbench() {
     if (file) void loadFile(file);
   }
 
-  async function requestQuestion(prompt: string, clearQuestion = false, stopCurrentAudio = true) {
+  async function requestQuestion(prompt: string) {
     if (!scene || !prompt.trim()) return undefined;
-    if (stopCurrentAudio) stopAudio();
+    stopAudio();
+    setCursor(undefined);
     setError("");
     setBusy("正在根據已檢查的圖表資料計算…");
     const currentEpoch = epoch.current;
@@ -540,8 +534,8 @@ export default function Workbench() {
       const previousId = text(results.at(-1)?.result_id) || undefined;
       const answer = record(await askScene(text(scene.scene_id), prompt.trim(), previousId, controller.signal, allowProviderForQuestion));
       if (controller.signal.aborted || currentEpoch !== epoch.current || controllers.current.get("question") !== controller) return undefined;
-      setResults((items) => [...items, { ...answer, question_text: prompt.trim() }]);
-      if (clearQuestion) setQuestion("");
+      setResults((items) => [...items.slice(-29), { ...answer, question_text: prompt.trim() }]);
+      setQuestion(draft => draft.trim() === prompt.trim() ? "" : draft);
       setBusy("");
       return answer;
     } catch (reason) {
@@ -557,91 +551,15 @@ export default function Workbench() {
 
   function submitQuestion(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    void requestQuestion(question, true);
-  }
-
-  async function exploreAtStep(index: number, domain: [number, number]) {
-    // 查詢位置取到小數第 2 位，朗讀與畫面一致；兩端往可見範圍內側取整，避免超出範圍。
-    const raw = stepValue(domain, index, 10);
-    const round = index === 0 ? Math.ceil : index === 10 ? Math.floor : Math.round;
-    const x = raw === undefined ? undefined : round(raw * 100) / 100;
-    setExploreIndex(index);
-    if (x === undefined) return;
-    stopAudio();
-    const toneGeneration = explorationToneGenerationRef.current;
-    const speechGeneration = speechRunId.current;
-    setExploreResult(undefined);
-    const answer = await requestQuestion(`x = ${formatQuestionNumber(x)} 時，哪條線比較高？`, false, false);
-    if (answer) {
-      setExploreResult(answer);
-      if (toneGeneration === explorationToneGenerationRef.current && speechGeneration === speechRunId.current && !speechActiveRef.current && explorationSoundOnRef.current) {
-        playExplorationSound(record(answer), toneGeneration, speechGeneration);
-      }
+    if (!busy && question.trim()) {
+      questionInput.current?.focus({ preventScroll: true });
+      void requestQuestion(question);
     }
   }
 
-  function changeExplorationSound(checked: boolean) {
-    if (!checked) {
-      explorationSoundOnRef.current = false;
-      setExplorationSoundOn(false);
-      stopExplorationAudio();
-      return;
-    }
-    if (!("AudioContext" in window)) {
-      setError("此瀏覽器不支援離線音調提示；仍可使用鍵盤步進與文字摘要。");
-      return;
-    }
-    stopAudio();
-    const context = audioContextRef.current ?? new AudioContext();
-    audioContextRef.current = context;
-    void context.resume().catch(() => undefined);
-    explorationSoundOnRef.current = true;
-    setExplorationSoundOn(true);
-    setError("");
-  }
-
-  function playExplorationSound(result: Record<string, unknown>, expectedToneGeneration: number, expectedSpeechGeneration: number) {
-    const comparison = asRecord(result.comparison);
-    const values = asArray(comparison?.series).map(record);
-    if (!explorationSoundOnRef.current || !comparison || values.length !== 2 || result.status === "out_of_domain" || expectedToneGeneration !== explorationToneGenerationRef.current || expectedSpeechGeneration !== speechRunId.current || speechActiveRef.current) return;
-    const context = audioContextRef.current;
-    if (!context || context.state !== "running") return;
-    stopExplorationAudio();
-    const yDomain = asArray(axesOf(scene ?? {}).y.domain);
-    const minY = number(yDomain[0]);
-    const maxY = number(yDomain[1]);
-    if (minY === undefined || maxY === undefined || maxY <= minY) return;
-    const gain = context.createGain();
-    gain.gain.value = 0.035;
-    gain.connect(context.destination);
-    explorationGainRef.current = gain;
-    const closeAtX = comparison.metric === "y" && number(comparison.x) !== undefined && comparison.higher == null && comparison.difference == null;
-    values.forEach((item, index) => {
-      const value = number(item.value);
-      if (value === undefined) return;
-      const normalized = Math.max(0, Math.min(1, (value - minY) / (maxY - minY)));
-      const oscillator = context.createOscillator();
-      const panner = context.createStereoPanner();
-      oscillator.type = "sine";
-      oscillator.frequency.value = closeAtX ? 440 * (index === 0 ? 1 : 1.25) : 280 + normalized * 220;
-      panner.pan.value = index === 0 ? -0.3 : 0.3;
-      oscillator.connect(panner);
-      panner.connect(gain);
-      oscillator.start();
-      oscillator.stop(context.currentTime + 0.28);
-      explorationOscillatorsRef.current.push(oscillator);
-    });
-    const toneGeneration = explorationToneGenerationRef.current;
-    explorationToneTimerRef.current = window.setTimeout(() => {
-      if (explorationToneGenerationRef.current !== toneGeneration) return;
-      stopExplorationAudio();
-    }, 320);
-  }
-
-  function stopExplorationSound() {
-    explorationSoundOnRef.current = false;
-    setExplorationSoundOn(false);
-    stopExplorationAudio();
+  function fillQuestion(prompt: string) {
+    setQuestion(prompt);
+    questionInput.current?.focus();
   }
 
   async function loadEvaluationPanel() {
@@ -678,17 +596,16 @@ export default function Workbench() {
     controllers.current.get("question")?.abort();
     controllers.current.delete("question");
     stopAudio();
-    setExploreResult(undefined);
-    setExploreIndex(0);
-    explorationSoundOnRef.current = false;
-    setExplorationSoundOn(false);
+    setCursor(undefined);
+    // A fully blank optional row is different from a half-entered tick.
+    const filled = (rows: TickDraft[]) => rows.filter(t => t.pixel.trim() || t.value.trim());
     const payload: TeacherInput = {
       plot_box_px: {
         left: Number(plotBox.left), top: Number(plotBox.top),
         right: Number(plotBox.right), bottom: Number(plotBox.bottom),
       },
-      x_ticks: xTicks.map((tick) => ({ pixel: Number(tick.pixel), value: Number(tick.value) })),
-      y_ticks: yTicks.map((tick) => ({ pixel: Number(tick.pixel), value: Number(tick.value) })),
+      x_ticks: filled(xTicks).map((tick) => ({ pixel: Number(tick.pixel), value: Number(tick.value) })),
+      y_ticks: filled(yTicks).map((tick) => ({ pixel: Number(tick.pixel), value: Number(tick.value) })),
       series: lines.map((line) => ({
         display_name: line.display_name.trim(),
         color_hex: line.color_hex,
@@ -698,7 +615,7 @@ export default function Workbench() {
       confirmed: true,
     };
     const hasAllDraftValues = Object.values(plotBox).every((value) => value.trim() !== "")
-      && [xTicks, yTicks].every((ticks) => ticks.length >= 2 && ticks.every((tick) => tick.pixel.trim() !== "" && tick.value.trim() !== ""))
+      && [filled(xTicks), filled(yTicks)].every((ticks) => ticks.length >= 2 && ticks.every((tick) => tick.pixel.trim() !== "" && tick.value.trim() !== ""))
       && lines.every((line) => [line.display_name, line.x1, line.y1, line.x2, line.y2].every((value) => value.trim() !== ""));
     if (!hasAllDraftValues || !teacherPayloadComplete(payload)) {
       setError("請補齊圖框、至少兩個座標刻度、兩條線的端點與核對原因；座標以原圖像素填寫。");
@@ -715,8 +632,13 @@ export default function Workbench() {
       sceneRef.current = text(parsed.scene_id);
       setScene(parsed);
       setResults([]);
-      setExploreResult(undefined);
-      setExploreIndex(0);
+      setCursor(undefined);
+      setQuestion("");
+      setSpeechConsent({});
+      resetAudio();
+      for (const url of Object.values(evidenceUrlsRef.current)) URL.revokeObjectURL(url);
+      evidenceUrlsRef.current = {};
+      setEvidenceUrls({});
       setTeacherOpen(false);
       setConfirmedTeacher(false);
       setTeacherReason("");
@@ -832,7 +754,7 @@ export default function Workbench() {
   }
 
   function useTranscript() {
-    setQuestion(transcript);
+    fillQuestion(transcript);
     setAudioMessage("逐字稿已帶入問題欄；請檢查後再按「送出問題」。");
   }
 
@@ -842,7 +764,7 @@ export default function Workbench() {
     const currentEpoch = epoch.current;
     const speechText = text(result.speech_text, text(result.display_text));
     if (!speechText) return;
-    speechActiveRef.current = true;
+    setSpeakingId(text(result.result_id));
     setAudioBusy("playing");
     const capability = text(capabilities.speech, "browser");
     if (capability !== "browser" && scene && text(result.result_id) && (capability !== "openai" || allowProvider)) {
@@ -854,14 +776,14 @@ export default function Workbench() {
         audioUrlRef.current = url;
         const audio = new Audio(url);
         playerRef.current = audio;
-        audio.onended = stopAudio;
+        audio.onended = () => { if (playId === speechRunId.current) stopAudio(); };
         audio.onerror = () => {
-          if (!controller.signal.aborted && playId === speechRunId.current && currentEpoch === epoch.current) fallbackSpeech(speechText);
+          if (!controller.signal.aborted && playId === speechRunId.current && currentEpoch === epoch.current) fallbackSpeech(speechText, text(result.result_id));
         };
         await audio.play();
         if (controller.signal.aborted || playId !== speechRunId.current || currentEpoch !== epoch.current) return;
         setAudioBusy("playing");
-        setAudioMessage("正在朗讀答案；答案文字仍保留在頁面上。");
+        setAudioMessage("正在朗讀答案，按 Esc 可停止。");
         return;
       } catch (reason) {
         if (reason instanceof DOMException && reason.name === "AbortError") return;
@@ -871,10 +793,10 @@ export default function Workbench() {
         if (controllers.current.get("speech") === controller) controllers.current.delete("speech");
       }
     }
-    fallbackSpeech(speechText);
+    fallbackSpeech(speechText, text(result.result_id));
   }
 
-  function fallbackSpeech(value: string) {
+  function fallbackSpeech(value: string, id: string) {
     stopAudio();
     if (!("speechSynthesis" in window)) {
       setAudioBusy("");
@@ -898,8 +820,8 @@ export default function Workbench() {
       setAudioMessage("瀏覽器語音播放失敗；答案文字仍可閱讀。");
     };
     setAudioMessage("使用此瀏覽器提供的本機繁體中文語音。若語音不合適，可停止並閱讀頁面文字。");
-    speechActiveRef.current = true;
     setAudioBusy("playing");
+    setSpeakingId(id);
     window.speechSynthesis.speak(utterance);
   }
 
@@ -944,10 +866,10 @@ export default function Workbench() {
     setBusy("");
     setTeacherOpen(false);
     setTeacherPickMessage("");
-    setExploreIndex(0);
-    setExploreResult(undefined);
-    explorationSoundOnRef.current = false;
-    setExplorationSoundOn(false);
+    setCursor(undefined);
+    setTeacherReason("");
+    setConfirmedTeacher(false);
+    setEvidenceLayers(EVIDENCE_LAYER_DEFAULTS);
     setAllowProviderForImage(false);
     setAllowProviderForQuestion(false);
     for (const url of Object.values(evidenceUrls)) URL.revokeObjectURL(url);
@@ -1027,7 +949,8 @@ export default function Workbench() {
           : line));
       }
     }
-    setTeacherPickMessage(`${PICK_TARGETS[targetIndex]?.label ?? "選取位置"}已設為原圖像素 ${savedPoint.x}, ${savedPoint.y}。`);
+    const finished = targetIndex === PICK_TARGETS.length - 1;
+    setTeacherPickMessage(`${PICK_TARGETS[targetIndex].label}已標記。${finished ? "請回表單核對刻度數值和位置。" : "接著點選" + nextTarget.label + "。"}`);
     setTeacherPickTarget(nextTarget.value);
   }
 
@@ -1036,6 +959,11 @@ export default function Workbench() {
     setTeacherPickTarget("plot-left-top");
     setTeacherPickMessage("選擇要標定的欄位，再點選原圖；也可以直接編輯下方像素欄位。");
     setTeacherOpen((open) => !open);
+    if (!teacherOpen) {
+      stopAudio();
+      setCursor(undefined);
+      window.requestAnimationFrame(() => document.getElementById("teacher-title")?.focus());
+    }
     setError("");
   }
 
@@ -1043,12 +971,32 @@ export default function Workbench() {
   const reasons = quality ? asArray(quality.reason_codes).filter((reason): reason is string => typeof reason === "string") : [];
   const evidence = scene ? array(scene.evidence) : [];
   const sceneSeries = scene ? array(scene.series) : [];
-  const explorationDomain = scene && quality?.status === "ready" ? commonVisibleXDomain(sceneSeries) : undefined;
+  const ready = quality?.status === "ready";
+  const explorationDomain = ready ? commonVisibleXDomain(sceneSeries) : undefined;
+  const sampleX = explorationDomain && suggestedX(explorationDomain);
+  const lineNames = sceneSeries.map(line => text(line.display_name));
+  const line = lineNames[0];
+  const latest = results.at(-1);
+  const followUp = latest?.status === "answered" && record(latest.intent).intent === "read_y";
+  const mediaBlocked = recording || audioBusy === "requesting-microphone" || audioBusy === "transcribing";
+  const prompts = [
+    ...(followUp ? ["另一條呢？"] : []),
+    "兩條線在哪裡相交？",
+    ...(sampleX ? [`x = ${sampleX} 時，${line} 的 y 是多少？`, `x = ${sampleX} 時，哪條線比較高？差多少？`] : []),
+    "哪條線比較陡？",
+    ...(explorationDomain && explorationDomain[0] < 0 && explorationDomain[1] > 0 ? [`${line} 與 y 軸的交點在哪裡？`] : []),
+    "請概述這張圖。",
+  ];
+
+  function renderAnswer(result: Record<string, unknown>) {
+    if (!scene) return null;
+    return <AnswerCard key={text(result.result_id)} result={result} scene={scene} speechCapability={text(capabilities.speech, "browser")} speechConsent={speechConsent[text(result.result_id)] === true} onSpeechConsent={(checked) => setSpeechConsent((consent) => ({ ...consent, [text(result.result_id)]: checked }))} onPlay={() => void playResult(result, speechConsent[text(result.result_id)] === true)} onStop={stopAudio} blocked={mediaBlocked} playing={audioBusy === "playing" && speakingId === result.result_id} />;
+  }
 
   return (
     <>
       <a className="skip-link" href="#main-content">跳到主要內容</a>
-      <header className="topbar">
+      <header className="topbar" id="top">
         <div className="brand-lockup">
           <a className="brand" href="#top" aria-label="GraphVoice 數理圖表語音助手"><span className="brand-mark"><Icon name="chart" /></span>GraphVoice</a>
           <small>數理圖表語音助手</small>
@@ -1063,24 +1011,23 @@ export default function Workbench() {
       </header>
 
       <main id="main-content" className="workspace" tabIndex={-1}>
-        <section className="hero" id="top" aria-labelledby="page-title">
+        {!scene && <section className="hero" aria-labelledby="page-title">
           <div className="hero-copy">
             <p className="eyebrow"><Icon name="ruler" />自主查圖工作台</p>
             <h1 id="page-title">讓圖表，說得清楚</h1>
-            <p className="hero-intro">用文字或語音查座標圖上的交點、數值與兩條直線的關係。</p>
+            <p className="hero-intro">上傳兩條直線的座標圖，聽走勢、問交點，或查指定位置的數值。</p>
             <div className="hero-note" aria-label="使用原則"><Icon name="info" /><p>只用通過檢查的圖表資料回答，證據不足時會說明原因。</p></div>
             <div className="hero-actions">
-              {!scene && <>
                 <button className="primary-button" type="button" onClick={() => uploadInputRef.current?.click()}><Icon name="upload" />從裝置選擇圖片</button>
-                <a className="quiet-button" href="#examples">看範例<Icon name="right" /></a>
-              </>}
-              {scene && <a className="quiet-button" href="#workflow">前往學生工作台<Icon name="right" /></a>}
+                <button className="quiet-button" type="button" disabled={!examples.length || Boolean(busy)}
+                  onClick={() => void chooseExample(examples[0])}>試用範例圖<Icon name="right" /></button>
             </div>
           </div>
           <HeroPreview />
-        </section>
+        </section>}
+        {scene && <h1 className="visually-hidden">GraphVoice 學生工作台</h1>}
 
-        <div className="workflow-head" id="workflow">
+        <div className={scene ? "visually-hidden" : "workflow-head"} id={scene ? undefined : "workflow"}>
           <div><p className="eyebrow"><Icon name="ruler" />圖表分析</p><h2>學生工作台</h2></div>
           <span className="privacy-note">本機服務 · 不需登入</span>
         </div>
@@ -1112,61 +1059,92 @@ export default function Workbench() {
         {error && <div className="error-banner" role="alert"><strong>目前無法完成</strong><p>{error}</p><button type="button" className="text-button" onClick={() => setError("")}><Icon name="close" />關閉訊息</button></div>}
 
         {(scene || previewUrl) && (
-          <section className="scene-card" aria-labelledby="scene-title">
+          <section className="scene-card" id={scene ? "workflow" : undefined} aria-labelledby="scene-title">
             <div className="scene-heading">
               <div className="scene-title-group">
                 <p className="eyebrow"><Icon name="ruler" />目前圖表</p>
-                <h3 id="scene-title">{scene ? text(scene.title, previewName) : previewName}</h3>
-                <div className="scene-tags">
+                <h3 id="scene-title" tabIndex={-1} ref={sceneHeading} aria-describedby="scene-info">{previewName}</h3>
+                <div className="scene-tags" id="scene-info">
                   <span className={`status-tag ${text(quality?.status)}`}><Icon name={quality?.status === "ready" ? "check" : scene ? "warning" : "info"} />{scene ? qualityLabel(scene) : "等待解析"}</span>
                   {scene && <span className="mode-tag">{text(scene.input_mode) === "teacher_prepared" ? "教師核對模式" : "自動解析模式"}</span>}
                 </div>
               </div>
-              <button ref={clearTriggerRef} className="quiet-button" type="button" onClick={openClearDialog} aria-label="清除圖表與相關資料">清除圖表</button>
+              <div className="scene-actions">
+                {ready && <a className="primary-button" href="#question-input">直接提問<Icon name="right" /></a>}
+                {explorationDomain && <a className="quiet-button" href="#exploration-title">前往聽圖</a>}
+                <button ref={clearTriggerRef} className="quiet-button" type="button" onClick={openClearDialog} aria-label="清除圖表與相關資料">清除圖表</button>
+              </div>
             </div>
 
-            <div className="scene-content">
+            <div className={ready ? "scene-content study-grid" : "scene-content"}>
               <div className="image-pane">
-                {previewUrl && <div className="graph-frame"><div className="graph-media"><Image ref={graphImageRef} src={previewUrl} alt="使用者選擇的座標圖原圖；解析框與證據標示可在下方展開查看。" width={number(record(scene?.image_size).width) || 880} height={number(record(scene?.image_size).height) || 722} unoptimized />{scene && <Overlay scene={scene} layers={evidenceLayers} latestResult={results.at(-1)} teacherOpen={teacherOpen} plotBox={plotBox} xTicks={xTicks} yTicks={yTicks} lines={lines} />}{teacherOpen && <button type="button" className="graph-pick-surface" onClick={handleGraphPick} aria-label={`在原圖點選以標定${PICK_TARGETS.find((target) => target.value === teacherPickTarget)?.label ?? "位置"}`}><span className="visually-hidden">點選圖片標定目前選取的位置</span></button>}</div></div>}
+                {teacherOpen && <div className="pick-guide" id="marking">
+                  <label htmlFor="teacher-pick-target">目前標定目標</label>
+                  <select id="teacher-pick-target" value={teacherPickTarget} onChange={event => {
+                    setTeacherPickTarget(event.target.value as PickTarget);
+                    setTeacherPickMessage("請在圖上點選指定位置。");
+                  }}>
+                    {PICK_TARGETS.map(target => <option key={target.value} value={target.value}>{target.label}</option>)}
+                  </select>
+                  <a href="#teacher-title">回核對表單</a>
+                  <p className="pick-status" role="status">{teacherPickMessage}</p>
+                </div>}
+                {previewUrl && <div className="graph-frame"><div className="graph-media"><Image ref={graphImageRef} src={previewUrl} alt="使用者選擇的座標圖原圖；解析框與證據標示可在下方展開查看。" width={number(record(scene?.image_size).width) || 880} height={number(record(scene?.image_size).height) || 722} unoptimized />{scene && <Overlay scene={scene} layers={evidenceLayers} latestResult={cursor ?? latest} teacherOpen={teacherOpen} plotBox={plotBox} xTicks={xTicks} yTicks={yTicks} lines={lines} />}{teacherOpen && <button type="button" className="graph-pick-surface" onClick={handleGraphPick} aria-label={`在原圖點選以標定${PICK_TARGETS.find((target) => target.value === teacherPickTarget)?.label ?? "位置"}`}><span className="visually-hidden">點選圖片標定目前選取的位置</span></button>}</div></div>}
                 <p className="image-caption"><span>{previewName}</span>{scene && number(record(scene.image_size).width) ? <span className="tabular-nums">{`${record(scene.image_size).width} × ${record(scene.image_size).height} 像素`}</span> : null}</p>
                 {scene && <fieldset className="evidence-layer-controls"><legend>圖表證據圖層</legend>{([["frame", "圖框"], ["ticks", "刻度辨識框"], ["fittedLines", "擬合直線與端點"], ["latestResult", "最新答案與敏感度範圍"]] as const).map(([key, label]) => <label key={key}><input type="checkbox" checked={evidenceLayers[key]} onChange={(event) => setEvidenceLayers((layers) => ({ ...layers, [key]: event.target.checked }))} />{label}</label>)}</fieldset>}
+                {ready && scene && <SceneSummary scene={scene} onTeacher={openTeacherPicker} teacherOpen={teacherOpen} />}
               </div>
-              {scene ? <SceneSummary scene={scene} onTeacher={openTeacherPicker} teacherOpen={teacherOpen} /> : <div className="summary-skeleton" aria-label="等待分析完成"><span/><span/><span/><span/></div>}
-            </div>
+              {!ready && (scene ? <SceneSummary scene={scene} onTeacher={openTeacherPicker} teacherOpen={teacherOpen} /> : <div className="summary-skeleton" aria-label="等待分析完成"><span/><span/><span/><span/></div>)}
 
             {scene && reasons.length > 0 && <div className={`reason-list ${quality?.status === "rejected" ? "reason-error" : ""}`} aria-label="解析限制"><strong className="icon-label"><Icon name="warning" />需要留意</strong>{reasons.map((reason) => <span key={reason}>{reasonLabel(reason)}</span>)}</div>}
 
-            {scene && (
+            {scene && ready && (
               <section className="question-area" aria-labelledby="question-title">
                 <div className="subsection-heading"><div><p className="eyebrow"><Icon name="ruler" />圖表問答</p><h3 id="question-title">你想知道什麼？</h3></div></div>
                 <div className="suggestions" aria-label="問題範例">
-                  {["請概述這張圖。", "兩條線在哪裡相交？", "x = 2 時，線 A 的 y 是多少？", "x = 2 時，哪條線比較高？差多少？", "哪條線比較陡？", "線 A 與 y 軸的交點在哪裡？"].map((suggestion) => <button key={suggestion} type="button" className="suggestion" onClick={() => setQuestion(suggestion)} disabled={Boolean(busy)} aria-label={suggestion}>{suggestion.replace(/。$/, "")}</button>)}
+                  {prompts.map(prompt => <button key={prompt} type="button" className="suggestion" onClick={() => fillQuestion(prompt)} disabled={Boolean(busy)} aria-label={prompt}>{prompt.replace(/。$/, "")}</button>)}
                 </div>
                 <form className="question-form" onSubmit={(event) => void submitQuestion(event)}>
                   <label htmlFor="question-input">輸入問題</label>
-                  <div className="question-entry"><textarea id="question-input" value={question} onChange={(event) => setQuestion(event.target.value)} maxLength={280} rows={2} placeholder="例如：x 等於負 0.5 時，線 B 的 y 是多少？" aria-describedby="question-help" /><button className="primary-button" type="submit" disabled={Boolean(busy) || !question.trim()}><Icon name="right" />送出問題</button></div>
-                  <p id="question-help" className="microcopy">可詢問概述、指定 x 的 y 值、交點、線條高低／斜率與座標軸交點；超出可見範圍時會明確告知。</p>
+                  <div className="question-entry"><textarea id="question-input" ref={questionInput}
+                    onKeyDown={event => {
+                      if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing && event.keyCode !== 229) {
+                        event.preventDefault();
+                        event.currentTarget.form?.requestSubmit();
+                      }
+                    }}
+                    value={question} onChange={(event) => setQuestion(event.target.value)} maxLength={280} rows={2} placeholder={sampleX ? `例如：${line} 在 x 等於 ${sampleX} 時，y 是多少？` : "例如：兩條線在哪裡相交？"} aria-describedby="question-help" /><button className="primary-button" type="submit" disabled={Boolean(busy) || !question.trim()}><Icon name="right" />送出問題</button></div>
+                  <p id="question-help" className="microcopy">選上方問句可修改。按 Enter 送出，Shift＋Enter 換行。</p>
                   {capabilities.intent_provider === true && <label className="provider-consent question-provider-consent"><input type="checkbox" checked={allowProviderForQuestion} onChange={(event) => setAllowProviderForQuestion(event.target.checked)} /><span>我同意本次問題文字提供給管理者已設定的外部意圖服務。未勾選時由本機規則處理。</span></label>}
                 </form>
 
-                <div className="answer-list" aria-label="回答記錄">
-                  {results.length === 0 ? <div className="answer-empty"><strong>答案會顯示在這裡</strong></div> : results.map((result, index) => {
-                    const resultId = text(result.result_id, String(index));
-                    return <AnswerCard key={resultId} result={result} scene={scene} speechCapability={text(capabilities.speech, "browser")} speechConsent={speechConsent[resultId] === true} onSpeechConsent={(checked) => setSpeechConsent((consent) => ({ ...consent, [resultId]: checked }))} onPlay={() => void playResult(result, speechConsent[resultId] === true)} onStop={stopAudio} playing={audioBusy === "playing"} />;
-                  })}
+                <div role="status" aria-atomic="true" className="visually-hidden">
+                  {latest && <span key={text(latest.result_id)}>{text(latest.display_text)}</span>}
                 </div>
-
+                {latest && <div className="answer-list" aria-label="回答記錄">
+                  {results.length > 1 && <details className="previous-answers" key={`past-${text(latest.result_id)}`}>
+                    <summary>先前的問答（{results.length - 1} 則）</summary>
+                    {results.slice(0, -1).map(result => renderAnswer(result))}
+                  </details>}
+                  {renderAnswer(latest)}
+                </div>}
                 <AudioTools recording={recording} recordSeconds={recordSeconds} audioDraft={audioDraft} transcript={transcript} transcriptHints={transcriptHints} transcriptConfirmed={transcriptConfirmed} audioMessage={audioMessage} audioBusy={audioBusy} transcriptionCapability={text(capabilities.transcription, "unavailable")} onStart={() => void startRecording()} onStop={() => stopRecorder(false)} onCancel={cancelRecording} onConfirm={(checked) => setTranscriptConfirmed(checked)} onSend={() => void sendRecording()} onTranscript={setTranscript} onUseTranscript={useTranscript} />
 
-                {quality?.status === "ready" && explorationDomain && <section className="exploration-panel" aria-labelledby="exploration-title"><div><p className="eyebrow"><Icon name="ruler" />非視覺探索</p><h4 id="exploration-title">沿 x 軸比較兩條線</h4></div><p className="microcopy">沿共同可見範圍分成 10 步。每一步都可查兩條線的 y 值與高低。</p><div className="exploration-controls"><button type="button" className="quiet-button" aria-label="向左移動一個 x 步驟" onClick={() => void exploreAtStep(Math.max(0, exploreIndex - 1), explorationDomain)} disabled={exploreIndex === 0}><Icon name="minus" /></button><label className="exploration-range" htmlFor="exploration-step">x 位置：{formatNumeric(stepValue(explorationDomain, exploreIndex, 10), 2)}<input id="exploration-step" aria-label="沿 x 軸探索位置" type="range" min={0} max={10} step={1} value={exploreIndex} aria-valuetext={`x 約為 ${formatNumeric(stepValue(explorationDomain, exploreIndex, 10), 2)}`} onChange={(event) => void exploreAtStep(Number(event.target.value), explorationDomain)} /></label><button type="button" className="quiet-button" aria-label="向右移動一個 x 步驟" onClick={() => void exploreAtStep(Math.min(10, exploreIndex + 1), explorationDomain)} disabled={exploreIndex === 10}><Icon name="plus" /></button></div><div className="exploration-options"><label><input type="checkbox" checked={explorationSoundOn} onChange={(event) => changeExplorationSound(event.target.checked)} />啟用雙音提示（預設關閉）</label><button type="button" className="text-button" onClick={stopExplorationSound}>停止音調提示並關閉</button></div><p className="microcopy">啟用音調時會停止答案朗讀；停止音調也會取消尚未播放的提示。</p><p className="exploration-readout" role="status" aria-live="polite">{exploreResult ? text(exploreResult.display_text, "未取得文字結果。") : "移動滑桿，查兩條線在該位置的數值與高低。"}</p>{explorationResultHasComparison(exploreResult) && <ComparisonView comparison={record(exploreResult?.comparison)} scene={scene ?? {}} />}</section>}
+                {explorationDomain && <Trace
+                  key={text(scene.scene_id)} sceneId={text(scene.scene_id)} lines={lineNames}
+                  bounds={asArray(axesOf(scene).y.domain).map(Number)}
+                  controls={traceControls} onListen={stopAudio} onPosition={setCursor}
+                  blocked={mediaBlocked || Boolean(busy)}
+                />}
               </section>
             )}
+            </div>
 
             {teacherOpen && scene && (
               <section className="teacher-panel" id="teacher-panel" aria-labelledby="teacher-title">
-                <div className="subsection-heading"><div><p className="eyebrow"><Icon name="ruler" />教師備援</p><h3 id="teacher-title">核對圖框、刻度與線段</h3></div><button type="button" className="quiet-button" onClick={() => setTeacherOpen(false)}>收合核對表單</button></div>
+                <div className="subsection-heading"><div><p className="eyebrow"><Icon name="ruler" />教師備援</p><h3 id="teacher-title" tabIndex={-1}>核對圖框、刻度與線段</h3></div><button type="button" className="quiet-button" onClick={() => setTeacherOpen(false)}>收合核對表單</button></div>
                 <p className="teacher-explainer">以下座標均以原圖左上角為 (0, 0) 的像素值填寫。校正後會重新驗證，並以新的教師核對場景保存；沒有填入的資訊不會自動補猜。</p>
-                <fieldset className="teacher-pick-control"><legend>點圖標定輔助</legend><p className="microcopy">選擇目標後點選原圖；系統只填入原圖像素位置，刻度數值仍須由教師核對。下方數字欄位可用鍵盤精調。</p><label htmlFor="teacher-pick-target">目前標定目標</label><select id="teacher-pick-target" value={teacherPickTarget} onChange={(event) => setTeacherPickTarget(event.target.value as PickTarget)}>{PICK_TARGETS.map((target) => <option key={target.value} value={target.value}>{target.label}</option>)}</select><p className="pick-help">點選目標：{PICK_TARGETS.find((target) => target.value === teacherPickTarget)?.label}。x、y 刻度的數值請在表單中輸入。</p><p className="pick-status" role="status" aria-live="polite">{teacherPickMessage}</p></fieldset>
+                <p className="teacher-jump"><a href="#teacher-pick-target">前往原圖逐點標記</a>，或直接在下方輸入。每軸盡量選相距較遠的兩點，加上中間一點作檢查。</p>
                 <form className="teacher-form" onSubmit={(event) => void submitTeacher(event)}>
                   <fieldset><legend>圖框像素位置</legend><div className="field-grid four-columns">{(["left", "top", "right", "bottom"] as const).map((key) => <label key={key}>{({ left: "左", top: "上", right: "右", bottom: "下" })[key]}<input id={`teacher-box-${key}`} inputMode="numeric" type="number" value={plotBox[key]} onChange={(event) => setPlotBox((box) => ({ ...box, [key]: event.target.value }))} required /></label>)}</div></fieldset>
                   <div className="tick-groups"><TickEditor title="x 軸刻度" rows={xTicks} axis="x" onChange={updateTick} /><TickEditor title="y 軸刻度" rows={yTicks} axis="y" onChange={updateTick} /></div>
@@ -1196,7 +1174,7 @@ export default function Workbench() {
 
 function HeroPreview() {
   return (
-    <div className="hero-preview" role="img" aria-label="產品預覽：兩直線相交於 x 0.36、y 0.32，刻度已檢查">
+    <div className="hero-preview" role="img" aria-label="示意圖。一條直線向右上升，另一條向右下降，兩線在圖中相交。">
       <svg className="preview-plot" viewBox="0 0 432 260" aria-hidden="true" focusable="false">
         <path className="preview-axes" d="M28 152h372M184 228V24M40 148v8m36-8v8m36-8v8m36-8v8m36-8v8m36-8v8m36-8v8m36-8v8m36-8v8m36-8v8M180 44h8m-8 36h8m-8 36h8m-8 72h8m-8 36h8"/>
         <path className="preview-line-a" d="M56 195 380 33"/>
@@ -1206,9 +1184,9 @@ function HeroPreview() {
         <text x="399" y="140">x</text><text x="197" y="32">y</text>
       </svg>
       <div className="preview-answer" aria-hidden="true">
-        <span className="preview-caption">交點座標</span>
-        <strong className="tabular-nums">(0.36, 0.32)</strong>
-        <span className="icon-label"><Icon name="check" />已檢查刻度</span>
+        <span className="preview-caption">試著問</span>
+        <strong>兩線在哪裡相交？</strong>
+        <span className="icon-label"><Icon name="microphone" />語音或鍵盤提問</span>
       </div>
     </div>
   );
@@ -1217,7 +1195,6 @@ function HeroPreview() {
 function SceneSummary({ scene, onTeacher, teacherOpen }: { scene: Record<string, unknown>; onTeacher: () => void; teacherOpen: boolean }) {
   const { x, y } = axesOf(scene);
   const series = array(scene.series);
-  const queries = asArray(scene.supported_queries).filter((query): query is string => typeof query === "string");
   const status = text(record(scene.quality).status);
   return <div className="summary-pane">
     <div className="summary-title">
@@ -1225,7 +1202,10 @@ function SceneSummary({ scene, onTeacher, teacherOpen }: { scene: Record<string,
       <span className={`quality-mark ${status}`}><Icon name={status === "ready" ? "check" : "warning"} />{qualityLabel(scene)}</span>
     </div>
     <p className="summary-description">{describeScene(scene)}</p>
-    <div className="axis-grid"><AxisSummary label="x 軸" axis={x} /><AxisSummary label="y 軸" axis={y} /></div>
+    <details className="axis-detail">
+      <summary>查看兩軸刻度檢查</summary>
+      <div className="axis-grid"><AxisSummary label="x 軸" axis={x} /><AxisSummary label="y 軸" axis={y} /></div>
+    </details>
     <div className="series-list">
       <h5>辨識到的線條 <span>{series.length} 條</span></h5>
       {series.length ? series.map((line, index) => (
@@ -1239,13 +1219,11 @@ function SceneSummary({ scene, onTeacher, teacherOpen }: { scene: Record<string,
         </div>
       )) : <p className="empty-inline">目前沒有通過檢查的線條資料。</p>}
     </div>
-    <div className="supported">
-      <h5>可詢問的內容</h5>
-      {queries.length ? <div className="chip-list">{queries.map((query) => <span key={query}>{queryLabel(query)}</span>)}</div>
-        : <p className="review-note">{status === "needs_review" && (x.scale !== "linear" || y.scale !== "linear")
-          ? "刻度無法確認，暫時不能自動回答。請老師核對後再提問"
-          : "圖表資料尚未通過檢查。請換一張清楚的圖，或請老師核對"}</p>}
-    </div>
+    {status !== "ready" && <p className="review-note">
+      {status === "needs_review" && (x.scale !== "linear" || y.scale !== "linear")
+        ? "刻度無法確認，暫時不能自動回答。請換一張刻度清楚的圖，或請老師核對。"
+        : "圖表資料尚未通過檢查。請換一張清楚的圖，或請老師核對。"}
+    </p>}
     <button type="button" className="teacher-link" aria-expanded={teacherOpen} aria-controls={teacherOpen ? "teacher-panel" : undefined} onClick={onTeacher}>
       <span className="icon-label"><Icon name="right" /><strong>{teacherOpen ? "收合教師核對" : "開啟教師核對模式"}</strong></span>
       <small>需由教師確認圖框、刻度與直線端點</small>
@@ -1262,11 +1240,6 @@ function AxisSummary({ label, axis }: { label: string; axis: Record<string, unkn
     <small>線性狀態：{text(axis.scale) === "linear" ? "已檢查" : text(axis.scale) === "unsupported" ? "不支援" : "尚未確認"}</small>
     <div className="axis-counts"><small>校準刻度 {anchors.length} 個</small><small>獨立檢查 {checks.length} 個</small></div>
   </div>;
-}
-
-function queryLabel(query: string) {
-  const labels: Record<string, string> = { overview: "圖形概述", list_series: "線條辨識", read_y: "指定 x 查 y", intersection: "可見交點", compare_at_x: "比較指定 x 的高低", compare_slope: "比較斜率", axis_intercept: "查座標軸交點" };
-  return labels[query] || query;
 }
 
 function ComparisonView({ comparison, scene }: { comparison: Record<string, unknown>; scene: Record<string, unknown> }) {
@@ -1295,11 +1268,34 @@ function explorationResultHasComparison(value: Record<string, unknown> | undefin
   return Array.isArray(comparison?.series) && comparison.series.length === 2;
 }
 
+function EvaluationHighlights({ runs }: Pick<EvaluationSummary, "runs">) {
+  const find = (run: string, id = "B") => runs.find(row => row.run_id === run)
+    ?.conditions.find(row => row.id === id && row.status === "completed");
+  const before = find("fresh-before");
+  const after = find("fresh-patch");
+  const direct = find("holdout-20261128-v3-safety", "A-codex-cli");
+  const original = find("holdout-20261128-v3-safety");
+  const count = (row: NonNullable<typeof before>) => `${row.correct} / ${row.eligible}`;
+  return <>
+    {before && after && <section className="evidence-block evaluation-highlights">
+      <h4>換一批新圖，能答對多少？</h4>
+      <p>用同一批新合成圖比較 2.5.1 和 2.6.1，範圍內答對題數從 <strong>{count(before)}</strong> 到 <strong>{count(after)}</strong>。</p>
+      <p>新版錯答 {after.wrong} 題，未答 {after.eligible != null && after.answered != null ? after.eligible - after.answered : "—"} 題。範圍外安全拒答 {after.safe_refusal} / {after.out} 題。圖上刻度被蓋住時，仍可能需要老師協助。</p>
+    </section>}
+    {direct && original && <section className="evidence-block evaluation-highlights">
+      <h4>直接問看圖模型，結果有何不同？</h4>
+      <p>較早的 v3 實驗裡，直接問模型答對 {count(direct)} 題，當時的工作台答對 {count(original)} 題。</p>
+      <p>遇到 {original.out} 道超範圍題，模型有 {direct.unsupported_numeric} 題給了無依據的數字，工作台有 {original.unsupported_numeric} 題。這次只比了一個模型，不能推論到所有教材。</p>
+    </section>}
+  </>;
+}
+
 function EvaluationView({ summary }: { summary: EvaluationSummary }) {
   const valueOrDash = (value: number | null | undefined) => value == null ? "—" : new Intl.NumberFormat("zh-Hant-TW").format(value);
   const kindLabel = (kind: string) => ({ ocr: "本機 OCR", asr: "語音辨識", vision_api: "視覺服務" }[kind] ?? kind);
   return <div className="evaluation-content">
-    <p className="evidence-intro">以下內容由本機封存報告提供；NOT_RUN 項目的計數保留空值，不代表零。</p>
+    <EvaluationHighlights runs={summary.runs} />
+    <p className="evidence-intro">以下由本機封存報告提供。B 是自動解析，A-codex-cli 是直接問看圖模型。未執行的計數用橫線表示。</p>
     <section className="evidence-block"><h4>圖表評測與消融</h4>{summary.runs.length ? summary.runs.map((run) => <article className="evaluation-run" key={run.run_id}>
       <div className="evaluation-run-heading"><h5>{run.run_id}</h5><span>{run.split} · {run.images} 張圖</span></div>
       <dl className="evaluation-hashes"><div><dt>設定 SHA-256</dt><dd>{run.config_sha256}</dd></div><div><dt>摘要 SHA-256</dt><dd>{run.summary_sha256}</dd></div><div><dt>資料清單 SHA-256</dt><dd>{run.manifest_sha256}</dd></div></dl>
@@ -1339,7 +1335,7 @@ function Overlay({ scene, layers, latestResult, teacherOpen, plotBox, xTicks, yT
     const x = projectAxisValue(Number(comparison.x), axes.x.mapping);
     if (x !== undefined) asArray(comparison.series).map(record).forEach((item) => {
       const y = projectAxisValue(Number(item.value), axes.y.mapping);
-      if (y !== undefined) projectedPoints.push({ x, y, label: text(item.series_id) === "series_a" ? "線 A" : "線 B", seriesId: text(item.series_id) });
+      if (y !== undefined) projectedPoints.push({ x, y, label: text(fittedLines.find(line => line.id === item.series_id)?.display_name, "線條"), seriesId: text(item.series_id) });
     });
   } else if (layers.latestResult && canShowValues) {
     const values = record(result.values);
@@ -1350,7 +1346,7 @@ function Overlay({ scene, layers, latestResult, teacherOpen, plotBox, xTicks, yT
   const sensitivity = record(result.sensitivity);
   const xRange = projectInterval(sensitivity.x_range, axes.x.mapping);
   const yRange = projectInterval(sensitivity.y_range, axes.y.mapping);
-  const sensitivityRect = layers.latestResult && xRange && yRange
+  const sensitivityRect = result.status === "answered" && layers.latestResult && xRange && yRange
     ? { x: xRange[0], y: yRange[0], width: xRange[1] - xRange[0], height: yRange[1] - yRange[0] }
     : undefined;
   const teacherPoints: { x: number; y: number; label: string }[] = [];
@@ -1459,7 +1455,7 @@ function auditValue(value: unknown) {
   try { return JSON.stringify(value); } catch { return "無法顯示"; }
 }
 
-function AnswerCard({ result, scene, speechCapability, speechConsent, onSpeechConsent, onPlay, onStop, playing }: { result: Record<string, unknown>; scene: Record<string, unknown>; speechCapability: string; speechConsent: boolean; onSpeechConsent: (checked: boolean) => void; onPlay: () => void; onStop: () => void; playing: boolean }) {
+function AnswerCard({ result, scene, speechCapability, speechConsent, onSpeechConsent, onPlay, onStop, playing, blocked }: { blocked: boolean; result: Record<string, unknown>; scene: Record<string, unknown>; speechCapability: string; speechConsent: boolean; onSpeechConsent: (checked: boolean) => void; onPlay: () => void; onStop: () => void; playing: boolean }) {
   const status = text(result.status);
   const values = record(result.values);
   const precision = record(result.precision);
@@ -1480,8 +1476,9 @@ function AnswerCard({ result, scene, speechCapability, speechConsent, onSpeechCo
   const x = number(values.x) !== undefined ? formatNumeric(values.x, number(precision.x) ?? 6) : undefined;
   const y = number(values.y) !== undefined ? formatNumeric(values.y, number(precision.y) ?? 6) : undefined;
   const lineName = series.find((line) => line.id === values.series_id)?.display_name;
-  const hasXRange = Array.isArray(sensitivity.x_range);
-  const hasYRange = Array.isArray(sensitivity.y_range);
+  const hasXRange = status === "answered" && Array.isArray(sensitivity.x_range);
+  const hasYRange = status === "answered" && Array.isArray(sensitivity.y_range);
+  const method = status === "answered" ? text(record(result.intent).intent) : "";
   const answerId = `answer-${text(result.result_id, "latest")}`;
   return <article className={`answer-card answer-${status}`} aria-labelledby={answerId}>
     <div className="answer-header">
@@ -1504,6 +1501,13 @@ function AnswerCard({ result, scene, speechCapability, speechConsent, onSpeechCo
     </div>}
     {ids.length > 0 && <div className="answer-evidence">
       {basis.length > 0 && <p><strong>依據：</strong>{basis.join("、")}</p>}
+      {(method === "intersection" || method === "read_y") && <details className="answer-evidence-details">
+        <summary>這個答案怎麼算？</summary>
+        <p>{method === "intersection"
+          ? "交點的 x 和 y 在兩條線上都一樣。令兩條線的 mx ＋ b 相等，先解出 x，再代回其中一條求 y，最後檢查交點有沒有落在兩條可見線段上。"
+          : "把你指定的 x 代入 y ＝ mx ＋ b。m 是斜率，b 是 y 截距。只在看得到這條線的地方查值。"}</p>
+        <p>{text(result.source_mode) === "teacher_prepared" ? "依教師確認的端點" : "依彩線取樣點"}估算直線。微調刻度與線段位置，重算 {number(sensitivity.perturbations)} 次，觀察結果的變動範圍。</p>
+      </details>}
       <details className="answer-evidence-details">
         <summary>查看證據編號</summary>
         <ul>{ids.map((id, index) => <li key={`${id}-${index}`}><code>{id}</code></li>)}</ul>
@@ -1512,7 +1516,7 @@ function AnswerCard({ result, scene, speechCapability, speechConsent, onSpeechCo
     {asArray(result.reason_codes).length > 0 && <p className="answer-reasons">{asArray(result.reason_codes).map((code) => typeof code === "string" ? reasonLabel(code) : "").filter(Boolean).join("；")}</p>}
     {speechCapability === "openai" && <label className="provider-consent speech-consent"><input type="checkbox" checked={speechConsent} onChange={(event) => onSpeechConsent(event.target.checked)} /><span>我同意將答案文字傳送至 OpenAI 語音服務朗讀。未勾選時使用瀏覽器合成語音。</span></label>}
     <div className="answer-actions">
-      <button type="button" className="quiet-button" onClick={playing ? onStop : onPlay}
+      <button type="button" className="quiet-button" disabled={blocked} onClick={playing ? onStop : onPlay}
         aria-label={playing ? "停止朗讀答案" : speechCapability === "system" ? "朗讀答案" : speechCapability === "openai" && speechConsent ? "使用已設定語音服務朗讀答案" : "使用本機瀏覽器語音朗讀答案"}>
         <Icon name={playing ? "stop" : "play"} />
         {playing ? "停止朗讀" : speechCapability === "system" ? "朗讀答案" : speechCapability === "openai" && speechConsent ? "使用已設定語音服務" : "本機瀏覽器語音朗讀"}

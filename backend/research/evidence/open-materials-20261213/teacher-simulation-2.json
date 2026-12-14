@@ -1,0 +1,110 @@
+{
+  "source": "open-002",
+  "input_sha256": "71a549097274268778fad40b3fc0c1047c5e2a9b810343b8d20a5a3463b654c8",
+  "source_mode": "teacher_prepared",
+  "manual_input": {
+    "plot_box_px": {
+      "left": 5,
+      "right": 958,
+      "top": 6,
+      "bottom": 853
+    },
+    "x_ticks": [
+      {
+        "pixel": 111,
+        "value": -3
+      },
+      {
+        "pixel": 323,
+        "value": -1
+      },
+      {
+        "pixel": 852,
+        "value": 4
+      }
+    ],
+    "y_ticks": [
+      {
+        "pixel": 112,
+        "value": 3
+      },
+      {
+        "pixel": 324,
+        "value": 1
+      },
+      {
+        "pixel": 747,
+        "value": -3
+      }
+    ],
+    "series": [
+      {
+        "display_name": "線 A",
+        "color_hex": "#ff0000",
+        "points": [
+          {
+            "x": 270,
+            "y": 782
+          },
+          {
+            "x": 873,
+            "y": 380
+          }
+        ]
+      },
+      {
+        "display_name": "線 B",
+        "color_hex": "#0000ff",
+        "points": [
+          {
+            "x": 58,
+            "y": 782
+          },
+          {
+            "x": 873,
+            "y": 239
+          }
+        ]
+      }
+    ],
+    "reason": "依開放教材可見刻線和兩色線段端點核對（AI 模擬操作）",
+    "confirmed": true
+  },
+  "questions": [
+    {
+      "question_id": "intersection",
+      "status": "no_visible_intersection",
+      "values": {
+        "x": null,
+        "y": null,
+        "series_id": null
+      },
+      "outcome": "correct",
+      "reason_codes": [
+        "OUTSIDE_VISIBLE_DOMAIN"
+      ]
+    },
+    {
+      "question_id": "read_y_a",
+      "status": "answered",
+      "values": {
+        "x": 0.0,
+        "y": -2.3318335208098993,
+        "series_id": "series_a"
+      },
+      "outcome": "correct",
+      "reason_codes": []
+    },
+    {
+      "question_id": "read_y_b",
+      "status": "answered",
+      "values": {
+        "x": 3.0,
+        "y": 1.0013901329818435,
+        "series_id": "series_b"
+      },
+      "outcome": "correct",
+      "reason_codes": []
+    }
+  ]
+}
