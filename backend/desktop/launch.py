@@ -19,6 +19,15 @@ IDLE_SECONDS = 30 * 60
 
 
 def configure(origin: str) -> None:
+    if sys.platform == "win32":
+        # The native OCR library can now open its data by a relative ASCII path.
+        os.chdir(ROOT)
+    if sys.platform.startswith("linux"):
+        # Do not pass the frozen app's library paths to xdg-open or the browser.
+        if "LD_LIBRARY_PATH_ORIG" in os.environ:
+            os.environ["LD_LIBRARY_PATH"] = os.environ["LD_LIBRARY_PATH_ORIG"]
+        else:
+            os.environ.pop("LD_LIBRARY_PATH", None)
     # Never inherit cloud credentials, provider endpoints or developer overrides.
     for name in list(os.environ):
         if name == "OPENAI_API_KEY" or name.startswith("GRAPHVOICE_"):

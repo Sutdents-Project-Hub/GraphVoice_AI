@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import sys
 import tarfile
+import tempfile
 from pathlib import Path
 
 from PIL import Image, ImageDraw
@@ -43,12 +44,19 @@ def prepare(work: Path) -> Path:
         "-B",
         native,
         "-DCMAKE_BUILD_TYPE=Release",
+        *(
+            ["-DCMAKE_POLICY_DEFAULT_CMP0091=NEW", "-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded"]
+            if WIN
+            else []
+        ),
+        *(["-DCMAKE_OSX_DEPLOYMENT_TARGET=15.0"] if MAC else []),
         "-DBUILD_SHARED_LIBS=OFF",
         "-DWHISPER_BUILD_SERVER=OFF",
         "-DWHISPER_BUILD_TESTS=OFF",
         "-DGGML_NATIVE=OFF",
         "-DGGML_OPENMP=OFF",
         "-DGGML_METAL=OFF",
+        "-DGGML_ACCELERATE=OFF",
         "-DGGML_AVX2=OFF",
         "-DGGML_FMA=OFF",
         "-DGGML_F16C=OFF",
@@ -63,7 +71,11 @@ def prepare(work: Path) -> Path:
 
 def notices(work: Path, fonts: Path) -> None:
     js = REPO / "web/node_modules"
-    files = [(p.name, p) for p in sorted(work.glob("*-license"))]
+    files = [
+        (name, work / name)
+        for name in json.loads((HERE / "sources.json").read_text())
+        if name.endswith("-license")
+    ]
     files.extend(
         [
             ("whisper.cpp 1.9.1", work / "whisper.cpp-1.9.1/LICENSE"),
@@ -79,6 +91,7 @@ def notices(work: Path, fonts: Path) -> None:
                 files.append((f"{dist.name} {dist.version}", Path(f.locate())))
     with (work / "notices.txt").open("w", encoding="utf-8") as stream:
         print("GraphVoice_AI • Third-party components and build tools", file=stream)
+        print("This software is based in part on the work of the Independent JPEG Group.", file=stream)
         for name, path in sorted(files):
             print("\n", name, "\n", path.read_text(encoding="utf-8", errors="replace"), file=stream)
 
@@ -172,8 +185,7 @@ def package(work: Path, web: Path, cli: Path) -> None:
         run("codesign", "--force", "--deep", "--sign", "-", bundle)
         run("codesign", "--verify", "--deep", "--strict", bundle)
         run(bundle / "Contents/MacOS/GraphVoice", "--check")
-        stage = work / "image"
-        stage.mkdir(exist_ok=True)
+        stage = Path(tempfile.mkdtemp(dir=work, prefix="image-"))
         shutil.move(bundle, stage / "GraphVoice.app")
         (stage / "Applications").symlink_to("/Applications", target_is_directory=True)
         arch = "AppleSilicon" if platform.machine() == "arm64" else "Intel"

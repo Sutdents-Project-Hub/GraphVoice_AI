@@ -61,7 +61,7 @@ export function useSessionOpenAI(resetConsent: () => void) {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const input = keyInput.current;
-    if (!input || pending) return;
+    if (!input || pending || !input.reportValidity()) return;
     const form = new FormData(event.currentTarget);
     const model: OpenAISettings["model"] = form.get("model") === "gpt-5.4" ? "gpt-5.4" : "gpt-5.4-mini";
     const current = ++operation.current;
@@ -117,17 +117,21 @@ export function OpenAIPanel({ settings }: { settings: ReturnType<typeof useSessi
       <div className="openai-body">
         <p>不設定也能查圖。勾選同意後，OpenAI 可協助比對圖片刻度，或在本機無法理解問題時辨識問意。錄音與朗讀不使用這把金鑰。</p>
         <p>請只用獲授權的圖片與文字，避免個資。OpenAI API 可能依用量收費。圖片和問句共用次數，失敗也計次，次數上限無法限制金額。</p>
-        <p>金鑰只暫存於本機後端記憶體，限本頁，最長 30 分鐘。離開前請清除設定。已送出的請求無法撤回。</p>
+        <p>程式只在本機後端記憶體暫存金鑰，限本頁，最長 30 分鐘。請勿讓瀏覽器儲存金鑰。離開前請清除設定，已送出的請求無法撤回。</p>
         {active ? <p>推理強度固定為 low。若要換金鑰、模型或重設次數，請先清除設定。</p> :
+          <>
+            <label>OpenAI API 金鑰
+              <input type="password" ref={keyInput} autoComplete="off" autoCapitalize="none" spellCheck={false}
+                required minLength={8} maxLength={512} pattern="[!-~]+" disabled={pending}
+                onKeyDown={event => {
+                  if (event.key === "Enter") event.currentTarget.closest("details")?.querySelector("form")?.requestSubmit();
+                }} />
+            </label>
           <form onSubmit={event => {
             void submit(event);
             summary.current?.focus();
           }} autoComplete="off">
             <div className="field-grid openai-fields">
-              <label>OpenAI API 金鑰
-                <input type="password" ref={keyInput} autoComplete="off" autoCapitalize="none" spellCheck={false}
-                  required minLength={8} maxLength={512} pattern="[!-~]+" disabled={pending} />
-              </label>
               <label>模型（推理強度 low）
                 <select name="model" disabled={pending}>
                   <option>gpt-5.4-mini</option>
@@ -139,7 +143,7 @@ export function OpenAIPanel({ settings }: { settings: ReturnType<typeof useSessi
               </label>
             </div>
             <button className="small-primary" type="submit" disabled={pending}>暫存至本機，不測試金鑰</button>
-          </form>}
+          </form></>}
         {(active || settings.canRetryClear) && <button type="button" className="quiet-button" disabled={pending} onClick={() => {
           void clear();
           summary.current?.focus();

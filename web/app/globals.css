@@ -518,7 +518,7 @@ legend { padding-inline: 4px; font-size: 15px; font-weight: 600; }
 .teacher-form fieldset > .microcopy { margin-bottom: 8px; }
 .field-grid, .tick-groups { display: grid; gap: 12px; }
 .four-columns { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.field-grid label, .line-editor-title label, .reason-field {
+.field-grid label, .line-editor-title label, .reason-field, .openai-body > label {
   display: grid;
   min-width: 0;
   gap: 4px;

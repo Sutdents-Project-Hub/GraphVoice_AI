@@ -154,7 +154,12 @@ def _run(args: list[str], timeout: int = 45, *, cwd: Path | None = None) -> subp
             cwd=cwd,
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0) if cwd else 0,
         )
-    except (OSError, subprocess.SubprocessError):
+    except (OSError, subprocess.SubprocessError) as exc:
+        if cwd and "--check" in sys.argv and getattr(sys, "frozen", False):
+            # Only the synthetic silence check runs in this process.
+            if isinstance(exc, subprocess.CalledProcessError):
+                print(exc.stderr[-1600:].decode("utf-8", errors="replace"), file=sys.stderr)
+            raise
         raise ProviderUnavailable("本機語音處理失敗或逾時；請改用文字輸入。") from None
 
 
@@ -281,7 +286,7 @@ class Providers:
                 "store": False,
                 **({"reasoning": {"effort": self.effort}} if self.effort else {}),
                 "max_output_tokens": RESPONSE_MAX_OUTPUT_TOKENS,
-                "instructions": (PROMPTS / (prompt + ".txt")).read_text(),
+                "instructions": (PROMPTS / (prompt + ".txt")).read_text(encoding="utf-8"),
                 "input": [{"role": "user", "content": content}],
                 "text": {
                     "format": {
@@ -440,8 +445,12 @@ class Providers:
             mode = self.capabilities().transcription
             if mode == "local_whisper":
                 out = directory / "transcript"
-                options = ["-l", "zh", "-t", "4", "-p", "1", "-otxt"]
+                # Reserve a core on small machines. Avoid repeated decoding of silence.
+                threads = min(4, max(1, (os.cpu_count() or 2) - 1)) if self.desktop else 4
+                options = ["-l", "zh", "-t", str(threads), "-p", "1", "-otxt"]
                 flags = ["-nt", "-ng"]
+                if self.desktop:
+                    flags.append("--no-fallback")
                 if self.whisper_math_prompt:
                     flags.extend(["--prompt", WHISPER_MATH_PROMPT])
                 if self.desktop:

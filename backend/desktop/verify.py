@@ -21,6 +21,11 @@ def verify(origin: str) -> None:
         caps = get("/v1/capabilities").json()
         assert caps["local_ocr"] and not caps["vision_provider"] and not caps["intent_provider"], caps
         assert caps["transcription"] == "local_whisper" and caps["speech"] == "browser", caps
+        assert caps["session_openai"]
+        settings = "/v1/session/openai"
+        saved = c.post(settings, json={"api_key": "offline-placeholder"}).raise_for_status()
+        assert saved.json()["model"] == "gpt-5.4-mini" and "offline-placeholder" not in saved.text
+        assert c.delete(settings).status_code == 204
         assert any(x["run_id"] == "fresh-patch" for x in get("/v1/evaluation-summary").json()["runs"])
         for name in ("crossing", "missing-ticks"):
             data = get("/v1/examples/" + name).content

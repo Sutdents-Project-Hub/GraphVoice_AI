@@ -46,6 +46,14 @@ jobs:
       - run: python -m pip install -r backend/desktop/requirements.txt
       - name: Build and smoke-test executable
         run: python backend/desktop/build.py
+      - name: Check non-ASCII temporary path
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $env:TEMP = Join-Path $env:RUNNER_TEMP '語音 測試'
+          $env:TMP = $env:TEMP
+          New-Item -ItemType Directory -Path $env:TEMP -Force | Out-Null
+          & .\build\desktop\release\GraphVoice-Windows-x64.exe --check
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: desktop-${{ matrix.os }}

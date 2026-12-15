@@ -3,6 +3,7 @@
 import csv
 import hashlib
 import io
+import sys
 from pathlib import Path
 
 from PIL import Image
@@ -25,7 +26,9 @@ def recognize(image: Image.Image, psm: int, alphabet: str) -> list[dict[str, str
 
     # Each request gets fresh adaptive state, exactly like the CLI path.
     try:
-        with tesserocr.PyTessBaseAPI(path=str(data_path().parent), lang="eng", psm=psm) as api:
+        directory = data_path().parent
+        native_path = "models" if sys.platform == "win32" and directory.parent == Path.cwd() else str(directory)
+        with tesserocr.PyTessBaseAPI(path=native_path, lang="eng", psm=psm) as api:
             if not api.SetVariable("tessedit_char_whitelist", alphabet):
                 raise QualityError("OCR_UNAVAILABLE")
             api.SetImage(image)

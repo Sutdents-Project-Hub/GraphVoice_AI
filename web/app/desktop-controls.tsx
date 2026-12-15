@@ -16,7 +16,7 @@ export default function DesktopControls() {
   }
   return (
     <footer style={{ display: "flex", justifyContent: "center", alignItems: "center", flexWrap: "wrap", gap: "1rem", padding: "1.5rem" }}>
-      <span>桌面版 · 本機執行</span>
+      <span>桌面版 · 30 分鐘沒有請求會自動結束，請重新開啟程式。</span>
       <a href="/practice.html" target="_blank" rel="noopener">開啟出題頁（新分頁）</a>
       <a href="/notices.txt" target="_blank" rel="noopener">套件授權（新分頁）</a>
       <button type="button" className="quiet-button" onClick={stop}>結束程式</button>
