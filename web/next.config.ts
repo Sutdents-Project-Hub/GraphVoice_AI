@@ -2,8 +2,9 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   devIndicators: false,
-  cacheComponents: true,
-  partialPrefetching: true,
+  ...(process.env.NEXT_PUBLIC_GRAPHVOICE_DESKTOP === "1"
+    ? { output: "export" as const, images: { unoptimized: true } }
+    : { cacheComponents: true, partialPrefetching: true }),
 };
 
 export default nextConfig;

@@ -40,3 +40,9 @@ Agent 可以自主生成合成圖、真值、資料切分、批次推論、評�
 | AI 工程工具 | Codex（OpenAI）與 Claude Code（Anthropic）用於程式、測試、評測、除錯及文件。實際人機貢獻見 [學習與誠信](student-learning-and-integrity.md)。 |
 
 第一版開發集 15 張合格圖通過刻度及問答，封存集合可答題 90/90。兩項消融各出現錯答。新版沿用既有權重，在 20 句 Meijia 合成語音上配對比較提示詞，錯誤關鍵檢查由 20/62 降至 4/62。逐字稿仍須核對，例如「負三」仍可能轉成「負30」。真人發音與輔具操作仍需以獲准、具代表性的樣本另行驗證。[最新模型實測](research-evaluation.md)
+
+## 桌面版模型與實測邊界
+
+本機使用 tesserocr 2.13.0、Tesseract eng 與 whisper.cpp 1.9.1 多語 base。為避免低核心數機器在靜音時反覆解碼，桌面版限定 1–4 個執行緒且停用溫度回退。舊語音評測不能直接套用。上游網址、授權與 SHA-256 見[建置來源](../backend/desktop/sources.json)。
+
+選用設定只允許 [GPT-5.4 mini](https://developers.openai.com/api/docs/models/gpt-5.4-mini) 和 [GPT-5.4](https://developers.openai.com/api/docs/models/gpt-5.4)，固定低推理強度、結構化候選或意圖。費率、使用權與模型供應請在使用前查核。兩者皆未以付費 API 進行本次驗收，狀態為 NOT_RUN。離線契約測試只驗證請求與失敗處理。

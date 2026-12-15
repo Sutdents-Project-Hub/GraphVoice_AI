@@ -3,12 +3,14 @@
 import { ChangeEvent, FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { Icon } from "./icons";
+import { OpenAIPanel, useSessionOpenAI } from "./openai-settings";
 import { Trace } from "./trace";
 import {
   ApiError,
   asArray,
   asRecord,
   askScene,
+  canConfigureOpenAI,
   correctScene,
   createScene,
   deleteScene,
@@ -181,6 +183,14 @@ export default function Workbench() {
   const [capabilities, setCapabilities] = useState<Record<string, unknown>>({});
   const [allowProviderForImage, setAllowProviderForImage] = useState(false);
   const [allowProviderForQuestion, setAllowProviderForQuestion] = useState(false);
+  const resetProviderConsent = useCallback(() => {
+    setAllowProviderForImage(false);
+    setAllowProviderForQuestion(false);
+  }, []);
+  const openAI = useSessionOpenAI(resetProviderConsent);
+  const sessionAvailable = capabilities.session_openai === true && canConfigureOpenAI();
+  const visionProvider = openAI.active ? openAI.active.remaining > 0 : !openAI.pending && capabilities.vision_provider === true;
+  const intentProvider = openAI.active ? openAI.active.remaining > 0 : !openAI.pending && capabilities.intent_provider === true;
   const [scene, setScene] = useState<Record<string, unknown>>();
   const [previewUrl, setPreviewUrl] = useState<string>();
   const [previewName, setPreviewName] = useState("");
@@ -403,7 +413,7 @@ export default function Workbench() {
     setBusy("正在傳送圖表並檢查刻度與線條…");
     const controller = beginRequest("scene");
     try {
-      const response = await createScene(file, file.name, controller.signal, allowProviderForImage);
+      const response = await createScene(file, file.name, controller.signal, allowProviderForImage, openAI.selection);
       if (controller.signal.aborted || currentEpoch !== epoch.current || controllers.current.get("scene") !== controller) return;
       const parsed = responseScene(response);
       sceneRef.current = text(parsed.scene_id);
@@ -486,7 +496,7 @@ export default function Workbench() {
       previewRef.current = url;
       setPreviewUrl(url);
       setPreviewName(item.title);
-      const response = await createScene(image, `${item.title}.png`, controller.signal, allowProviderForImage);
+      const response = await createScene(image, `${item.title}.png`, controller.signal, allowProviderForImage, openAI.selection);
       if (controller.signal.aborted || currentEpoch !== epoch.current || controllers.current.get("scene") !== controller) return;
       const parsed = responseScene(response);
       sceneRef.current = text(parsed.scene_id);
@@ -520,7 +530,7 @@ export default function Workbench() {
     const controller = beginRequest("question");
     try {
       const previousId = text(results.at(-1)?.result_id) || undefined;
-      const answer = record(await askScene(text(scene.scene_id), prompt.trim(), previousId, controller.signal, allowProviderForQuestion));
+      const answer = record(await askScene(text(scene.scene_id), prompt.trim(), previousId, controller.signal, allowProviderForQuestion, openAI.selection));
       if (controller.signal.aborted || currentEpoch !== epoch.current || controllers.current.get("question") !== controller) return undefined;
       setResults((items) => [...items.slice(-29), { ...answer, question_text: prompt.trim() }]);
       setQuestion(draft => draft.trim() === prompt.trim() ? "" : draft);
@@ -846,6 +856,7 @@ export default function Workbench() {
   }
 
   async function clearScene() {
+    void openAI.clear();
     const id = sceneRef.current;
     epoch.current += 1;
     abortAll();
@@ -1029,6 +1040,8 @@ export default function Workbench() {
           <span className="privacy-note">本機服務 · 不需登入</span>
         </div>
 
+        {sessionAvailable && <OpenAIPanel settings={openAI} />}
+
         {!scene && (
           <section className="intake-card" aria-labelledby="choose-title">
             <div className="intake-main">
@@ -1040,7 +1053,7 @@ export default function Workbench() {
                   <Icon name="upload" />從裝置選擇圖片
                 </label>
                 <p id="file-guidance" className="microcopy">圖片會送至本機分析服務。請勿上傳個人資料或敏感教材。</p>
-                {capabilities.vision_provider === true && <label className="provider-consent"><input type="checkbox" checked={allowProviderForImage} onChange={(event) => setAllowProviderForImage(event.target.checked)} /><span>我同意將這張圖片傳給管理者設定的外部視覺服務。請先向管理者確認來源、條款與費用。</span></label>}
+                {visionProvider && <label className="provider-consent"><input type="checkbox" checked={allowProviderForImage} onChange={(event) => setAllowProviderForImage(event.target.checked)} /><span>{openAI.active ? "我同意將下一張圖片（含範例）送交 OpenAI 比對刻度，可能收費。" : "我同意將這張圖片傳給管理者設定的外部視覺服務。請先向管理者確認來源、條款與費用。"}</span></label>}
               </div>
             </div>
             <div className="example-strip" id="examples">
@@ -1115,7 +1128,7 @@ export default function Workbench() {
                     }}
                     value={question} onChange={(event) => setQuestion(event.target.value)} maxLength={280} rows={2} placeholder={sampleX ? `例如：${line} 在 x 等於 ${sampleX} 時，y 是多少？` : "例如：兩條線在哪裡相交？"} aria-describedby="question-help" /><button className="primary-button" type="submit" disabled={Boolean(busy) || !question.trim()}><Icon name="right" />送出問題</button></div>
                   <p id="question-help" className="microcopy">選上方問句可修改。按 Enter 送出，Shift＋Enter 換行。</p>
-                  {capabilities.intent_provider === true && <label className="provider-consent question-provider-consent"><input type="checkbox" checked={allowProviderForQuestion} onChange={(event) => setAllowProviderForQuestion(event.target.checked)} /><span>我同意本次問題文字提供給管理者已設定的外部意圖服務。未勾選時由本機規則處理。</span></label>}
+                  {intentProvider && <label className="provider-consent question-provider-consent"><input type="checkbox" checked={allowProviderForQuestion} onChange={(event) => setAllowProviderForQuestion(event.target.checked)} /><span>{openAI.active ? "我同意必要時將本題文字、線名與代號、可查項目、圖表識別碼和是否有前題送交 OpenAI，可能收費。" : "我同意本次問題文字提供給管理者已設定的外部意圖服務。未勾選時由本機規則處理。"}</span></label>}
                 </form>
 
                 <div role="status" aria-atomic="true" className="visually-hidden">
@@ -1166,7 +1179,7 @@ export default function Workbench() {
       </main>
 
       <dialog className="confirm-dialog" ref={dialogRef} aria-labelledby="clear-title" onCancel={(event) => { event.preventDefault(); closeClearDialog(); }}>
-        <div className="dialog-content"><p className="eyebrow"><Icon name="ruler" />清除本次工作階段</p><h2 id="clear-title">要清除目前圖表嗎？</h2><p>場景、問答記錄、原圖與語音暫存會一併清除。這項操作無法復原。</p><div className="dialog-actions"><button type="button" className="quiet-button" autoFocus onClick={() => closeClearDialog()}>保留圖表</button><button type="button" className="danger-button" onClick={() => void clearScene()}>清除所有資料</button></div></div>
+        <div className="dialog-content"><p className="eyebrow"><Icon name="ruler" />清除本次工作階段</p><h2 id="clear-title">要清除目前圖表嗎？</h2><p>場景、問答記錄、原圖與語音暫存會一併清除。{sessionAvailable && "本頁的 OpenAI 設定也會清除。"}這項操作無法復原。</p><div className="dialog-actions"><button type="button" className="quiet-button" autoFocus onClick={() => closeClearDialog()}>保留圖表</button><button type="button" className="danger-button" onClick={() => void clearScene()}>清除所有資料</button></div></div>
       </dialog>
     </>
   );

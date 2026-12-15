@@ -518,7 +518,7 @@ legend { padding-inline: 4px; font-size: 15px; font-weight: 600; }
 .teacher-form fieldset > .microcopy { margin-bottom: 8px; }
 .field-grid, .tick-groups { display: grid; gap: 12px; }
 .four-columns { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.field-grid label, .line-editor-title label, .reason-field {
+.field-grid label, .line-editor-title label, .reason-field, .openai-body > label {
   display: grid;
   min-width: 0;
   gap: 4px;
@@ -827,3 +827,25 @@ td.tabular-nums { text-align: right; }
     scroll-behavior: auto !important;
   }
 }
+
+.openai-panel {
+  margin-block: 12px 16px;
+  padding: 0 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.openai-panel summary {
+  min-height: 44px;
+  padding-block: 10px;
+  color: var(--ink-strong);
+  font-weight: 600;
+}
+.openai-body, .openai-panel form { display: grid; gap: 12px; }
+.openai-body, .openai-panel [role="status"]:not(:empty) { padding-bottom: 16px; }
+.openai-body p { max-width: 52em; }
+.openai-fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); }
+.openai-panel button { justify-self: start; white-space: normal; }

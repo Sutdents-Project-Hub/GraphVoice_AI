@@ -46,3 +46,12 @@ reason codes 至少 UNSUPPORTED_GRAPH, UNREADABLE_TICKS, INSUFFICIENT_ANCHORS, N
 - 問答由前端帶上一個結果 ID，後端只取同場景、同 session 的已保存結果。TTS 接收 `scene_id` 和 `result_id`，讀該筆驗證過的文字並回 WAV。ASR 的 multipart 欄位為 `audio`。
 - 轉寫回傳 `text` 原文、`source` 和 `confirmation_hints`。本機語音提示可能請使用者核對同音詞、負號與數字，使用者可自行更正後才作為問題送出。
 - 可選雲端候選和意圖僅在工作台明確同意且後端已設定時啟動，使用 `X-GraphVoice-Use-Provider: true`。雲端候選與本機刻度、ROI 分別留痕，接受自動模式的判斷仍使用本機量測。
+
+## 本機分頁 OpenAI 設定
+
+`GET /v1/capabilities` 增加 `session_openai`。下列操作要求本機來源、已開放設定功能、允許的 Origin 和 `X-GraphVoice-Session` UUID。設定只限該來源與分頁。
+
+- `POST /v1/session/openai` 收 `api_key`、`model`（預設 `gpt-5.4-mini`，也可 `gpt-5.4`）與整數 `budget`（1–20，預設 5）。回傳 `config_id`、模型、上限與 `ttl_seconds`，不回傳金鑰，不測試連線。新設定撤銷舊代號，最多同時 16 組。
+- `DELETE /v1/session/openai` 成功回應 204。關閉或到期後舊代號失效。無權使用回 403，格式錯誤回 422，容量已滿回 429。
+- 建立場景和提問只在 `X-GraphVoice-Use-Provider: true` 且帶有效 `X-GraphVoice-OpenAI-Config` 時才可使用該金鑰。過期或無效代號不切換到管理者金鑰。回應標頭 `X-GraphVoice-OpenAI-Remaining` 與 `X-GraphVoice-OpenAI-Result` 表示剩餘次數與 local、completed、failed 或 inactive。未帶設定代號時沿用既有管理者模式。
+- 桌面版錄音端點只接受 44 位元組標準檔頭、16 kHz、單聲道 PCM16 WAV，依實際長度檢查最長 30 秒。桌面專用 `POST /desktop/stop` 要求本次 Origin 和 `X-GraphVoice-Exit: 1`。

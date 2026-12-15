@@ -25,6 +25,8 @@ from .scenes import SceneStore, correct
 from .schemas import (
     Capabilities,
     ExampleInfo,
+    OpenAISettings,
+    OpenAIStatus,
     Question,
     Result,
     SceneResponse,
@@ -33,6 +35,7 @@ from .schemas import (
     TracePoint,
     Transcript,
 )
+from .session_openai import OpenAISessions, SessionProvider
 from .vision import MAX_IMAGE_BYTES, ImageError, normalize, parse
 
 HOSTS = ["127.0.0.1", "localhost", "[::1]", "testserver"]
@@ -69,11 +72,14 @@ MESSAGES = {
 
 session_header = Annotated[UUID, Header(alias="X-GraphVoice-Session")]
 model_header = Annotated[bool, Header(alias="X-GraphVoice-Use-Provider")]
+config_header = Annotated[UUID | None, Header(alias="X-GraphVoice-OpenAI-Config")]
+ALLOW_SESSION_OPENAI = os.getenv("GRAPHVOICE_ALLOW_SESSION_OPENAI", "").lower() == "true"
 try:
     scene_ttl = max(1, min(1800, int(os.getenv("GRAPHVOICE_SESSION_TTL_SECONDS", "1800"))))
 except ValueError:
     scene_ttl = 1800
 store = SceneStore(ttl=scene_ttl)
+session_openai = OpenAISessions(ttl=scene_ttl)
 providers = Providers()
 vision_slots = BoundedSemaphore(2)
 voice_slots = BoundedSemaphore(2)
@@ -94,6 +100,15 @@ def _error(code: str, status: int, request_id: str) -> JSONResponse:
     )
 
 
+def _local_session_enabled(scope: Scope, headers: Headers) -> bool:
+    client = scope.get("client")
+    return bool(
+        ALLOW_SESSION_OPENAI
+        and client and client[0] in {"127.0.0.1", "::1"}
+        and headers.get("host", "").split(":")[0] in {"127.0.0.1", "localhost"}
+    )
+
+
 class RequestBoundary:
     def __init__(self, app: ASGIApp) -> None:
         self.app = app
@@ -110,6 +125,15 @@ class RequestBoundary:
             return
         origin = headers.get("origin")
         if origin and origin not in ORIGINS:
+            await _error("ORIGIN_FORBIDDEN", 403, request_id)(scope, receive, send)
+            return
+
+        uses_settings = scope["path"].startswith("/v1/session/openai") or "x-graphvoice-openai-config" in headers
+        if uses_settings and (
+            not _local_session_enabled(scope, headers)
+            or origin not in ORIGINS
+            or len(headers.getlist("origin")) != 1
+        ):
             await _error("ORIGIN_FORBIDDEN", 403, request_id)(scope, receive, send)
             return
 
@@ -166,11 +190,13 @@ async def lifespan(_: FastAPI):
         while True:
             await asyncio.sleep(min(store.ttl, 30))
             store.purge()
+            session_openai.purge()
 
     task = asyncio.create_task(sweep())
     try:
         yield
     finally:
+        session_openai.close()
         task.cancel()
         with suppress(asyncio.CancelledError):
             await task
@@ -183,7 +209,10 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=ORIGINS,
     allow_methods=["GET", "POST", "DELETE"],
-    allow_headers=["Content-Type", "X-GraphVoice-Session", "X-GraphVoice-Use-Provider"],
+    allow_headers=[
+        "Content-Type", "X-GraphVoice-Session", "X-GraphVoice-Use-Provider", "X-GraphVoice-OpenAI-Config",
+    ],
+    expose_headers=["X-GraphVoice-OpenAI-Remaining", "X-GraphVoice-OpenAI-Result"],
 )
 
 
@@ -203,8 +232,47 @@ def health() -> dict[str, str]:
 
 
 @app.get("/v1/capabilities")
-def capabilities() -> Capabilities:
-    return providers.capabilities()
+def capabilities(request: Request) -> Capabilities:
+    return providers.capabilities().model_copy(
+        update={"session_openai": _local_session_enabled(request.scope, request.headers)}
+    )
+
+
+@app.post("/v1/session/openai")
+def configure_openai(
+    request: Request, x_graphvoice_session: session_header, data: OpenAISettings
+) -> OpenAIStatus:
+    status = session_openai.configure(x_graphvoice_session, request.headers["origin"], data)
+    if status is None:
+        raise HTTPException(429, "CAPACITY")
+    return status
+
+
+@app.delete("/v1/session/openai", status_code=204, response_class=Response)
+def clear_openai(request: Request, x_graphvoice_session: session_header) -> Response:
+    session_openai.delete(x_graphvoice_session, request.headers["origin"])
+    return Response(status_code=204)
+
+
+def _select_provider(
+    request: Request, session: UUID, config_id: UUID | None, consent: bool
+) -> Providers | None:
+    if not consent:
+        return None
+    if config_id is not None:
+        # A stale selection must never switch to the administrator's credentials.
+        return session_openai.get(session, request.headers["origin"], config_id)
+    return providers
+
+
+def _session_feedback(
+    response: Response, provider: Providers | None, config_id: UUID | None, outcome: str
+) -> None:
+    if config_id is None:
+        return
+    remaining = provider.remaining() if isinstance(provider, SessionProvider) else 0
+    response.headers["X-GraphVoice-OpenAI-Remaining"] = str(remaining)
+    response.headers["X-GraphVoice-OpenAI-Result"] = outcome if provider else "inactive"
 
 
 @app.get("/v1/evaluation-summary")
@@ -232,9 +300,11 @@ def _title(name: str | None) -> str:
 @app.post("/v1/scenes")
 def create_scene(
     request: Request,
+    response: Response,
     x_graphvoice_session: session_header,
     image: Annotated[UploadFile, File()],
     x_graphvoice_use_provider: model_header = False,
+    x_graphvoice_openai_config: config_header = None,
 ) -> SceneResponse:
     if not vision_slots.acquire(blocking=False):
         raise HTTPException(429, "CAPACITY")
@@ -244,14 +314,20 @@ def create_scene(
         except ImageError as error:
             raise HTTPException(error.status, error.code) from None
         parsed = parse(normalized, _title(image.filename), x_graphvoice_session)
-        if x_graphvoice_use_provider and providers.capabilities().vision_provider:
+        selected = _select_provider(
+            request, x_graphvoice_session, x_graphvoice_openai_config, x_graphvoice_use_provider
+        )
+        outcome = "local"
+        if selected and selected.capabilities().vision_provider:
             try:
-                hints = providers.extract_candidates(parsed.artifacts["image"])
+                hints = selected.extract_candidates(parsed.artifacts["image"])
                 from .vision import enrich_candidates
 
-                parsed = enrich_candidates(parsed, hints, providers.model)
+                parsed = enrich_candidates(parsed, hints, selected.model)
+                outcome = "completed"
             except ProviderUnavailable:
-                pass
+                outcome = "failed"
+        _session_feedback(response, selected, x_graphvoice_openai_config, outcome)
         if not store.add(parsed):
             raise HTTPException(429, "CAPACITY")
         return SceneResponse(scene=parsed.scene, request_id=request.state.request_id)
@@ -312,10 +388,13 @@ def trace(scene_id: UUID, x_graphvoice_session: session_header) -> list[TracePoi
 
 @app.post("/v1/scenes/{scene_id}/questions")
 def ask(
+    request: Request,
+    response: Response,
     scene_id: UUID,
     data: Question,
     x_graphvoice_session: session_header,
     x_graphvoice_use_provider: model_header = False,
+    x_graphvoice_openai_config: config_header = None,
 ) -> Result:
     entry = store.get(scene_id, x_graphvoice_session)
     if not entry:
@@ -323,15 +402,19 @@ def ask(
     scene = entry.parsed.scene
     previous = store.result(scene_id, x_graphvoice_session, data.previous_result_id)
     intent = understand(data.text, scene, previous)
+    selected = _select_provider(
+        request, x_graphvoice_session, x_graphvoice_openai_config, x_graphvoice_use_provider
+    )
+    outcome = "local"
     if (
-        x_graphvoice_use_provider
+        selected
         and intent.intent == "unsupported"
         and not beyond_scope(data.text)
         and scene.quality.status == "ready"
-        and providers.capabilities().intent_provider
+        and selected.capabilities().intent_provider
     ):
         try:
-            candidate = providers.parse_intent(
+            candidate = selected.parse_intent(
                 data.text,
                 scene,
                 {
@@ -339,6 +422,7 @@ def ask(
                     "has_previous_result": previous is not None,
                 },
             )
+            outcome = "completed"
             if candidate.intent == "clarify" or candidate.needs_clarification:
                 intent = clarify("請說明要查哪一條線和哪個 x。")
             elif candidate.intent in {
@@ -353,7 +437,8 @@ def ask(
             }:
                 intent = candidate
         except ProviderUnavailable:
-            pass
+            outcome = "failed"
+    _session_feedback(response, selected, x_graphvoice_openai_config, outcome)
     result = answer(scene, intent, previous)
     if not store.save_result(scene_id, x_graphvoice_session, result):
         raise HTTPException(404, "EXPIRED_SCENE")

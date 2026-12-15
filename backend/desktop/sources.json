@@ -1,0 +1,58 @@
+{
+  "whisper.tgz": [
+    "https://codeload.github.com/ggml-org/whisper.cpp/tar.gz/refs/tags/v1.9.1",
+    "147267177eef7b22ec3d2476dd514d1b12e160e176230b740e3d1bd600118447"
+  ],
+  "eng.traineddata": [
+    "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/87416418657359cb625c412a48b6e1d6d41c29bd/eng.traineddata",
+    "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2"
+  ],
+  "ggml-base.bin": [
+    "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-base.bin",
+    "60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe"
+  ],
+  "whisper-license": [
+    "https://raw.githubusercontent.com/openai/whisper/86098128c0b4f24f0e2aa2994de830614b474227/LICENSE",
+    "b5d65a59060e68c4ff940e1eddfa6f94b2d68fdf58ed7f4dd57721c997e35e9d"
+  ],
+  "tesseract-license": [
+    "https://raw.githubusercontent.com/tesseract-ocr/tesseract/edf18e3da00c9c089282d959ef72f8e767424ada/LICENSE",
+    "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+  ],
+  "leptonica-license": [
+    "https://raw.githubusercontent.com/DanBloomberg/leptonica/17a369bc280be9385d8485879a0204c898907107/leptonica-license.txt",
+    "87829abb5bbb00b55a107365da89e9a33f86c4250169e5a1e5588505be7d5806"
+  ],
+  "python-license": [
+    "https://raw.githubusercontent.com/python/cpython/c710551691189c331c5e0f58b88195fcfb7f82ee/LICENSE",
+    "78b12c3a81360b357002334f0e70ea0e92eebf7a9b358805c03c48484945f3bb"
+  ],
+  "zstd-license": [
+    "https://raw.githubusercontent.com/facebook/zstd/v1.5.7/LICENSE",
+    "7055266497633c9025b777c78eb7235af13922117480ed5c674677adc381c9d8"
+  ],
+  "xz-license": [
+    "https://raw.githubusercontent.com/tukaani-project/xz/v5.8.1/COPYING",
+    "616a3ad264ce29b8f1cb97e53037b139d406899ca8d1f799651e17bfa09830b8"
+  ],
+  "zlib-license": [
+    "https://raw.githubusercontent.com/madler/zlib/v1.3.1/LICENSE",
+    "845efc77857d485d91fb3e0b884aaa929368c717ae8186b66fe1ed2495753243"
+  ],
+  "libjpeg-license": [
+    "https://raw.githubusercontent.com/libjpeg-turbo/libjpeg-turbo/3.1.2/LICENSE.md",
+    "2189dc45a8fe96204069f8124caa53a148dfdc193f50f584c6ca7849a6072872"
+  ],
+  "libpng-license": [
+    "https://raw.githubusercontent.com/pnggroup/libpng/v1.6.50/LICENSE",
+    "16d9daaafbf63a31a5bdc91d4600972548fef5aaa1244202393288dbd079c49a"
+  ],
+  "libwebp-license": [
+    "https://raw.githubusercontent.com/webmproject/libwebp/v1.6.0/COPYING",
+    "5aec868f669e384a22372a4e8a1a6cd7d44c64cd451f960ca69cc170d1e13acf"
+  ],
+  "libtiff-license": [
+    "https://raw.githubusercontent.com/libsdl-org/libtiff/v4.7.0/LICENSE.md",
+    "0780558a8bfba0af1160ec1ff11ade4f41c0d7deafd6ecfc796b492a788e380d"
+  ]
+}

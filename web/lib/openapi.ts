@@ -38,6 +38,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/session/openai": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Configure Openai */
+        post: operations["configure_openai_v1_session_openai_post"];
+        /** Clear Openai */
+        delete: operations["clear_openai_v1_session_openai_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/evaluation-summary": {
         parameters: {
             query?: never;
@@ -288,6 +306,11 @@ export interface components {
         };
         /** Capabilities */
         Capabilities: {
+            /**
+             * Session Openai
+             * @default false
+             */
+            session_openai: boolean;
             /** Local Ocr */
             local_ocr: boolean;
             /** Vision Provider */
@@ -557,6 +580,42 @@ export interface components {
             a: number;
             /** B */
             b: number;
+        };
+        /** OpenAISettings */
+        OpenAISettings: {
+            /**
+             * Api Key
+             * Format: password
+             */
+            api_key: string;
+            /**
+             * Model
+             * @default gpt-5.4-mini
+             * @enum {string}
+             */
+            model: "gpt-5.4-mini" | "gpt-5.4";
+            /**
+             * Budget
+             * @default 5
+             */
+            budget: number;
+        };
+        /** OpenAIStatus */
+        OpenAIStatus: {
+            /**
+             * Config Id
+             * Format: uuid
+             */
+            config_id: string;
+            /**
+             * Model
+             * @enum {string}
+             */
+            model: "gpt-5.4-mini" | "gpt-5.4";
+            /** Budget */
+            budget: number;
+            /** Ttl Seconds */
+            ttl_seconds: number;
         };
         /** Point */
         Point: {
@@ -950,6 +1009,70 @@ export interface operations {
             };
         };
     };
+    configure_openai_v1_session_openai_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-GraphVoice-Session": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpenAISettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenAIStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    clear_openai_v1_session_openai_delete: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-GraphVoice-Session": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     evaluation_summary_v1_evaluation_summary_get: {
         parameters: {
             query?: never;
@@ -1027,6 +1150,7 @@ export interface operations {
             header: {
                 "X-GraphVoice-Session": string;
                 "X-GraphVoice-Use-Provider"?: boolean;
+                "X-GraphVoice-OpenAI-Config"?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -1231,6 +1355,7 @@ export interface operations {
             header: {
                 "X-GraphVoice-Session": string;
                 "X-GraphVoice-Use-Provider"?: boolean;
+                "X-GraphVoice-OpenAI-Config"?: string | null;
             };
             path: {
                 scene_id: string;

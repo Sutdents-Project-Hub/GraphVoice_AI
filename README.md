@@ -2,6 +2,18 @@
 
 把一張清楚的座標圖轉成可用鍵盤與繁體中文語音查詢的資料。工作台從像素讀出刻度、分離兩條彩線，再計算圖內交點、指定 x 的 y、兩線高低或斜率。每軸要通過獨立刻度核對。證據不足時，系統說明原因並提供換圖或教師核對入口。
 
+## 學生快速啟動
+
+到 [GitHub Releases](https://github.com/Sutdents-Project-Hub/GraphVoice_AI/releases/latest) 的 **Assets** 選一個檔案。工作台會在預設瀏覽器開啟，內建 OCR、語音轉寫和練習出題頁。無需另外安裝 Docker、Python、Node 或填入 API 金鑰。
+
+| 電腦 | 下載與啟動 |
+| --- | --- |
+| Windows x64 | 雙擊 `GraphVoice-Windows-x64.exe`，保留啟動視窗 |
+| Mac（macOS 15 起） | M 系列選 `GraphVoice-macOS-AppleSilicon.dmg`，Intel 選 `GraphVoice-macOS-Intel.dmg`，開啟後拖到「應用程式」 |
+| Linux x64（以 Ubuntu 24.04 建置） | 在下載目錄執行 `chmod +x GraphVoice-Linux-x64.run && ./GraphVoice-Linux-x64.run` |
+
+先選「相交的兩條直線」，問「交點在哪裡？」。用完請按頁尾「結束程式」。桌面版未經 Apple 公證或 Windows 發行者簽署，學校電腦可能限制啟動。請先看[課前檢查、簽章說明與選用 OpenAI 設定](docs/desktop.md)。原有開發版和容器啟動方式保留。
+
 ## 決賽教學與演練
 
 - [教師逐字稿 PDF](output/pdf/GraphVoice_AI-教師逐字稿.pdf)與[離線跳頁版](docs/delivery/teacher-script.html)。課前先讀第 15 頁，上課按學生講義同頁次帶第 1–14 頁，第 16 頁備答。90 分鐘已包含手算、操作與兩人互講。此稿獨立於已發出的三份教材。

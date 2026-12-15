@@ -94,7 +94,9 @@ test("200% 縮放：主要流程不需水平捲動、焦點可見且 axe 無嚴�
 test("顏色不是唯一提示：線名、狀態與拒答原因都有文字", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: /刻度不足的座標圖/ }).click();
-  await expect(page.getByText(/需要教師核對|目前無法自動解析|無法/).first()).toBeVisible({ timeout: 30_000 });
+  const status = page.locator("#scene-info .status-tag");
+  await expect(status).toHaveText("需要教師核對", { timeout: 30_000 });
+  await expect(status).toBeVisible();
   const tree = await page.locator("main").ariaSnapshot();
   expect(tree).toMatch(/核對|無法/);
   await page.getByRole("button", { name: /清除圖表/ }).click();

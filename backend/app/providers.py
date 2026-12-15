@@ -13,6 +13,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -29,6 +30,7 @@ from .schemas import Box, Capabilities, Intent, Model, Scene, Transcript
 PROMPTS = Path(__file__).resolve().parents[1] / "prompts"
 MAX_AUDIO_BYTES = 8 * 1024 * 1024
 MAX_AUDIO_SECONDS = 30
+DESKTOP_SAMPLE_RATE = 16000
 RESPONSE_MAX_OUTPUT_TOKENS = 2400
 BASE_SHA256 = "60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe"
 DEFAULT_WHISPER_MODEL = Path.home() / "Library/Caches/graphvoice-ai/models/ggml-base.bin"
@@ -100,10 +102,64 @@ def _strict_schema(schema: dict) -> dict:
     return schema
 
 
-def _run(args: list[str], timeout: int = 45) -> subprocess.CompletedProcess:
+def _desktop_wav(audio: bytes, target: Path) -> Path:
+    # Only the 44-byte PCM header emitted by desktopWav is part of this protocol.
+    # Derive frame count from actual bytes, never an untrusted RIFF/data length.
+    byte_count = len(audio) - 44
+    if byte_count <= 0 or byte_count % 2 or byte_count // 2 > DESKTOP_SAMPLE_RATE * MAX_AUDIO_SECONDS:
+        raise ValueError("錄音必須是 30 秒以內的完整 PCM16 音訊。")
+    clean = io.BytesIO()
+    with wave.open(clean, "wb") as wav:
+        wav.setnchannels(1)
+        wav.setsampwidth(2)
+        wav.setframerate(DESKTOP_SAMPLE_RATE)
+        wav.writeframes(audio[44:])
+    normalized = clean.getvalue()
+    # Checks PCM tag, rate, channels, bit depth, alignment and both size fields.
+    if audio[:44] != normalized[:44]:
+        raise ValueError("錄音格式必須為 16 kHz 單聲道 PCM16 WAV。")
+    target.write_bytes(normalized)
+    return target
+
+
+def _desktop_cli() -> Path | None:
+    root = getattr(sys, "_MEIPASS", None)
+    if not root or not Path(root).is_absolute():
+        return None
+    return Path(root) / "bin" / ("whisper-cli.exe" if sys.platform == "win32" else "whisper-cli")
+
+
+def _desktop_model_arg(model: Path, directory: Path) -> str:
+    # Windows builds with narrow argv cannot reliably open non-ASCII paths.
+    # Use a private ASCII alias, including when 8.3 names are disabled.
+    model = model.absolute()
+    if sys.platform != "win32" or str(model).isascii():
+        return str(model)
+    alias = directory / "model.bin"
     try:
-        return subprocess.run(args, check=True, capture_output=True, timeout=timeout)
-    except (OSError, subprocess.SubprocessError):
+        os.link(model, alias)
+    except OSError:
+        # Temp and application can reside on different volumes.
+        shutil.copyfile(model, alias)
+    return alias.name
+
+
+def _run(args: list[str], timeout: int = 45, *, cwd: Path | None = None) -> subprocess.CompletedProcess:
+    try:
+        return subprocess.run(
+            args,
+            check=True,
+            capture_output=True,
+            timeout=timeout,
+            cwd=cwd,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0) if cwd else 0,
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        if cwd and "--check" in sys.argv and getattr(sys, "frozen", False):
+            # Only the synthetic silence check runs in this process.
+            if isinstance(exc, subprocess.CalledProcessError):
+                print(exc.stderr[-1600:].decode("utf-8", errors="replace"), file=sys.stderr)
+            raise
         raise ProviderUnavailable("本機語音處理失敗或逾時；請改用文字輸入。") from None
 
 
@@ -119,10 +175,12 @@ class Providers:
         self.model = os.getenv("GRAPHVOICE_OPENAI_MODEL", "")
         effort = os.getenv("GRAPHVOICE_OPENAI_REASONING_EFFORT", "")
         self.effort = effort if effort in {"low", "medium", "high", "xhigh", "max"} else ""
-        self.asr_mode = os.getenv("GRAPHVOICE_ASR", "local_whisper")
+        self.desktop = os.getenv("GRAPHVOICE_DESKTOP") == "1"
+        self.desktop_cli = _desktop_cli() if self.desktop else None
+        self.asr_mode = "local_whisper" if self.desktop else os.getenv("GRAPHVOICE_ASR", "local_whisper")
         self.whisper_math_prompt = os.getenv("GRAPHVOICE_WHISPER_MATH_PROMPT", "true").lower() == "true"
         self.asr_model = os.getenv("GRAPHVOICE_ASR_MODEL") or "gpt-transcribe"
-        self.tts_mode = os.getenv("GRAPHVOICE_TTS", "system")
+        self.tts_mode = "browser" if self.desktop else os.getenv("GRAPHVOICE_TTS", "system")
         self.whisper_model = Path(os.getenv("GRAPHVOICE_WHISPER_MODEL", str(DEFAULT_WHISPER_MODEL)))
         self._lock = threading.Lock()
         self._calls = 0
@@ -143,9 +201,15 @@ class Providers:
 
     def capabilities(self) -> Capabilities:
         cloud = self._cloud_ready()
-        local = self._local_model_ready and bool(shutil.which("whisper-cli")) and bool(shutil.which("ffmpeg"))
+        local = self._local_model_ready and (
+            self.desktop_cli is not None
+            and self.desktop_cli.is_file()
+            and os.access(self.desktop_cli, os.X_OK)
+            if self.desktop
+            else bool(shutil.which("whisper-cli")) and bool(shutil.which("ffmpeg"))
+        )
         return Capabilities(
-            local_ocr=bool(shutil.which("tesseract")),
+            local_ocr=self.desktop or bool(shutil.which("tesseract")),
             vision_provider=cloud and bool(self.model),
             intent_provider=cloud and bool(self.model),
             transcription="openai"
@@ -222,7 +286,7 @@ class Providers:
                 "store": False,
                 **({"reasoning": {"effort": self.effort}} if self.effort else {}),
                 "max_output_tokens": RESPONSE_MAX_OUTPUT_TOKENS,
-                "instructions": (PROMPTS / (prompt + ".txt")).read_text(),
+                "instructions": (PROMPTS / (prompt + ".txt")).read_text(encoding="utf-8"),
                 "input": [{"role": "user", "content": content}],
                 "text": {
                     "format": {
@@ -332,6 +396,10 @@ class Providers:
         if not signatures[kind]:
             raise ValueError("音訊內容與格式不符。")
         source, target = directory / "input.audio", directory / "normalized.wav"
+        if self.desktop:
+            if kind != "wav":
+                raise ValueError("桌面版僅支援 WAV 錄音。")
+            return _desktop_wav(audio, target)
         source.write_bytes(audio)
         # Fixed demuxers reject playlists; no network, and MOV external references stay disabled.
         demuxer_options = ["-enable_drefs", "0"] if kind == "mov" else []
@@ -377,29 +445,28 @@ class Providers:
             mode = self.capabilities().transcription
             if mode == "local_whisper":
                 out = directory / "transcript"
-                _run(
-                    [
-                        "whisper-cli",
-                        "-m",
-                        str(self.whisper_model),
-                        "-f",
-                        str(wav),
-                        "-l",
-                        "zh",
-                        "-t",
-                        "4",
-                        "-p",
-                        "1",
-                        "-otxt",
-                        "-of",
-                        str(out),
-                        "-nt",
-                        "-ng",
-                        *(["--prompt", WHISPER_MATH_PROMPT] if self.whisper_math_prompt else []),
-                    ],
-                    timeout=90,
-                )
-                text = out.with_suffix(".txt").read_text().strip()
+                # Reserve a core on small machines. Avoid repeated decoding of silence.
+                threads = min(4, max(1, (os.cpu_count() or 2) - 1)) if self.desktop else 4
+                options = ["-l", "zh", "-t", str(threads), "-p", "1", "-otxt"]
+                flags = ["-nt", "-ng"]
+                if self.desktop:
+                    flags.append("--no-fallback")
+                if self.whisper_math_prompt:
+                    flags.extend(["--prompt", WHISPER_MATH_PROMPT])
+                if self.desktop:
+                    if self.desktop_cli is None:
+                        raise ProviderUnavailable("桌面版語音辨識不可用；請使用文字輸入。")
+                    try:
+                        model = _desktop_model_arg(self.whisper_model, directory)
+                        args = [str(self.desktop_cli), "-m", model, "-f", wav.name]
+                        _run([*args, *options, "-of", out.name, *flags], timeout=90, cwd=directory)
+                        text = out.with_suffix(".txt").read_text(encoding="utf-8").strip()
+                    except (OSError, UnicodeError):
+                        raise ProviderUnavailable("本機轉寫失敗；請改用文字輸入。") from None
+                else:
+                    args = ["whisper-cli", "-m", str(self.whisper_model), "-f", str(wav)]
+                    _run([*args, *options, "-of", str(out), *flags], timeout=90)
+                    text = out.with_suffix(".txt").read_text().strip()
                 source = "whisper.cpp/base-multilingual"
             elif mode == "openai":
                 response = self._request(
