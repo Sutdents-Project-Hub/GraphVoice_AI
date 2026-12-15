@@ -57,3 +57,18 @@ ffmpeg -i renders/raw.mp4 -c:v copy -af loudnorm=I=-14:TP=-1.5:LRA=11 -ar 48000 
 - 示範語音：macOS 系統語音美佳合成，片尾已註明。
 - W3C 規範頁截圖：W3C Web Accessibility Initiative，Understanding SC 1.1.1 Non-text Content，畫面上標示來源。截圖不提交，用 `stills.mjs` 重新擷取。
 - 字型：介面中文用 macOS 隨附的蘋方（本機輸出），英文與數字用 HyperFrames 內建的 Inter 與 JetBrains Mono。
+
+## 課堂示範影片
+
+供教師開場展示與學生依講義第 2 頁複習。長度約 2 分 32 秒，1600 × 900、30 fps、H.264、無音軌。成片為 `docs/delivery/GraphVoice_AI-課堂示範.mp4`，同名 `.srt` 提供可讀取的字幕文字。使用現行本機工作台，依序展示 Tab／Enter 載入、語音轉寫與交點、計算說明、負小數查值與追問、聽圖、刻度不足拒答及教師核對入口。
+
+重錄前先在已安裝依賴與完成建置的工作區啟動 `開啟展示.command --serve`（web 3216、API 8101）。在本 repo 根目錄執行：
+
+```bash
+GRAPHVOICE_DEMO_REPO=/path/to/installed/GraphVoice_AI node video/capture/record-classroom.mjs
+python3 video/capture/classroom-encode.py
+```
+
+`GRAPHVOICE_DEMO_REPO` 僅用於載入 Playwright 依賴；錄製結果寫在目前 repo。錄製腳本會重建 `video/capture/out-classroom/`，其中保留逐格畫面與時間紀錄供檢查，不提交。請勿在其他人的展示服務執行清除操作；使用自己啟動的專用服務，錄完關閉該服務。
+
+模擬範圍：以預錄的 macOS 合成語音取代真人麥克風輸入；錄音、送交本機 Whisper、逐字稿、問答及數學結果均走實際系統。影片無音軌，沒有後製朗讀或背景音樂；答案寫在字幕，聽圖段明示影片只錄到畫面。字幕是獨立底欄錄製層，未改動應用程式或答案；SRT 與燒入字幕由同一組實際事件時間產生。重錄時須重新核對答案與字幕時間，不沿用講義的數值當作結果。
