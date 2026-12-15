@@ -1,4 +1,5 @@
 import { getSessionId } from "./session";
+import { desktopWav } from "./desktop-audio";
 import type { components } from "./openapi";
 
 export type SceneResponse = components["schemas"]["SceneResponse"];
@@ -8,11 +9,17 @@ export type Result = components["schemas"]["Result"];
 export type Comparison = components["schemas"]["Comparison"];
 export type TracePoint = components["schemas"]["TracePoint"];
 export type EvaluationSummary = components["schemas"]["EvaluationSummary"];
+export type OpenAISettings = components["schemas"]["OpenAISettings"];
+export type OpenAIStatus = components["schemas"]["OpenAIStatus"];
+export type OpenAISelection = {
+  id: string;
+  feedback: (remaining: number, outcome: string) => void;
+};
 export type TeacherInput = components["schemas"]["TeacherInput"];
 
 // The same production build can run beside Docker. Only the dedicated local
 // demo origin uses the Mac backend, even when NEXT_PUBLIC_* was baked in.
-const API_BASE = typeof window !== "undefined" && window.location.origin === "http://127.0.0.1:3216"
+const API_BASE = process.env.NEXT_PUBLIC_GRAPHVOICE_DESKTOP === "1" ? "" : typeof window !== "undefined" && window.location.origin === "http://127.0.0.1:3216"
   ? "http://127.0.0.1:8101"
   : (process.env.NEXT_PUBLIC_API_BASE_URL || "http://127.0.0.1:8100").replace(/\/$/, "");
 
@@ -36,11 +43,15 @@ type RequestOptions = {
   signal?: AbortSignal;
   method?: string;
   useProvider?: boolean;
+  selection?: OpenAISelection;
+  keepalive?: boolean;
 };
 
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const headers = new Headers({ "X-GraphVoice-Session": getSessionId() });
   if (options.useProvider) headers.set("X-GraphVoice-Use-Provider", "true");
+  const selection = options.useProvider ? options.selection : undefined;
+  if (selection) headers.set("X-GraphVoice-OpenAI-Config", selection.id);
   let body = options.body;
   if (options.json !== undefined) {
     headers.set("Content-Type", "application/json");
@@ -53,6 +64,8 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     body,
     signal: options.signal,
     cache: "no-store",
+    redirect: "error",
+    keepalive: options.keepalive,
   });
 
   if (!response.ok) {
@@ -63,6 +76,11 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     const requestId = typeof error?.request_id === "string" ? error.request_id : undefined;
     const message = typeof error?.message === "string" ? error.message : statusMessage(response.status);
     throw new ApiError(message, response.status, code, requestId);
+  }
+  if (selection) {
+    const remaining = response.headers.get("X-GraphVoice-OpenAI-Remaining");
+    const outcome = response.headers.get("X-GraphVoice-OpenAI-Result");
+    selection.feedback(Number(remaining), outcome ?? "inactive");
   }
   return response as unknown as T;
 }
@@ -87,6 +105,29 @@ export async function getCapabilities(signal?: AbortSignal): Promise<components[
   return response.json();
 }
 
+export function canConfigureOpenAI(): boolean {
+  if (typeof window === "undefined") return false;
+  const api = new URL(API_BASE || "/", window.location.origin);
+  return [api, window.location].every(({ protocol, hostname }) =>
+    protocol === "http:" && (hostname === "127.0.0.1" || hostname === "localhost")
+  ) && !api.username && !api.password && !api.search && !api.hash;
+}
+
+export async function configureOpenAI(settings: OpenAISettings): Promise<OpenAIStatus> {
+  if (!canConfigureOpenAI()) throw new Error("需要本機工作台");
+  const response = await request<Response>("/v1/session/openai", {
+    method: "POST", json: settings, signal: AbortSignal.timeout(5000),
+  });
+  return response.json();
+}
+
+export async function clearOpenAI(): Promise<void> {
+  if (!canConfigureOpenAI()) throw new Error("需要本機工作台");
+  await request<Response>("/v1/session/openai", {
+    method: "DELETE", keepalive: true, signal: AbortSignal.timeout(5000),
+  });
+}
+
 export async function getEvaluationSummary(signal?: AbortSignal): Promise<EvaluationSummary> {
   const response = await request<Response>("/v1/evaluation-summary", { signal });
   return response.json();
@@ -101,10 +142,10 @@ export async function fetchExample(id: string, signal?: AbortSignal): Promise<Bl
   return response.blob();
 }
 
-export async function createScene(file: File | Blob, filename: string, signal?: AbortSignal, useProvider = false): Promise<SceneResponse> {
+export async function createScene(file: File | Blob, filename: string, signal?: AbortSignal, useProvider = false, selection?: OpenAISelection): Promise<SceneResponse> {
   const form = new FormData();
   form.append("image", file, filename);
-  const response = await request<Response>("/v1/scenes", { method: "POST", body: form, signal, useProvider });
+  const response = await request<Response>("/v1/scenes", { method: "POST", body: form, signal, useProvider, selection });
   return response.json();
 }
 
@@ -118,12 +159,13 @@ export async function readTrace(id: string, signal: AbortSignal): Promise<TraceP
   return response.json();
 }
 
-export async function askScene(id: string, text: string, previousResultId: string | undefined, signal?: AbortSignal, useProvider = false): Promise<Result> {
+export async function askScene(id: string, text: string, previousResultId: string | undefined, signal?: AbortSignal, useProvider = false, selection?: OpenAISelection): Promise<Result> {
   const response = await request<Response>(`/v1/scenes/${encodeURIComponent(id)}/questions`, {
     method: "POST",
     json: { text, ...(previousResultId ? { previous_result_id: previousResultId } : {}) },
     signal,
     useProvider,
+    selection,
   });
   return response.json();
 }
@@ -138,6 +180,14 @@ export async function correctScene(id: string, payload: TeacherInput, signal?: A
 }
 
 export async function transcribe(blob: Blob, filename: string, signal?: AbortSignal): Promise<components["schemas"]["Transcript"]> {
+  if (process.env.NEXT_PUBLIC_GRAPHVOICE_DESKTOP === "1") {
+    try {
+      blob = await desktopWav(blob);
+      filename = "recording.wav";
+    } catch (error) {
+      throw new ApiError(error instanceof Error ? error.message : "錄音轉換失敗，請改用文字。", 422);
+    }
+  }
   const form = new FormData();
   form.append("audio", blob, filename);
   const response = await request<Response>("/v1/transcriptions", { method: "POST", body: form, signal });

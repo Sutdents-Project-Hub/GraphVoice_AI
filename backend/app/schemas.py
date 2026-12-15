@@ -2,7 +2,7 @@ from datetime import UTC, datetime
 from typing import Annotated, Any, Literal
 from uuid import UUID, uuid4
 
-from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, model_validator
+from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, SecretStr, field_validator, model_validator
 
 SeriesID = Literal["series_a", "series_b"]
 Mode = Literal["image_only", "teacher_prepared"]
@@ -290,7 +290,32 @@ class ExampleInfo(Model):
     title: str
 
 
+OpenAIModel = Literal["gpt-5.4-mini", "gpt-5.4"]
+
+
+class OpenAISettings(Model):
+    api_key: SecretStr = Field(min_length=8, max_length=512, repr=False)
+    model: OpenAIModel = "gpt-5.4-mini"
+    budget: int = Field(default=5, ge=1, le=20, strict=True)
+
+    @field_validator("api_key")
+    @classmethod
+    def validate_key(cls, key: SecretStr) -> SecretStr:
+        value = key.get_secret_value()
+        if not value.isascii() or not value.isprintable() or " " in value:
+            raise ValueError("invalid credential")
+        return key
+
+
+class OpenAIStatus(Model):
+    config_id: UUID
+    model: OpenAIModel
+    budget: int
+    ttl_seconds: int
+
+
 class Capabilities(Model):
+    session_openai: bool = False
     local_ocr: bool
     vision_provider: bool
     intent_provider: bool

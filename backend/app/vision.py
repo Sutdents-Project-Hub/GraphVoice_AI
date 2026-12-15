@@ -2,6 +2,7 @@ import csv
 import hashlib
 import io
 import itertools
+import os
 import re
 import shutil
 import subprocess
@@ -401,6 +402,10 @@ def locate(rgb: np.ndarray[Any, Any], config: ParserConfig) -> Box:
 
 @lru_cache(maxsize=1)
 def ocr_version() -> tuple[str | None, str | None]:
+    if os.getenv("GRAPHVOICE_DESKTOP") == "1":
+        from .embedded_ocr import version as embedded_version
+
+        return embedded_version()
     if not shutil.which("tesseract"):
         return None, None
     try:
@@ -426,6 +431,10 @@ def ocr_version() -> tuple[str | None, str | None]:
 
 
 def _ocr(image: np.ndarray[Any, Any], psm: int, alphabet: str) -> list[dict[str, str]]:
+    if os.getenv("GRAPHVOICE_DESKTOP") == "1":
+        from .embedded_ocr import recognize
+
+        return recognize(Image.fromarray(image), psm, alphabet)
     if not shutil.which("tesseract"):
         raise QualityError("OCR_UNAVAILABLE")
     try:

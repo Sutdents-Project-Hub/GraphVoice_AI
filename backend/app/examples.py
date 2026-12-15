@@ -2,7 +2,6 @@ from functools import lru_cache
 from io import BytesIO
 from pathlib import Path
 
-import matplotlib
 from PIL import Image, ImageDraw, ImageFont
 
 from .schemas import ExampleInfo
@@ -18,7 +17,11 @@ EXAMPLES = {
 def example_png(id: str) -> bytes:
     image = Image.new("RGB", (880, 722), "#ffffff")
     draw = ImageDraw.Draw(image)
-    font_path = Path(matplotlib.get_data_path(), "fonts", "ttf", "DejaVuSans.ttf")
+    font_path = Path(__file__).resolve().parents[1] / "fonts" / "DejaVuSans.ttf"
+    if not font_path.is_file():
+        import matplotlib
+
+        font_path = Path(matplotlib.get_data_path(), "fonts", "ttf", "DejaVuSans.ttf")
     font = ImageFont.truetype(str(font_path), 22)
     left, top, right, bottom = 112, 74, 769, 637
     x0, y0 = (4, 6) if id == "offset" else (-6, -6)
