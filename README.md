@@ -2,6 +2,12 @@
 
 把一張清楚的座標圖轉成可用鍵盤與繁體中文語音查詢的資料。工作台從像素讀出刻度、分離兩條彩線，再計算圖內交點、指定 x 的 y、兩線高低或斜率。每軸要通過獨立刻度核對。證據不足時，系統說明原因並提供換圖或教師核對入口。
 
+## 決賽教學與演練
+
+- [教師手冊與答辯練習 PDF](docs/delivery/classroom.pdf)共 12 頁 A4，學生印第 3–8 頁。另有[可填寫的離線版](docs/delivery/classroom.html)，在本機以瀏覽器開啟，輸入的代號與紀錄可下載成文字檔。
+- [觸覺圖板與圖卡 PDF](docs/delivery/tactile.pdf)印兩頁 A4，貼上兩種線材。開啟[同題練習](docs/delivery/graph-lab.html#tactile)，用 a = −1、b = 1 手算 (2, 0)，依次上傳正常與錯刻度 PNG。另見[組裝與操作](docs/delivery/tactile.html)。
+- [現場流程與匿名規則](docs/competition.md)及[12 月 15 日追加驗證](docs/research-evaluation.md#12-月-15-日決賽追加驗證)。海報與面板沿用 2.6.1 封存。密格線修正改善一張舊圖的兩個變體，另兩張新教材六題均需核對，請勿保證任意教材都能自動回答。
+
 ## 本機啟動
 
 使用 **Node.js 24、pnpm 11.16.0、Python 3.13 與 Tesseract 英文模型**。本機語音另外需要 `whisper-cli`、`ffmpeg` 和經驗證的多語 Whisper base 權重。macOS 可使用系統中文朗讀。安裝與權重核對見 [後端說明](backend/README.md)。
@@ -21,7 +27,11 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-開啟 [本機工作台](http://127.0.0.1:3215)。安裝完成並執行過 `pnpm build` 的 Mac，也可以直接雙擊根目錄的 `開啟展示.command` 一鍵啟動。
+以上開啟[開發工作台](http://127.0.0.1:3215)。
+
+**Mac 語音展示**。安裝後端、語音工具與權重後，在 web 目錄執行 `pnpm build`。回根目錄雙擊 `開啟展示.command`，會開啟[展示工作台](http://127.0.0.1:3216)，API 為 127.0.0.1:8101。保留終端視窗，結束按 Control-C。可與 Docker 並存。沒有本機轉寫時可用鍵盤。更新網頁後請重新建置。
+
+排練前可執行 `./開啟展示.command --check`，確認 OCR、轉寫與朗讀元件後退出。使用 `--serve` 保持服務而不開瀏覽器。兩者都無法代替現場試音。
 
 ### 用容器啟動（可選）
 

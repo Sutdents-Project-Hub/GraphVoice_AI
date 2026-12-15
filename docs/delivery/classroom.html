@@ -1,0 +1,651 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>聽見走勢，問出交點｜GraphVoice_AI 90 分鐘教學包</title>
+<!--
+  離線單檔：不載入任何外部字型、圖片或程式。列印時選 A4 直式、縮放 100%、勾選背景圖形。
+  表格中的空白欄位可在畫面上直接輸入，按「下載填寫內容」存成本機文字檔；頁面本身不保存、不上傳。
+  數字出處見最後一頁「數字從哪裡來」。
+-->
+<style>
+:root{--ink:#101d40;--blue:#2443b8;--deep:#183697;--soft:#ecf1ff;--grey:#41516e;--rule:#c4d0eb;--orange:#d3441b;--peach:#fff1e8;--a:#c2411a;--b:#145d99}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;color:var(--ink);background:#e3e8f3;font:16.5px/1.68 "PingFang TC","Noto Sans TC","Microsoft JhengHei","Heiti TC",system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+a{color:var(--deep);text-underline-offset:2px}
+:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+.toolbar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;padding:10px clamp(12px,4vw,32px);background:var(--ink);color:#fff}
+.toolbar b{font-weight:700;letter-spacing:.02em}
+.toolbar b span{color:#a7c6ff}
+.toolbar nav{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;font-size:15px;font-weight:600;min-height:40px;padding:6px 14px;border-radius:8px;border:1px solid #8ea6e8;background:#fff;color:var(--deep);cursor:pointer}
+button.primary{background:#ffb86a;border-color:#ffb86a;color:var(--ink)}
+button:hover{box-shadow:0 0 0 2px #a7c6ff}
+main{padding:18px clamp(8px,3vw,28px) 48px}
+.sheet{scroll-margin-top:72px;position:relative;max-width:860px;margin:0 auto 22px;background:#fff;border-radius:12px;padding:clamp(18px,5vw,52px);box-shadow:0 1px 0 #c9d2e6;overflow-wrap:anywhere}
+.tag{display:flex;justify-content:space-between;gap:10px;font-size:13px;font-weight:600;color:var(--grey);border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:18px}
+.tag span:first-child{color:var(--blue)}
+h1,h2,h3,h4{line-height:1.3;margin:0;font-weight:700;text-wrap:balance}
+h1{font-size:clamp(30px,6vw,46px);letter-spacing:.01em;margin:8px 0 6px}
+h1 span,h2 span{color:var(--blue)}
+h2{font-size:clamp(22px,4vw,28px);margin:0 0 12px}
+h2 em{font-style:normal;font-size:.72em;color:#fff;background:var(--blue);border-radius:6px;padding:1px 8px;margin-right:10px;vertical-align:.15em}
+h3{font-size:19px;margin:22px 0 8px}
+h4{font-size:16.5px;margin:14px 0 4px}
+p{margin:6px 0 10px;text-wrap:pretty}
+ul,ol{margin:6px 0 12px;padding-left:1.35em}
+li{margin:3px 0}
+small,.muted{color:var(--grey)}
+.lead{font-size:19px;color:#263d61}
+.kicker{display:inline-block;font-size:14px;font-weight:700;color:var(--orange);letter-spacing:.08em}
+.a{color:var(--a);font-weight:700}.b{color:var(--b);font-weight:700}
+.box{border-radius:10px;padding:12px 16px;margin:12px 0;background:var(--soft)}
+.box.warn{background:var(--peach);border-left:5px solid var(--orange)}
+.box.navy{background:var(--deep);color:#fff}
+.box.navy a{color:#ffd1a6}
+.box>:first-child{margin-top:0}.box>:last-child{margin-bottom:0}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.card{border:1px solid var(--rule);border-radius:10px;padding:12px 14px;min-width:0}
+.card h4{margin-top:0}
+.card h3{font-size:16.5px;margin:0 0 4px}
+.work.fill{height:auto}
+.cover h2{font-size:19px;margin:22px 0 8px}
+.cover .card h2{font-size:16.5px;margin:0 0 4px}
+.links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:0;list-style:none}
+.links li{margin:0}
+.links a{display:block;height:100%;border:1px solid var(--rule);border-radius:10px;padding:10px 14px;text-decoration:none;color:var(--ink)}
+.links a b{display:block;color:var(--deep)}
+.links a small{display:block;line-height:1.5}
+.links a:hover{border-color:var(--blue);background:var(--soft)}
+.scroll{overflow-x:auto;margin:10px 0 14px;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;font-size:15px;line-height:1.5}
+caption{text-align:left;font-weight:700;padding:0 0 6px;color:var(--deep)}
+th,td{border:1px solid var(--rule);padding:7px 9px;vertical-align:top;text-align:left}
+thead th{background:var(--soft);font-weight:700;white-space:nowrap}
+tbody th{font-weight:600;background:#f7f9fe}
+td.t{white-space:nowrap;font-weight:700;color:var(--blue)}
+.fill{min-width:6em;height:2.6em;background:#fffdf8}
+.fill:empty::before{content:"\00a0"}
+.fill:focus{background:#fff7e0;outline:2px solid var(--orange);outline-offset:-2px}
+.line{display:inline-block;min-width:9em;border-bottom:1.5px solid var(--ink);padding:0 4px;background:#fffdf8}
+.wide{min-width:16em}
+.meta{display:flex;flex-wrap:wrap;gap:8px 20px;margin:8px 0 12px;font-size:15px}
+.check{list-style:none;padding-left:0}
+.check li{padding-left:1.7em;text-indent:-1.7em}
+.check li::before{content:"□";display:inline-block;width:1.7em;text-indent:0;font-weight:700;color:var(--blue)}
+.formula{font:600 17px/1.6 "Avenir Next","Helvetica Neue","PingFang TC",sans-serif;background:#f7f9fe;border-left:4px solid var(--blue);padding:8px 14px;margin:8px 0 12px;border-radius:0 8px 8px 0}
+.ex{border:1.5px solid var(--blue);border-radius:10px;padding:10px 14px 4px;margin:14px 0}
+.ex>b:first-child{display:inline-block;background:var(--blue);color:#fff;border-radius:5px;padding:0 8px;margin-right:6px;font-size:14px}
+.work{border:1px dashed #9fb0d6;border-radius:8px;min-height:3.4em;margin:6px 0 10px;padding:6px 10px;background:#fffdf8}
+figure{margin:12px 0}
+figure svg{display:block;width:100%;height:auto;max-width:620px}
+figcaption{font-size:14px;color:var(--grey)}
+.qa{counter-reset:q;list-style:none;padding:0;margin:0}
+.qa li{counter-increment:q;border-bottom:1px solid var(--rule);padding:9px 0 9px 2.6em;position:relative;break-inside:avoid}
+.qa li::before{content:counter(q);position:absolute;left:0;top:9px;width:1.9em;height:1.9em;border-radius:50%;background:var(--soft);color:var(--deep);font-weight:700;text-align:center;line-height:1.9em;font-size:14px}
+.qa.hard li::before{background:var(--orange);color:#fff}
+.qa b{display:block}
+.qa p{margin:3px 0}
+.qa .ev{font-size:14px;color:var(--grey)}
+.pill{display:inline-block;font-size:13px;font-weight:700;border-radius:999px;padding:0 9px;background:var(--soft);color:var(--deep);margin-right:4px;white-space:nowrap}
+.pill.o{background:var(--peach);color:var(--orange)}
+.cover{background:linear-gradient(160deg,#fff 0 58%,var(--soft) 58%)}
+.hero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px;align-items:center}
+.stat{display:flex;gap:12px;flex-wrap:wrap;margin:10px 0}
+.stat div{flex:1 1 140px;border-left:4px solid var(--blue);padding:2px 10px}
+.stat b{display:block;font-size:24px;color:var(--blue);line-height:1.2}
+.stat small{display:block;line-height:1.45}
+.foot{margin-top:18px;padding-top:8px;border-top:1px solid var(--rule);font-size:13px;color:var(--grey)}
+.toc{columns:2;column-gap:24px;padding-left:0;list-style:none;margin:6px 0}
+.toc b{display:inline-block;min-width:3.2em;color:var(--blue)}
+.toc li{break-inside:avoid}
+.only-print{display:none}
+.side{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:18px;align-items:center}
+.side svg{max-width:300px}
+.nw tbody th{white-space:nowrap}
+.line.fill{height:1.9em;vertical-align:bottom}
+@media (max-width:640px){
+  body{font-size:16px}
+  .grid2,.grid3,.links,.hero,.side{grid-template-columns:1fr}
+  .toc{columns:1}
+  .tag{flex-direction:column;gap:0}
+  table{font-size:14px}
+  th,td{padding:6px 7px}
+  thead th{white-space:normal}
+  .toolbar{position:static}
+}
+@page{size:A4 portrait;margin:13mm 13mm 15mm;@bottom-right{content:counter(page) " / " counter(pages);font-size:8pt;color:#41516e}@bottom-left{content:"GraphVoice_AI｜90 分鐘教學包";font-size:8pt;color:#41516e}}
+@media print{
+  body{background:#fff;font-size:10.4pt;line-height:1.55}
+  .toolbar,.no-print{display:none!important}
+  .only-print{display:block}
+  main{padding:0}
+  .sheet{max-width:none;margin:0;padding:0;border-radius:0;box-shadow:none;break-before:page}
+  .sheet:first-child{break-before:auto}
+  .cover{background:none}
+  h1{font-size:28pt}h2{font-size:17pt}h3{font-size:12.5pt;margin-top:12pt}h4{font-size:11pt}
+  .lead{font-size:12pt}
+  table{font-size:9.4pt}
+  th,td{padding:4pt 5pt}
+  .fill{height:9.5mm}
+  .tall .fill{height:14mm}
+  tr,.card,.ex,.box,figure{break-inside:avoid}
+  h2,h3,h4{break-after:avoid}
+  .scroll{overflow:visible}
+  a{color:inherit;text-decoration:none}
+  .links a{padding:5pt 8pt}
+  .formula{font-size:11pt}
+  .work{min-height:16mm}
+  .line.fill{height:7.5mm}
+  .side{grid-template-columns:62mm 1fr}
+  .side svg{max-width:62mm}
+  #p2 .work{min-height:13mm;margin:4pt 0}
+  #p2 .ex{margin:6pt 0;padding:5pt 8pt 2pt}
+  #p2 .side{margin:5pt 0;grid-template-columns:55mm 1fr}
+  #p2 .formula{margin:4pt 0;padding:3pt 8pt}
+  #key .grid2{grid-template-columns:repeat(3,minmax(0,1fr));gap:8pt}
+  #key .card{padding:6pt 8pt;font-size:9.4pt}
+  #key .card p{margin:2pt 0}
+  .cover h2{font-size:12.5pt;margin:12pt 0 5pt}
+  .cover .card h2{font-size:11pt;margin:0 0 3pt}
+  #demo,#key{font-size:9.6pt}
+  #demo h3,#key h3{margin-top:8pt}
+  #demo .card ul{margin:2pt 0}
+  #demo li{margin:1pt 0}
+  #demo .grid2{gap:8pt}
+  #demo table,#key table{font-size:9pt}
+  #key th,#key td,#demo th,#demo td{padding:3pt 5pt}
+}
+</style>
+</head>
+<body>
+<div class="toolbar no-print" role="region" aria-label="教學包工具列">
+  <b>GraphVoice<span>_AI</span>　90 分鐘教學包</b>
+  <nav aria-label="操作">
+    <button type="button" class="primary" id="print">列印／存成 PDF</button>
+    <button type="button" id="export">下載填寫內容</button>
+    <button type="button" id="clear">清空填寫</button>
+  </nav>
+</div>
+<main>
+
+<!-- P1 封面 -->
+<section class="sheet cover" id="cover" aria-labelledby="t-cover">
+  <div class="tag"><span>高中職課堂教學包・決賽版</span><span>P1 使用說明</span></div>
+  <div class="hero">
+    <div>
+      <span class="kicker">GRAPHVOICE_AI CLASSROOM KIT</span>
+      <h1 id="t-cover">聽見走勢，<span>問出交點。</span></h1>
+      <p class="lead">一堂 90 分鐘的課：用一次函數、像素座標與「什麼時候該拒答」，理解視障學生數理圖表語音助手怎麼運作，並練習把它講清楚。</p>
+    </div>
+    <figure aria-hidden="true" style="margin:0">
+      <svg viewBox="0 0 320 220" role="presentation">
+        <rect x="20" y="14" width="284" height="190" rx="14" fill="#fff" stroke="#c4d0eb" stroke-width="2"/>
+        <g stroke="#e1e7f3" stroke-width="1.5"><path d="M60 34v150M108 34v150M156 34v150M204 34v150M252 34v150M40 60h250M40 98h250M40 136h250M40 174h250"/></g>
+        <path d="M40 184L290 44" stroke="#d94823" stroke-width="6" stroke-linecap="round"/>
+        <path d="M40 72L290 148" stroke="#1264a3" stroke-width="6" stroke-linecap="round"/>
+        <circle cx="176" cy="113" r="14" fill="#183697" stroke="#fff" stroke-width="5"/>
+        <circle cx="176" cy="113" r="30" fill="none" stroke="#2443b8" stroke-width="2" stroke-dasharray="5 6"/>
+        <g fill="none" stroke="#ffb86a" stroke-width="4" stroke-linecap="round"><path d="M46 20q10 -10 0 -20" transform="translate(-2 18)"/><path d="M58 30q18 -18 0 -36" transform="translate(-2 18)"/></g>
+      </svg>
+    </figure>
+  </div>
+  <div class="grid3">
+    <div class="card"><h2>對象與先備</h2><p>高中職一至三年級，數學、資訊或特教融合課。會解 y = mx + b 與二元一次聯立方程式即可。</p></div>
+    <div class="card"><h2>本堂課學到</h2><p>像素怎麼變座標、三個刻度如何互相檢查、交點怎麼算、為什麼近平行與陡線要拒答。</p></div>
+    <div class="card"><h2>器材</h2><p>裝好工作台的電腦一台、喇叭或耳機、方格紙、本包列印 P3–P8。觸覺教具依 tactile.html 準備。</p></div>
+  </div>
+  <h2>同一資料夾的教材</h2>
+  <ul class="links">
+    <li><a href="graph-lab.html"><b>離線數學實驗 graph-lab.html</b><small>選兩個截距、手算交點，下載正常圖與只改錯一個刻度的圖。</small></a></li>
+    <li><a href="tactile.html"><b>觸覺教具 tactile.html</b><small>印兩頁 A4，貼光滑細繩與毛線，再對照同題的兩張圖卡。</small></a></li>
+    <li><a href="http://127.0.0.1:3216"><b>本機工作台 127.0.0.1:3216</b><small>依 README 備妥後雙擊「開啟展示.command」。Docker 版用 3215，無錄音轉寫。</small></a></li>
+    <li><a href="GraphVoice-A1-print.pdf"><b>決賽海報 A1 PDF</b><small>海報的「課堂挑戰」解答與數字出處在 P12。</small></a></li>
+  </ul>
+  <h2>目錄</h2>
+  <ul class="toc">
+    <li><a href="#cover"><b>P1</b>　使用說明</a></li>
+    <li><a href="#schedule"><b>P2</b>　90 分鐘課表</a></li>
+    <li><a href="#p1"><b>P3</b>　原理一：像素與三刻度</a></li>
+    <li><a href="#p2"><b>P4</b>　原理二：交點與拒答</a></li>
+    <li><a href="#roles"><b>P5</b>　學生分工與課堂紀錄</a></li>
+    <li><a href="#qa"><b>P6–7</b>　模擬答辯題庫</a></li>
+    <li><a href="#demo"><b>P8</b>　三分鐘與一分鐘示範</a></li>
+    <li><a href="#mic"><b>P9</b>　麥克風與喇叭測試表</a></li>
+    <li><a href="#vo"><b>P10</b>　VoiceOver 測試表</a></li>
+    <li><a href="#user"><b>P11</b>　自願使用者測試表</a></li>
+    <li><a href="#key"><b>P12</b>　教師解答與數字出處</a></li>
+  </ul>
+  <div class="box warn">
+    <p><b>使用前先讀：</b>這份是教學設計和空白表格，不是測試結果。到 2026-12-15 為止，專案<b>沒有</b>視障學生或真人使用者測試、<b>沒有</b>實體麥克風收音成功紀錄、<b>沒有</b> VoiceOver 實機報讀紀錄。表格要實際做過才填，沒做就保持空白。</p>
+    <p>所有紀錄只寫代號（例如 S1–S6、U1），不寫姓名、學號、班級、聲音檔或照片。畫面上填寫的內容只留在這個分頁，關閉即消失；要保存就按「下載填寫內容」存到自己的裝置。</p>
+  </div>
+  <p class="foot">列印：Chrome 選 A4 直式、縮放 100%、勾選「背景圖形」。給學生的講義印 P3–P8；測試表印 P9–P11；教師留 P2 與 P12。</p>
+</section>
+
+<!-- P2 課表 -->
+<section class="sheet" id="schedule" aria-labelledby="t-schedule">
+  <div class="tag"><span>教師用</span><span>P2 90 分鐘課表</span></div>
+  <h2 id="t-schedule"><em>01</em>90 分鐘課表</h2>
+  <p>以 4 至 6 人一組設計。只有一台工作台時，實機時段各組輪流，其他組同時做手算或觸覺教具。</p>
+  <div class="scroll">
+  <table>
+    <thead><tr><th scope="col">時間</th><th scope="col">活動</th><th scope="col">學生做什麼</th><th scope="col">產出</th></tr></thead>
+    <tbody>
+      <tr><td class="t">0–10</td><td><b>導入：不看圖，能知道交點嗎？</b><br>教師口述「線 A 從原點出發，每往右 2 單位升 1；線 B 從 y = 2 出發，每往右 2 單位降 1」。</td><td>不看黑板，用說的推測哪條線先高、在哪裡交換。</td><td>一句推測寫在 P5 紀錄表</td></tr>
+      <tr><td class="t">10–25</td><td><b>原理一：像素→座標、三刻度</b>（P3）</td><td>練習 1 把像素換成座標；練習 2 判斷印錯一個刻度的圖。</td><td>練習 1、2 手算</td></tr>
+      <tr><td class="t">25–40</td><td><b>交點手算＋觸覺</b><br>先摸<a href="tactile.html">圖板</a>，用<a href="graph-lab.html#tactile">同題圖</a>（a = −1、b = 1）核對，再自選截距。</td><td>練習 3：先自己寫兩式與交點，再展開手算步驟核對。下載正常圖與錯刻度圖。</td><td>預測交點、兩張 PNG</td></tr>
+      <tr><td class="t">40–55</td><td><b>實機：工作台</b><br>每組約 3 分鐘輪流。</td><td>載入相交範例 → 前往聽圖 → 聽兩線走勢 → Esc → 查線 A 在 x=2 的 y →「另一條呢？」→ 上傳自己的兩張 PNG。</td><td>預測與工作台結果、拒答原因</td></tr>
+      <tr><td class="t">55–65</td><td><b>原理二：為什麼要拒答</b>（P4）</td><td>練習 4 近平行、練習 5 陡線、練習 6 聽音找交換點。</td><td>練習 4–6</td></tr>
+      <tr><td class="t">65–80</td><td><b>分組模擬答辯</b>（P6）</td><td>每組抽 1 題基本、1 題追問、1 題困難。答題者只能講自己做過的事。</td><td>答辯筆記</td></tr>
+      <tr><td class="t">80–90</td><td><b>一分鐘示範＋收尾</b>（P8）</td><td>每組派一人做一分鐘示範，其他人計時並提一個問題。填完紀錄表。</td><td>紀錄表、下載的練習檔</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <h3>課前檢查（10 分鐘）</h3>
+  <ul class="check">
+    <li>依 README 啟動工作台，載入「相交的兩條直線」與「刻度不足的座標圖」各一次。</li>
+    <li>按「聽兩線走勢」確認喇叭有聲音，按 Esc 能停止。</li>
+    <li>若要用語音，先做 P9 的第一句，核對逐字稿的負號、小數與線名。</li>
+    <li>網路可以關掉。圖像解析、文字查詢、系統朗讀與 graph-lab 都在本機。</li>
+    <li>準備 B 計畫：麥克風不穩就改打字；電腦出問題就讓學生只做手算和觸覺教具。</li>
+  </ul>
+  <h3>差異化</h3>
+  <div class="grid2">
+    <div class="card"><h4>需要更多支持</h4><p>只做 a = 0、b = 2 這一組；交點公式 x = b − a 先給，讓學生代數驗證。練習 4、5 改成口頭比較「哪個變化大」。</p></div>
+    <div class="card"><h4>想挑戰</h4><p>自己設計一組近平行的直線，預測工作台會回答還是拒答，再上傳驗證。或閱讀 P12 的數字出處，找出分母。</p></div>
+  </div>
+  <div class="box">
+    <p><b>視障學生在班上時：</b>P3–P4 的圖都附文字描述，可由同學口述；工作台以鍵盤和朗讀操作。這是設計上的考量，還沒有實際課堂驗證，請在課後用 P11 記錄真實情況。</p>
+  </div>
+</section>
+
+<!-- P3 原理一 -->
+<section class="sheet" id="p1" aria-labelledby="t-p1">
+  <div class="tag"><span>學生講義</span><span>P3 原理一：像素與三刻度</span></div>
+  <h2 id="t-p1"><em>02</em>圖片只是像素，座標從哪裡來？</h2>
+  <p>電腦看到的是一格一格的像素。工作台先用 OCR 讀出刻度數字，再用「兩個刻度定一條換算直線」，把像素位置換成數學座標。</p>
+  <h3>換算公式</h3>
+  <div class="formula">x ＝ 左端數值 ＋（右端數值 − 左端數值）×（像素 − 左端像素）÷（右端像素 − 左端像素）</div>
+  <p>y 軸要小心：<b>螢幕的像素 y 往下變大</b>，數學的 y 往上變大。所以 y 的公式會多一個負號：</p>
+  <div class="formula">y ＝ 上端數值 −（上端數值 − 下端數值）×（像素 − 上端像素）÷（下端像素 − 上端像素）</div>
+  <div class="ex"><b>練習 1</b>工作台內建範例「相交的兩條直線」的圖框：x = −6 在像素 112、x = 6 在像素 769；y = 6 在像素 74、y = −6 在像素 637。圖上有一點位於像素 (550, 543)，它的數學座標是多少？
+    <div class="work fill" data-label="練習 1・作答"></div>
+  </div>
+  <h3>為什麼要第三個刻度？</h3>
+  <p>兩個點能連成一條直線，所以只用兩個刻度，<b>任何數字都會「算得出來」</b>，印錯也看不出來。工作台再拿中間的第三個刻度檢查：用兩端算出它的預測位置，和實際位置相差超過一格的 10% 就判定矛盾，不回答。</p>
+  <figure>
+    <svg viewBox="80 0 780 150" role="img" aria-labelledby="fig1t fig1d">
+      <title id="fig1t">三刻度檢查示意</title>
+      <desc id="fig1d">一條水平 x 軸，刻度在像素 124 到 796，每格 112 像素。兩端標 −6 與 6。中間像素 460 的刻度被印成 1，但依兩端換算應為 0；數字 1 應出現在像素 516，差 56 像素，等於半格。</desc>
+      <line x1="124" y1="60" x2="796" y2="60" stroke="#101d40" stroke-width="3"/>
+      <g stroke="#101d40" stroke-width="3"><line x1="124" y1="60" x2="124" y2="74"/><line x1="236" y1="60" x2="236" y2="74"/><line x1="348" y1="60" x2="348" y2="74"/><line x1="460" y1="60" x2="460" y2="74"/><line x1="572" y1="60" x2="572" y2="74"/><line x1="684" y1="60" x2="684" y2="74"/><line x1="796" y1="60" x2="796" y2="74"/></g>
+      <g font-size="22" text-anchor="middle" fill="#101d40" font-weight="600"><text x="124" y="100">−6</text><text x="236" y="100">−4</text><text x="348" y="100">−2</text><text x="572" y="100">2</text><text x="684" y="100">4</text><text x="796" y="100">6</text></g>
+      <rect x="440" y="80" width="40" height="30" rx="6" fill="#fff1e8" stroke="#d3441b" stroke-width="2"/>
+      <text x="460" y="102" font-size="22" text-anchor="middle" fill="#d3441b" font-weight="800">1</text>
+      <line x1="516" y1="40" x2="516" y2="74" stroke="#d3441b" stroke-width="2.5" stroke-dasharray="5 4"/>
+      <path d="M462 30H514" stroke="#d3441b" stroke-width="2.5" marker-end="url(#ar)"/>
+      <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#d3441b"/></marker></defs>
+      <text x="530" y="34" font-size="18" fill="#d3441b" font-weight="700">「1」應該在這裡：差 56 px＝半格</text>
+      <text x="124" y="140" font-size="17" fill="#41516e">兩端定出每 1 單位 56 px；中間刻度用來抓矛盾。</text>
+    </svg>
+    <figcaption>數字取自 graph-lab.html 的錯刻度圖：只把 x 軸的 0 印成 1，兩端不變。</figcaption>
+  </figure>
+  <div class="ex"><b>練習 2</b>graph-lab 圖的 x 軸：−6 在像素 124、6 在像素 796，一格（2 單位）是 112 像素。像素 460 的刻度印成「1」。依兩端換算，像素 460 應該是多少？誤差占一格的百分之幾？工作台會回答嗎？
+    <div class="work fill" data-label="練習 2・作答"></div>
+  </div>
+  <div class="box"><p><b>想一想：</b>如果整排刻度一起印錯（例如全部加 1），三刻度檢查抓得到嗎？這是工作台目前承認的限制，答辯時要能說出來。</p></div>
+</section>
+
+<!-- P4 原理二 -->
+<section class="sheet" id="p2" aria-labelledby="t-p2">
+  <div class="tag"><span>學生講義</span><span>P4 原理二：交點與拒答</span></div>
+  <h2 id="t-p2"><em>03</em>算得出交點，也要知道何時不該說</h2>
+  <p>工作台按顏色分出兩條線，各自擬合成 y = mx + b，再解聯立方程式。交點兩邊的 y 相等：</p>
+  <div class="formula">m₁x ＋ b₁ ＝ m₂x ＋ b₂　⇒　x ＝（b₂ − b₁）÷（m₁ − m₂）　（m₁ ≠ m₂）</div>
+  <div class="ex"><b>練習 3</b>graph-lab 的兩條線是 <span class="a">A：y = 0.5x ＋ a</span>、<span class="b">B：y = −0.5x ＋ b</span>。(1) 推導交點的通式。(2) a = −1、b = 2 時交點是多少？(3) 開放教材 fig005 的兩條線是 y = 6 − x 與 y = 12 − 4x，交點是多少？
+    <div class="work fill" data-label="練習 3・作答"></div>
+  </div>
+  <figure class="side">
+    <svg viewBox="0 0 330 330" role="img" aria-labelledby="fig2t fig2d">
+      <title id="fig2t">內建範例的兩條線與 11 個聽音位置</title>
+      <desc id="fig2d">x 與 y 都從 −6 到 6。線 A 橘色由左下往右上，線 B 藍色由左上往右下。兩線約在 x 等於 0.36 處相交。x 等於負 2.5 處標出工作台回答 A 約 −1.60、B 約 1.27。底部標出 x 等於 −5 到 5 的 11 個聽音位置，交點落在 0 與 1 之間。</desc>
+      <rect x="30" y="30" width="264" height="264" fill="#fff" stroke="#101d40" stroke-width="2"/>
+      <g stroke="#e1e7f3"><path d="M74 30v264M118 30v264M162 30v264M206 30v264M250 30v264M30 74h264M30 118h264M30 162h264M30 206h264M30 250h264"/></g>
+      <g font-size="12" fill="#41516e" text-anchor="middle"><text x="30" y="312">−6</text><text x="118" y="312">−2</text><text x="162" y="312">0</text><text x="206" y="312">2</text><text x="294" y="312">6</text></g>
+      <g font-size="12" fill="#41516e" text-anchor="end"><text x="25" y="34">6</text><text x="25" y="166">0</text><text x="25" y="298">−6</text></g>
+      <line x1="30" y1="249.1" x2="294" y2="72.2" stroke="#d94823" stroke-width="4"/>
+      <line x1="30" y1="109.2" x2="294" y2="196.3" stroke="#1264a3" stroke-width="4"/>
+      <text x="270" y="66" font-size="15" font-weight="800" fill="#c2411a">A</text>
+      <text x="270" y="214" font-size="15" font-weight="800" fill="#145d99">B</text>
+      <line x1="107" y1="30" x2="107" y2="294" stroke="#2443b8" stroke-dasharray="4 4"/>
+      <circle cx="107" cy="197.5" r="5" fill="#d94823" stroke="#fff" stroke-width="2"/>
+      <circle cx="107" cy="134.6" r="5" fill="#1264a3" stroke="#fff" stroke-width="2"/>
+      <g font-size="13" font-weight="700" stroke="#fff" stroke-width="4" paint-order="stroke"><text x="113" y="224" fill="#c2411a">A≈−1.60</text><text x="113" y="124" fill="#145d99">B≈1.27</text></g>
+      <circle cx="169.9" cy="155.4" r="6.5" fill="#183697" stroke="#fff" stroke-width="2.5"/>
+      <g fill="#ffb86a"><circle cx="52" cy="285" r="3.5"/><circle cx="74" cy="285" r="3.5"/><circle cx="96" cy="285" r="3.5"/><circle cx="118" cy="285" r="3.5"/><circle cx="140" cy="285" r="3.5"/><circle cx="162" cy="285" r="3.5"/><circle cx="184" cy="285" r="3.5"/><circle cx="206" cy="285" r="3.5"/><circle cx="228" cy="285" r="3.5"/><circle cx="250" cy="285" r="3.5"/><circle cx="272" cy="285" r="3.5"/></g>
+    </svg>
+    <figcaption>由範例產生程式 <code>backend/app/examples.py</code> 的繪圖比例推得 <span class="a">A ≈ 0.67x ＋ 0.06</span>、<span class="b">B ≈ −0.33x ＋ 0.42</span>（教學用，工作台執行時不讀這些值）。虛線 x = −2.5 標的是工作台實際回答。橘點是聽走勢的 11 個位置：共同可見範圍切 12 段，取中間 11 點；範圍約 −6 到 6 時約為 x = −5…5。</figcaption>
+  </figure>
+  <div class="ex"><b>練習 4　近平行</b>(1) A：y = 0.5x、B：y = 0.4x ＋ 1 的交點？若 B 的斜率被讀成 0.42，交點的 x 變成多少？(2) 換成 A：y = 0.5x、B：y = −0.5x ＋ 2，B 的斜率讀成 −0.48 呢？比較兩次的變化。
+    <div class="work fill" data-label="練習 4・作答"></div>
+  </div>
+  <div class="ex"><b>練習 5　陡線查值</b>只考慮 x 的總跨度為 0.07。斜率 3 的線，y 會差多少？斜率 0.5 呢？工作台的規則是：把端點微調、試算 256 次，查值的 y 跨度超過一格的 20%（這題一格 = 1）就不報值。哪條線會被拒答？
+    <div class="work fill" data-label="練習 5・作答"></div>
+  </div>
+  <div class="ex"><b>練習 6　聽音找交換點</b>用上圖的式子算 x = 0 與 x = 1 時 A、B 的 y。哪條線的音比較高？交換高低發生在哪兩個聽音位置之間？只聽 11 個音，能說出交點的精確位置嗎？
+    <div class="work fill" data-label="練習 6・作答"></div>
+  </div>
+</section>
+
+<!-- P5 分工與紀錄 -->
+<section class="sheet" id="roles" aria-labelledby="t-roles">
+  <div class="tag"><span>學生講義</span><span>P5 學生分工與課堂紀錄</span></div>
+  <h2 id="t-roles"><em>04</em>每個人負責一段，也都能講完整個流程</h2>
+  <p>四個角色對應專案的四段工作。2 人一組時一人兼兩角；5–6 人時加「示範主持」與「計時紀錄」。角色不是能力分級，答辯時每個人都要能完整操作一次。</p>
+  <div class="scroll">
+  <table>
+    <thead><tr><th scope="col">角色</th><th scope="col">課堂任務</th><th scope="col">要留下的證據</th><th scope="col">答辯負責</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">A 圖像與刻度</th><td>練習 1、2；上傳錯刻度圖，說出被拒答的原因。</td><td>手算紙、錯刻度圖的拒答畫面描述</td><td>為什麼要三刻度、整排印錯怎麼辦</td></tr>
+      <tr><th scope="row">B 數學與數據</th><td>練習 3、4；在 graph-lab 選截距，預測後和工作台比對誤差。</td><td>預測值、工作台值、誤差</td><td>近平行、65% 與 42 題未答的意思</td></tr>
+      <tr><th scope="row">C 非視覺操作</th><td>只用鍵盤完成：載入範例、聽走勢、Esc、查線 A 在 x=2 的 y、「另一條呢？」。</td><td>卡住的步驟與按鍵（P10 格式）</td><td>沒有畫面怎麼操作、還缺哪些實測</td></tr>
+      <tr><th scope="row">D 語音與 AI</th><td>用語音問一句含負小數的題目，核對逐字稿再送出；說出每一步用了哪個工具。</td><td>原句、逐字稿、是否更正（P9 格式）</td><td>AI 做了哪一步、和直接問看圖模型的差別</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="box warn"><p><b>誠信規則：</b>只寫自己真的做過的事。程式主要由 AI（Codex、Claude Code）實作並有紀錄；學生在課堂做的手算、操作和測試，才能寫成學生的工作。graph-lab 下載的練習檔不判定身分，不構成「獨立開發」的證明。</p></div>
+  <h3>課堂紀錄表（只寫代號）</h3>
+  <div class="scroll">
+  <table class="tall" data-form="課堂紀錄">
+    <caption>代號用 S1–S6，不寫姓名、座號、學號。</caption>
+    <thead><tr><th scope="col">#</th><th scope="col">代號</th><th scope="col">題目（a、b 或 x）</th><th scope="col">我的預測</th><th scope="col">工作台結果</th><th scope="col">誤差或拒答原因</th><th scope="col">我的解釋</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">1</th><td class="fill"></td><td class="fill"></td><td class="fill"></td><td class="fill"></td><td class="fill"></td><td class="fill"></td></tr>
+      <tr><th scope="row">2</th><td class="fill"></td><td class="fill"></td><td class="fill"></td><td class="fill"></td><td class="fill"></td><td class="fill"></td></tr>
+      <tr><th scope="row">3</th><td class="fill"></td><td class="fill"></td><td class="fill"></td><td class="fill"></td><td class="fill"></td><td class="fill"></td></tr>
+      <tr><th scope="row">4</th><td class="fill"></td><td class="fill"></td><td class="fill"></td><td class="fill"></td><td class="fill"></td><td class="fill"></td></tr>
+      <tr><th scope="row">5</th><td class="fill"></td><td class="fill"></td><td class="fill"></td><td class="fill"></td><td class="fill"></td><td class="fill"></td></tr>
+      <tr><th scope="row">6</th><td class="fill"></td><td class="fill"></td><td class="fill"></td><td class="fill"></td><td class="fill"></td><td class="fill"></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="muted">課後若要列入專案的<a href="../student-work-log.md">學生實作紀錄</a>，只填本人完成的部分，並附本機檔名。</p>
+</section>
+
+<!-- P6 答辯題庫 -->
+<section class="sheet" id="qa" aria-labelledby="t-qa">
+  <div class="tag"><span>學生講義</span><span>P6–7 模擬答辯題庫</span></div>
+  <h2 id="t-qa"><em>05</em>模擬答辯：先說結論，再指證據</h2>
+  <p>回答公式：<b>一句結論 → 一個可以指給評審看的證據 → 一句限制</b>。不知道就說「這個我們沒測」，不要現場編數字。</p>
+  <h3><span class="pill">基本</span>每個人都要會</h3>
+  <ol class="qa">
+    <li><b>這個作品解決什麼問題？</b><p>看不見圖的學生，能不能自己知道兩條線誰高、在哪裡交換、答案可不可信。工作台把清楚的座標圖變成可用鍵盤和語音查詢的資料。</p></li>
+    <li><b>交點是怎麼算出來的？</b><p>讀刻度 → 第三刻度驗算 → 按顏色擬合兩條直線 → 解聯立方程式 → 試算 256 次看穩不穩。數字由程式算，不是讓模型猜。</p><p class="ev">證據：海報 02 區、答案下方「這個答案怎麼算？」</p></li>
+    <li><b>為什麼要三個刻度？</b><p>兩點一定連得成直線，看不出印錯；第三點才能抓矛盾。練習 2 就是例子。</p></li>
+    <li><b>聽走勢的兩個音代表什麼？</b><p>先 A 後 B，音越高 y 越大。共同可見範圍取 11 個位置，用方向鍵逐點聽，Esc 停止。</p></li>
+    <li><b>什麼圖不能用？</b><p>目前只支援白底、線性刻度、兩條不同色的非垂直直線。曲線、垂直線、三條以上的線不在範圍內；範圍外的 12 張測試圖全部拒答。手機翻拍還沒測過。</p></li>
+    <li><b>沒有網路還能用嗎？</b><p>可以。圖像解析、數學、朗讀與本機轉寫都在這台電腦上。</p></li>
+  </ol>
+  <h3><span class="pill">追問</span>需要一點數學</h3>
+  <ol class="qa">
+    <li><b>工作台算的交點和手算不一樣？</b><p>像素有寬度、線有粗細，擬合會有小誤差。內建範例手算約 (0.36, 0.30)，工作台報約 (0.36, 0.32)，並附估計範圍。</p></li>
+    <li><b>聽 11 個音就能找到交點嗎？</b><p>不能，只聽得出在哪兩點之間交換。可詢問交點估計值，有原式時再手算驗證。</p></li>
+    <li><b>兩線平行或交點在圖外呢？</b><p>只回答兩線共同可見範圍內的交點；平行或範圍外會說沒有可見交點。</p></li>
+    <li><b>為什麼陡線常常不報值？</b><p>x 差一點，y 差很多（練習 5）。教材中兩張陡線的擾動跨度約 0.23 與 0.25，超過 0.2 就不報。</p></li>
+    <li><b>教師核對模式算自動嗎？</b><p>不算。教師點選刻度與端點後另建場景，答案會標示來源，數字不加進自動模式的成績。</p></li>
+    <li><b>「另一條呢？」怎麼知道 x？</b><p>沿用上一題的 x，再換成另一條線回答。</p></li>
+  </ol>
+  <h3><span class="pill o">困難</span>評審最可能追著問</h3>
+  <ol class="qa hard">
+    <li><b>沒有視障學生測過，憑什麼說是視障學生的助手？</b><p>直接承認：目前是可運作的原型，做了自動化的鍵盤、縮放與無障礙檢查，沒有真人使用者測試，所以不主張使用成效。下一步是自願測試，表格已經準備好（P11）。</p></li>
+    <li><b>程式多半是 AI 寫的，你們做了什麼？</b><p>照實說。AI 工具的實作與測試都有紀錄；我能講的是我親手做過的那一題、那一次測試或那一處修改，並當場在新的截距上重做一次。</p><p class="ev">證據：學生學習與貢獻文件、自己的課堂紀錄表</p></li>
+    <li><b>換書測試 4/5，是不是看過答案才調的？</b><p>是看過失敗後才修的，文件也這樣寫。真正的首次盲測是 0/5 全拒答。4/5 只代表同圖重測。12/15 另測兩張新圖，六題全拒答。</p></li>
+    <li><b>合成新圖只答對 65%，誰會用？</b><p>78/120 答對，42 題沒回答，已回答的錯答 0 題。我們選擇證據不足就不說；沒答的大多卡在刻度。這低於我們自訂的 80% 目標，還要改進。</p></li>
+    <li><b>文件裡也有 57/120，到底哪個才對？</b><p>兩個都對，但不是同一批。57/120 是 12 月 13 日另一批新圖；78/120 是 2.6.1 在之後重新封存的另一批，同批的舊版是 69/120。不同批的數字不能互相比。</p></li>
+    <li><b>為什麼不直接問 GPT 這類看圖模型？</b><p>v3 同圖對照中，直接問模型在範圍內答得較多，但 12 張不該回答的圖有 4 張仍給出座標，我們是 0 張。只比了一個模型、12 道範圍外題，樣本小。</p></li>
+    <li><b>整排刻度印錯、或刻度是對的但不是線性呢？</b><p>整排一起位移可能通過三刻度檢查，這是限制。目前只支援線性刻度，對數刻度不在範圍內。</p></li>
+    <li><b>你們用的 AI 來源合規嗎？會把學生資料上傳嗎？</b><p>OCR 用 Tesseract、語音轉寫用 whisper.cpp 與 OpenAI 的多語權重，都在本機執行，來源與雜湊記錄在模型說明文件。圖片場景存在記憶體，預設 30 分鐘清除，不建資料庫。</p></li>
+  </ol>
+</section>
+
+<!-- P8 示範 -->
+<section class="sheet" id="demo" aria-labelledby="t-demo">
+  <div class="tag"><span>學生講義</span><span>P8 三分鐘與一分鐘示範</span></div>
+  <h2 id="t-demo"><em>06</em>示範：讓評審自己動手</h2>
+  <p>事先開好工作台和 <a href="graph-lab.html">graph-lab</a>，下載正常圖與錯刻度圖。每段標出「誰講」與「請評審做什麼」。時間依主辦現場規格調整。</p>
+  <h3>三分鐘版</h3>
+  <div class="scroll">
+  <table>
+    <thead><tr><th scope="col">時間</th><th scope="col">講什麼、做什麼</th><th scope="col">互動</th></tr></thead>
+    <tbody>
+      <tr><td class="t">0:00–0:25</td><td>線 A 每往右兩格升一格，線 B 降一格，截距是 a、b。兩式相等，在紙上算出交點 x = b − a。</td><td>請評審選 a、b</td></tr>
+      <tr><td class="t">0:25–1:00</td><td>選「相交的兩條直線」→ 前往聽圖 → 聽兩線走勢。先 A 後 B，音高代表 y 大。Esc 停止，方向鍵讀兩個位置，指出何時交換高低。</td><td>請評審閉眼猜：哪條先高？</td></tr>
+      <tr><td class="t">1:00–1:40</td><td>問「兩條線在哪裡相交？」→ 朗讀再停止 → 展開「這個答案怎麼算？」對照手算。再問「線 A 在 x 等於負二點五時，y 是多少？」核對逐字稿後送出，接著問「另一條呢？」</td><td>請評審指定 x</td></tr>
+      <tr><td class="t">1:40–2:20</td><td>清除圖表，上傳只改錯一個刻度的圖。兩端沒變，中間刻度揭露矛盾。開教師核對，說明誰確認、怎麼追溯。</td><td>先問評審：看得出兩張圖哪裡不同嗎？</td></tr>
+      <tr><td class="t">2:20–3:00</td><td>展開評測：海報新圖 78/120、未答 42、錯答 0、範圍外 12/12 拒答。換書首測 0/5，同圖重測 4/5，另兩張新圖都拒答。每人只講自己做過的部分。</td><td>請評審問一題</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <h3>一分鐘版</h3>
+  <div class="scroll">
+  <table>
+    <thead><tr><th scope="col">時間</th><th scope="col">講什麼、做什麼</th></tr></thead>
+    <tbody>
+      <tr><td class="t">0:00–0:12</td><td>「看不見圖，怎麼知道兩條線在哪裡相交？」指海報的耳機與兩條線。</td></tr>
+      <tr><td class="t">0:12–0:32</td><td>載入「相交的兩條直線」，聽兩線走勢，在交換高低處按 Esc。「橘線 A 原本較低，大約在 0 到 1 之間超過藍線 B。」</td></tr>
+      <tr><td class="t">0:32–0:48</td><td>問交點，聽到約 (0.36, 0.32)，展開算法：讀刻度、第三刻度驗算、解方程式、試算 256 次。</td></tr>
+      <tr><td class="t">0:48–1:00</td><td>載入「刻度不足的座標圖」：「證據不夠，它不猜。目前還沒有視障學生實測，這是下一步。」</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="grid2">
+    <div class="card"><h4>互動選單（挑一個）</h4><ul>
+      <li>評審選截距，學生當場手算，再讓工作台驗證。</li>
+      <li>評審閉眼聽兩個音，猜哪條線比較高。</li>
+      <li>摸<a href="tactile.html">圖板</a>後，上傳<a href="graph-lab.html#tactile">同題圖</a>聽走勢，對照手算 (2, 0)。</li>
+      <li>評審挑海報上的課堂挑戰：從 x = −2.5 往右聽，哪條線會超過另一條？</li>
+    </ul></div>
+    <div class="card"><h4>出狀況時</h4><ul>
+      <li>麥克風轉錯：改用鍵盤打字，說明逐字稿本來就要先確認。</li>
+      <li>喇叭沒聲音：改讀畫面上的答案文字與 11 點表格。</li>
+      <li>整台電腦故障：播放本機錄影，並先告訴評審「這是錄影」。</li>
+      <li>被問到沒測過的事：說「沒測過」，並說明要怎麼測。</li>
+      <li>語音說「x 等於三」，先聽逐字稿是 3 還是 30。合成語音測試曾把「3 時」轉成 30，改用短句後同題全對。</li>
+    </ul></div>
+  </div>
+</section>
+
+<!-- P9 麥克風 -->
+<section class="sheet" id="mic" aria-labelledby="t-mic">
+  <div class="tag"><span>測試表・實測後才填</span><span>P9 實體麥克風與喇叭</span></div>
+  <h2 id="t-mic"><em>07</em>實體麥克風與喇叭測試表</h2>
+  <p>目前文件中只有合成語音的轉寫測試，實體麥克風收音<b>尚未成功</b>。這張表用來記錄第一次真人、真麥克風的結果。逐字稿照抄，不修飾；<b>不保存錄音檔</b>。</p>
+  <div class="meta">
+    <span>日期 <span class="line fill" data-label="麥克風測試・日期"></span></span>
+    <span>說話者代號 <span class="line fill" data-label="麥克風測試・說話者代號"></span></span>
+    <span>電腦與瀏覽器 <span class="line fill wide" data-label="麥克風測試・電腦與瀏覽器"></span></span>
+    <span>麥克風（內建／外接型號） <span class="line fill wide" data-label="麥克風測試・麥克風"></span></span>
+    <span>距離約 <span class="line fill" data-label="麥克風測試・距離 cm"></span> cm</span>
+    <span>環境（安靜／教室／展場） <span class="line fill" data-label="麥克風測試・環境"></span></span>
+  </div>
+  <div class="scroll">
+  <table class="nw" data-form="麥克風測試">
+    <thead><tr><th scope="col">#</th><th scope="col">要說的句子</th><th scope="col">要核對的地方</th><th scope="col">實際逐字稿（照抄）</th><th scope="col">需更正？</th><th scope="col">答案正確？</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">1</th><td>線 A 在 x 等於負二點五時，y 是多少？</td><td>負號、小數點、線名</td><td class="fill"></td><td class="fill"></td><td class="fill"></td></tr>
+      <tr><th scope="row">2</th><td>另一條呢？</td><td>沿用 x = −2.5</td><td class="fill"></td><td class="fill"></td><td class="fill"></td></tr>
+      <tr><th scope="row">3</th><td>兩條線在哪裡相交？</td><td>「交點」不要變成「焦點」</td><td class="fill"></td><td class="fill"></td><td class="fill"></td></tr>
+      <tr><th scope="row">4</th><td>線 B，x 等於三，y 是多少？</td><td>3 不要變成 30</td><td class="fill"></td><td class="fill"></td><td class="fill"></td></tr>
+      <tr><th scope="row">5</th><td>x 等於 2 時，哪條線比較高？</td><td>比較題，不是查值</td><td class="fill"></td><td class="fill"></td><td class="fill"></td></tr>
+      <tr><th scope="row">6</th><td>（自選一句）</td><td></td><td class="fill"></td><td class="fill"></td><td class="fill"></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <h3>喇叭與朗讀</h3>
+  <div class="scroll">
+  <table data-form="喇叭測試">
+    <thead><tr><th scope="col">檢查</th><th scope="col">結果（可／不可／部分）</th><th scope="col">備註</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">「朗讀答案」在 1 公尺外聽得清楚</th><td class="fill"></td><td class="fill"></td></tr>
+      <tr><th scope="row">朗讀中能停止，不殘留聲音</th><td class="fill"></td><td class="fill"></td></tr>
+      <tr><th scope="row">兩線走勢的高低音分得出來</th><td class="fill"></td><td class="fill"></td></tr>
+      <tr><th scope="row">朗讀與雙音不會同時播放</th><td class="fill"></td><td class="fill"></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="muted">結果要記入專案文件時，寫明「真人、實體麥克風、樣本 N 句」，不要和合成語音的數字相加。</p>
+</section>
+
+<!-- P10 VoiceOver -->
+<section class="sheet" id="vo" aria-labelledby="t-vo">
+  <div class="tag"><span>測試表・實測後才填</span><span>P10 VoiceOver 實機</span></div>
+  <h2 id="t-vo"><em>08</em>VoiceOver 實機測試表</h2>
+  <p>專案目前只檢查過瀏覽器的無障礙樹與 axe 規則，<b>沒有</b>用 VoiceOver 實際報讀操作。這張表記錄第一次實機結果。macOS 按 ⌘＋F5 開關 VoiceOver；記下報讀原文，聽不清楚就寫「聽不清楚」。</p>
+  <div class="meta">
+    <span>日期 <span class="line fill" data-label="VoiceOver・日期"></span></span>
+    <span>測試者代號 <span class="line fill" data-label="VoiceOver・測試者代號"></span></span>
+    <span>macOS 版本 <span class="line fill" data-label="VoiceOver・macOS 版本"></span></span>
+    <span>瀏覽器與版本 <span class="line fill wide" data-label="VoiceOver・瀏覽器"></span></span>
+    <span>VoiceOver 語音與語速 <span class="line fill" data-label="VoiceOver・語音語速"></span></span>
+  </div>
+  <div class="scroll">
+  <table class="tall nw" data-form="VoiceOver 測試">
+    <thead><tr><th scope="col">#</th><th scope="col">步驟</th><th scope="col">希望達到</th><th scope="col">實際報讀（照抄）</th><th scope="col">通過／部分／卡住</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">V1</th><td>開啟工作台，聽頁面標題</td><td>知道這是哪個工具</td><td class="fill"></td><td class="fill"></td></tr>
+      <tr><th scope="row">V2</th><td>Tab 到「相交的兩條直線」，Enter</td><td>聽到載入中與完成狀態</td><td class="fill"></td><td class="fill"></td></tr>
+      <tr><th scope="row">V3</th><td>「直接提問」→ 輸入「兩條線在哪裡相交？」→ Enter</td><td>不用找就聽到答案</td><td class="fill"></td><td class="fill"></td></tr>
+      <tr><th scope="row">V4</th><td>「前往聽圖」→「聽兩線走勢」→ Esc</td><td>雙音與報讀不互相蓋掉，能停止</td><td class="fill"></td><td class="fill"></td></tr>
+      <tr><th scope="row">V5</th><td>聚焦滑桿，方向鍵沿 x 移動 3 步</td><td>每步知道 x 與哪條線較高</td><td class="fill"></td><td class="fill"></td></tr>
+      <tr><th scope="row">V6</th><td>清除後載入「刻度不足的座標圖」</td><td>聽到為什麼不能回答</td><td class="fill"></td><td class="fill"></td></tr>
+      <tr><th scope="row">V7</th><td>VO＋U 打開轉子，看標題與地標清單</td><td>能跳到主要區塊</td><td class="fill"></td><td class="fill"></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <h3>最卡的一個地方（描述步驟與按鍵，不寫人名）</h3>
+  <div class="work fill" data-label="VoiceOver・最卡的地方"></div>
+  <p class="muted">這是開發者自測，不能當成視障使用者的回饋。若要寫進文件，標明「VoiceOver 實機、測試者為明眼開發者／學生」。</p>
+</section>
+
+<!-- P11 自願使用者 -->
+<section class="sheet" id="user" aria-labelledby="t-user">
+  <div class="tag"><span>測試表・實測後才填</span><span>P11 自願使用者</span></div>
+  <h2 id="t-user"><em>09</em>自願使用者測試表</h2>
+  <p>只有真的有人自願參加，才使用這張表。我們測的是軟體，不是參與者。<b>未發生前保持空白</b>，也不要在任何文件寫「已有使用者測試」。</p>
+  <h3>開始前（逐項確認）</h3>
+  <ul class="check">
+    <li>已說明目的：找出軟體的問題，沒有對錯，不影響成績或任何權益。</li>
+    <li>參與者知道可以隨時停止或跳過任何一題，不需要理由。</li>
+    <li>不記姓名、學號、班級、聯絡方式；不錄音、不錄影、不拍照。</li>
+    <li>不詢問、不記錄視力或醫療狀況；只記下方「平常是否使用螢幕閱讀器」。</li>
+    <li>未滿 18 歲：已取得監護人與學校同意，同意文件由學校保存，不放進專案 repo。</li>
+    <li>參與者同意以代號記錄結果，並知道結果可能寫進競賽文件（只寫代號與統計）。</li>
+  </ul>
+  <div class="meta">
+    <span>日期 <span class="line fill" data-label="使用者測試・日期"></span></span>
+    <span>參與者代號 <span class="line fill" data-label="使用者測試・參與者代號"></span></span>
+    <span>平常使用螢幕閱讀器（是／否／不想說） <span class="line fill" data-label="使用者測試・螢幕閱讀器"></span></span>
+    <span>在場者角色（教師／學生） <span class="line fill wide" data-label="使用者測試・在場者"></span></span>
+  </div>
+  <div class="scroll">
+  <table class="nw" data-form="使用者測試">
+    <thead><tr><th scope="col">#</th><th scope="col">任務（只口頭說明，不示範）</th><th scope="col">完成（自己／提示後／未完成）</th><th scope="col">提示次數</th><th scope="col">觀察到的困難</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">T1</th><td>只用鍵盤載入「相交的兩條直線」，說出 x、y 的範圍</td><td class="fill"></td><td class="fill"></td><td class="fill"></td></tr>
+      <tr><th scope="row">T2</th><td>聽兩線走勢，說出哪條先高、大約在哪裡交換</td><td class="fill"></td><td class="fill"></td><td class="fill"></td></tr>
+      <tr><th scope="row">T3</th><td>問交點（打字或語音皆可），用自己的話重述答案</td><td class="fill"></td><td class="fill"></td><td class="fill"></td></tr>
+      <tr><th scope="row">T4</th><td>問 x = 2 時線 A 的 y，再問「另一條呢？」</td><td class="fill"></td><td class="fill"></td><td class="fill"></td></tr>
+      <tr><th scope="row">T5</th><td>載入「刻度不足的座標圖」，說出為什麼不能回答</td><td class="fill"></td><td class="fill"></td><td class="fill"></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <h4>參與者一句話回饋（照錄，不加工、不挑選）</h4>
+  <div class="work fill" data-label="使用者測試・一句話回饋"></div>
+  <h4>我們觀察到最需要修的一件事</h4>
+  <div class="work fill" data-label="使用者測試・最需要修的一件事"></div>
+  <p class="muted">一位參與者只能說「這位參與者在這幾項的結果」，不能推論「視障學生都能使用」。寫進文件時列出人數、日期、任務與未完成項。</p>
+</section>
+
+<!-- P12 解答與出處 -->
+<section class="sheet" id="key" aria-labelledby="t-key">
+  <div class="tag"><span>教師用</span><span>P12 解答與數字出處</span></div>
+  <h2 id="t-key"><em>10</em>教師解答</h2>
+  <div class="grid2">
+    <div class="card"><h3>練習 1</h3><p>x = −6 ＋ 12 ×（550 − 112）÷ 657 = −6 ＋ 12 × 438 ÷ 657 = <b>2.0</b><br>y = 6 − 12 ×（543 − 74）÷ 563 = 6 − 12 × 469 ÷ 563 ≈ <b>−4.0</b><br>y 的負號來自「像素往下變大」。</p></div>
+    <div class="card"><h3>練習 2</h3><p>每 1 單位 =（796 − 124）÷ 12 = 56 px。像素 460 應為 −6 ＋（460 − 124）÷ 56 = <b>0</b>。印成 1，差 1 單位 = 56 px = 半格 = <b>50%</b>，超過 10%，不回答。專案實測 25 張錯刻度練習圖都回報 x 刻度矛盾（只代表這個字型與版型）。</p></div>
+    <div class="card"><h3>練習 3</h3><p>0.5x ＋ a = −0.5x ＋ b ⇒ <b>x = b − a</b>，y = (a ＋ b) ÷ 2。<br>a = −1、b = 2：交點 <b>(3, 0.5)</b>。<br>fig005：6 − x = 12 − 4x ⇒ 3x = 6 ⇒ <b>(2, 4)</b>。</p></div>
+    <div class="card"><h3>練習 4</h3><p>(1) 0.5x = 0.4x ＋ 1 ⇒ x = 10，y = 5；斜率讀成 0.42 ⇒ 0.08x = 1 ⇒ x = <b>12.5</b>，斜率差 0.02 讓 x 移動 2.5。<br>(2) x = 2；斜率讀成 −0.48 ⇒ 0.98x = 2 ⇒ x ≈ <b>2.04</b>，只移動 0.04。斜率越接近，誤差被放得越大。</p></div>
+    <div class="card"><h3>練習 5</h3><p>斜率 3：3 × 0.07 = <b>0.21</b>，超過 0.2，不報值。斜率 0.5：0.5 × 0.07 = 0.035，可報。工作台實際用 256 次微調擬合，不是這個簡化公式，但道理相同。</p></div>
+    <div class="card"><h3>練習 6</h3><p>x = 0：A ≈ 0.06、B ≈ 0.42，<b>B 高</b>。x = 1：A ≈ 0.73、B ≈ 0.09，<b>A 高</b>。交換發生在 0 與 1 之間；解 0.67x ＋ 0.06 = −0.33x ＋ 0.42 得 x = 0.36。11 個音只能縮小範圍，交點可由原式手算，工作台報估計值。</p></div>
+  </div>
+  <div class="box"><p><b>海報課堂挑戰：</b>x = −2.5 時 A ≈ −1.60、B ≈ 1.27（工作台實際回答），A 較低。往右聽，<b>A 在 x ≈ 0.36 超過 B</b>。導入題（P2，0–10 分）：A 為 y = 0.5x、B 為 y = −0.5x ＋ 2，x &lt; 2 時 B 較高，在 <b>(2, 1)</b> 交換（套用 x = b − a）。</p></div>
+  <h3>數字從哪裡來</h3>
+  <div class="scroll">
+  <table>
+    <thead><tr><th scope="col">數字</th><th scope="col">意思</th><th scope="col">出處</th></tr></thead>
+    <tbody>
+      <tr><td>78/120（65%）、69/120</td><td>2.6.1 與 2.5.1 在同一批新合成圖（40 張 × 3 題）；未答 42、已答錯答 0；範圍外 12/12 拒答</td><td><a href="../research-evaluation.md#新合成圖配對">研究評測・新合成圖配對</a></td></tr>
+      <tr><td>57/120</td><td>12 月 13 日另一批新圖（seed 20261213），修改前後同為 57/120</td><td><a href="../research-evaluation.md#決賽版實測">研究評測・決賽版實測</a></td></tr>
+      <tr><td>0/5 → 4/5</td><td>另一本 OpenStax 首次盲測全拒答；看過失敗後修正，同圖重測 4/5</td><td><a href="../research-evaluation.md#換書首測與同圖回放">換書首測與同圖回放</a></td></tr>
+      <tr><td>11/13、9/13</td><td>OpenStax 13 張開發圖重測：交點判斷、兩線查值皆正確（海報）</td><td>同上表三列合計</td></tr>
+      <tr><td>4/12 與 0/12</td><td>v3 同圖對照，範圍外圖直接問模型仍給座標 vs. 本管線</td><td><a href="../competition.md#評選標準與作品證據">競賽文件・評選標準</a></td></tr>
+      <tr><td>(0.36, 0.32)、−1.60、1.27</td><td>內建範例的工作台實際回答（海報截圖）</td><td><a href="GraphVoice-A1-print.pdf">A1 海報</a></td></tr>
+      <tr><td>10%、20%、256 次、11 點</td><td>第三刻度容差、不報值門檻、試算次數、走勢取樣數</td><td>海報 02 區；exploration.py</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="foot">尚無實體麥克風收音、VoiceOver 實機或視障參與者測試，見<a href="../operation-test-log.md">操作測試紀錄</a>。本教學包由 Claude Code 起草，Codex 核對及補入 12/15 實測。範例式子 A ≈ 0.67x ＋ 0.06、B ≈ −0.33x ＋ 0.42 由 <code>backend/app/examples.py</code> 的繪圖比例推得，只用於教學。課堂使用後的紀錄與結論，請由實際執行的人填寫。</p>
+</section>
+
+</main>
+<script>
+(() => {
+  // 只在本頁運作：不連網、不寫入 localStorage；資料留在這個分頁直到下載或關閉。
+  const fills = [...document.querySelectorAll(".fill")];
+  const text = el => el.textContent.replace(/\s+/g, " ").trim();
+  function labelOf(el) {
+    if (el.dataset.label) return el.dataset.label;
+    const table = el.closest("table");
+    const row = el.closest("tr");
+    const head = table.querySelectorAll("thead th")[el.cellIndex];
+    const form = table.dataset.form || "表格";
+    const rowName = text(row.cells[0]);
+    const second = row.cells[1] && !row.cells[1].classList.contains("fill") ? "・" + text(row.cells[1]).slice(0, 26) : "";
+    return form + "・" + rowName + second + "・" + (head ? text(head) : "");
+  }
+  for (const el of fills) {
+    el.contentEditable = "true";
+    el.setAttribute("role", "textbox");
+    el.setAttribute("aria-label", labelOf(el));
+    el.tabIndex = 0;
+    el.addEventListener("paste", event => {
+      event.preventDefault();
+      document.execCommand("insertText", false, (event.clipboardData || window.clipboardData).getData("text/plain"));
+    });
+  }
+  document.getElementById("print").onclick = () => window.print();
+  document.getElementById("clear").onclick = () => {
+    if (confirm("清空這一頁所有填寫的內容？")) fills.forEach(el => { el.textContent = ""; });
+  };
+  document.getElementById("export").onclick = () => {
+    const rows = fills.filter(el => el.innerText.trim()).map(el => labelOf(el) + "：" + el.innerText.trim());
+    if (!rows.length) { alert("還沒有填寫任何欄位。"); return; }
+    if (!confirm("下載前請確認：內容只有代號，沒有姓名、學號、班級、聯絡方式或健康資訊。要下載嗎？")) return;
+    const stamp = new Date().toISOString().slice(0, 10);
+    const body = ["GraphVoice_AI 教學包　填寫紀錄（自行填寫，" + stamp + " 匯出）", "只含代號；未實際發生的測試請勿填寫。", "", ...rows].join("\n");
+    const link = document.createElement("a");
+    link.download = "graphvoice-classroom-" + stamp + ".txt";
+    link.href = URL.createObjectURL(new Blob([body], {type: "text/plain;charset=utf-8"}));
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  };
+})();
+</script>
+</body>
+</html>
