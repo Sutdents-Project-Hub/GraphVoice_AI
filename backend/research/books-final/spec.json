@@ -1,0 +1,160 @@
+{
+ "frozen_note": "盲測前由 OpenAI Codex 依教材原式標註，無 A/B 圖例，兩次查值按同 x 無序配對。尚未推論，待第二人或教師核對。",
+ "source": "OpenStax, College Algebra 1e §2.3 and Precalculus 1e §2.2, via Mathematics LibreTexts",
+ "source_url": [
+  "https://math.libretexts.org/Bookshelves/Algebra/College_Algebra_1e_%28OpenStax%29/02%3A_Equations_and_Inequalities/2.03%3A_Linear_Equations_in_One_Variable",
+  "https://math.libretexts.org/Bookshelves/Precalculus/Precalculus_1e_%28OpenStax%29/02%3A_Linear_Functions/2.02%3A_Graphs_of_Linear_Functions"
+ ],
+ "license": "CC BY 4.0",
+ "license_url": "https://creativecommons.org/licenses/by/4.0/",
+ "license_evidence": "兩頁頁尾均標示 OpenStax、CC BY 4.0。最後編輯日期依序為 2021-10-06、2022-05-02。取圖日期 2026-12-15。",
+ "render": "Pillow 13.0.0: RGB JPEG → RGB, LANCZOS ×3, PNG (compress_level=6). No crop.",
+ "tolerance": 0.1,
+ "tolerance_source": "docs/research-evaluation.md：各軸主刻度 × 0.1。所有圖 x、y 相鄰整數標籤間距均為 1。",
+ "intersection_tolerance": {
+  "x": 0.1,
+  "y": 0.1
+ },
+ "read_y_tolerance": 0.1,
+ "matching": "交點逐軸絕對誤差 ≤ 容差。無交點須明確回答 no_visible_intersection。查值須同一場景相異兩線各一筆、同一指定 x，將兩個 y 由小到大排序後逐一核對，兩者皆合格才算一對正確。",
+ "items": [
+  {
+   "image_id": "book-001",
+   "filename": "book-001.png",
+   "title": "CNX_CAT_Figure_02_02_005.jpg",
+   "eligible": true,
+   "scored": true,
+   "note": "College Algebra 1e §2.3 圖 5。取圖內兩條印刷原式，對照正文斜率及替代文字的式子。替代文字的 y 軸範圍有誤，以實圖刻度為準。",
+   "source_code": "https://math.libretexts.org/Bookshelves/Algebra/College_Algebra_1e_%28OpenStax%29/02%3A_Equations_and_Inequalities/2.03%3A_Linear_Equations_in_One_Variable",
+   "source_url": "https://math.libretexts.org/@api/deki/files/5852/CNX_CAT_Figure_02_02_005.jpg?revision=1",
+   "source_sha256": "c041419304d52ef877074b3704c82a57d557a532383d7c56621c8d16d19bf753",
+   "input_sha256": "a35f80d43419ad99bc401183d820bcfc15ef645842fb3c9aff7c32629912d976",
+   "source_size_px": [
+    487,
+    329
+   ],
+   "input_size_px": [
+    1461,
+    987
+   ],
+   "lines": {
+    "blue": {
+     "equation": "y=-x/3-2",
+     "m": -0.3333333333333333,
+     "b": -2,
+     "domain": [
+      -3,
+      6
+     ]
+    },
+    "orange": {
+     "equation": "y=3x-1",
+     "m": 3,
+     "b": -1,
+     "domain": [
+      -1.3333333333333333,
+      1.0
+     ]
+    }
+   },
+   "questions": [
+    {
+     "id": "intersection",
+     "text": "A 線和 B 線的交點座標是多少？",
+     "kind": "intersection"
+    },
+    {
+     "id": "read_y_a",
+     "text": "線 A 在 x=-1 時，y 是多少？",
+     "kind": "read_y",
+     "x": -1
+    },
+    {
+     "id": "read_y_b",
+     "text": "線 B 在 x=-1 時，y 是多少？",
+     "kind": "read_y",
+     "x": -1
+    }
+   ],
+   "expected": {
+    "intersection": [
+     -0.3,
+     -1.9
+    ],
+    "read_y_unordered": [
+     -4,
+     -1.6666666666666667
+    ]
+   }
+  },
+  {
+   "image_id": "book-002",
+   "filename": "book-002.png",
+   "title": "CNX_Precalc_Figure_02_02_024.jpg",
+   "eligible": true,
+   "scored": true,
+   "note": "Precalculus 1e §2.2 例 12 圖 25，橫軸 t 對應查詢 x。圖說與替代文字將 j(t) 誤植為 t+5，採題幹與解答一致的 5−t，與下降線的截距及圖中標記相符。",
+   "source_code": "https://math.libretexts.org/Bookshelves/Precalculus/Precalculus_1e_%28OpenStax%29/02%3A_Linear_Functions/2.02%3A_Graphs_of_Linear_Functions#Solving_a_System_of_Linear_Equations_Using_a_Graph",
+   "source_url": "https://math.libretexts.org/@api/deki/files/1134/CNX_Precalc_Figure_02_02_024.jpg?revision=1",
+   "source_sha256": "2632e37196f37b319146ac881df6b33cf4b31a46e3b3ec0a57777b2d5c2b0e80",
+   "input_sha256": "433c82cea217cff45eb7986027e764e0d66d10df62a53322e39f13b75214605f",
+   "source_size_px": [
+    487,
+    441
+   ],
+   "input_size_px": [
+    1461,
+    1323
+   ],
+   "lines": {
+    "blue": {
+     "equation": "h(t)=3t-4",
+     "m": 3,
+     "b": -4,
+     "domain": [
+      -0.3333333333333333,
+      3.6666666666666665
+     ]
+    },
+    "orange": {
+     "equation": "j(t)=5-t",
+     "m": -1,
+     "b": 5,
+     "domain": [
+      -2,
+      8
+     ]
+    }
+   },
+   "questions": [
+    {
+     "id": "intersection",
+     "text": "A 線和 B 線的交點座標是多少？",
+     "kind": "intersection"
+    },
+    {
+     "id": "read_y_a",
+     "text": "線 A 在 x=1 時，y 是多少？",
+     "kind": "read_y",
+     "x": 1
+    },
+    {
+     "id": "read_y_b",
+     "text": "線 B 在 x=1 時，y 是多少？",
+     "kind": "read_y",
+     "x": 1
+    }
+   ],
+   "expected": {
+    "intersection": [
+     2.25,
+     2.75
+    ],
+    "read_y_unordered": [
+     -1,
+     4
+    ]
+   }
+  }
+ ]
+}

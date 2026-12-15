@@ -156,6 +156,21 @@ def test_faint_minus_is_observed_only_where_darker_than_the_ruling():
     assert np.all(gray[225:229, 95:110] == 255)
 
 
+@pytest.mark.parametrize("gap, ruling, bridge", [(2, 128, True), (2, 255, False), (3, 128, False)])
+def test_dense_bar_joins_a_stem_only_across_a_thin_gray_ruling(gap, ruling, bridge):
+    cross = v.CrossAxes(180, 180, 9)
+    gray = np.full((360, 360), 255, np.uint8)
+    gray[223] = 206
+    gray[223, 60:80] = 160  # Faint horizontal stroke, visible against the grid.
+    gray[224:224 + gap] = 128
+    gray[224:224 + gap, 70:73] = ruling
+    gray[224 + gap:240, 70:73] = 60
+    v._dense_ink(gray, cross, [])
+    assert np.all(gray[223, 60:80] < 145)
+    assert np.all(gray[224:224 + gap, 60:70] == 255)  # No stem underneath.
+    assert np.all((gray[224:224 + gap, 70:73] < 145) == bridge)
+
+
 def test_dense_cut_does_not_split_an_outer_digit_or_move_for_a_sign():
     row = np.full((48, 90), 255, np.uint8)
     row[15:18, 30:47] = 0

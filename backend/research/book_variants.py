@@ -22,17 +22,21 @@ def save(path: Path, value: object) -> None:
         stream.write("\n")
 
 
-def run(images: Path, output: Path) -> None:
+def run(images: Path, output: Path, *, replay: bool = False) -> None:
     output.mkdir(parents=True, exist_ok=False)
     batches = []
     frozen = {"code": source_hashes(), "experiment": sha(Path(__file__)), "variants": {}}
+    reference = ARCHIVE / "variants" / "variants.json"
+    if replay:
+        frozen["reference_sha256"] = sha(reference)
     with TemporaryDirectory() as temp:
         for group in ("independent", "transfer", "external"):
             original = ARCHIVE / f"final-{group}" / "freeze.json"
             source = json.loads(original.read_text())
-            if source["source_sha256"] != frozen["code"]:
+            if not replay and source["source_sha256"] != frozen["code"]:
                 raise ValueError("Application changed since original predictions")
-            for mode in ("scale90", "jpeg95"):
+            modes = ("original", "scale90", "jpeg95") if replay else ("scale90", "jpeg95")
+            for mode in modes:
                 name = f"{group}-{mode}"
                 dest = output / name
                 dest.mkdir()
@@ -44,7 +48,9 @@ def run(images: Path, output: Path) -> None:
                         raise ValueError("Original image changed")
                     path = Path(temp) / f"{name}-{filename}"
                     with Image.open(src) as image:
-                        if mode == "scale90":
+                        if mode == "original":
+                            path = src
+                        elif mode == "scale90":
                             size = tuple(round(n * 0.90) for n in image.size)
                             image.resize(size, Image.Resampling.LANCZOS).save(path, "PNG")
                         else:
@@ -57,6 +63,11 @@ def run(images: Path, output: Path) -> None:
                 inputs = Path(temp) / f"{name}.json"
                 save(inputs, tasks)
                 batches.append((group, dest, source, inputs))
+        if replay:
+            expected = json.loads(reference.read_text())["variants"]
+            transformed = {k: v for k, v in frozen["variants"].items() if not k.endswith("-original")}
+            if transformed != expected or frozen["reference_sha256"] != sha(reference):
+                raise ValueError("Replay inputs or parent freezes differ from original experiment")
         save(output / "variants.json", frozen)
         for _, dest, _, inputs in batches:
             execute(inputs, dest / "predictions.jsonl", "B", 3, False)
@@ -80,5 +91,7 @@ if __name__ == "__main__":
     cli = argparse.ArgumentParser()
     cli.add_argument("images", type=Path)
     cli.add_argument("output", type=Path)
+    cli.add_argument("--replay", action="store_true",
+                     help="Compare current code on identical archived inputs, including originals")
     args = cli.parse_args()
-    run(args.images, args.output)
+    run(args.images, args.output, replay=args.replay)

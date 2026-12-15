@@ -1,0 +1,96 @@
+{
+  "prediction_sha256": "cec0f998a7e494bec96431cfc0c627c41f122c8c1747df1aabe5a63a73be3a47",
+  "images": 2,
+  "intersection_correct": 0,
+  "pair_correct": 0,
+  "results": [
+    {
+      "image": "book-001",
+      "intersection_correct": false,
+      "pair_correct": false,
+      "status": [
+        "needs_review",
+        "needs_review",
+        "needs_review"
+      ],
+      "predictions": [
+        {
+          "x": null,
+          "y": null,
+          "series_id": null
+        },
+        {
+          "x": null,
+          "y": null,
+          "series_id": null
+        },
+        {
+          "x": null,
+          "y": null,
+          "series_id": null
+        }
+      ],
+      "reasons": [
+        [
+          "NEEDS_REVIEW",
+          "NONLINEAR_SERIES"
+        ],
+        [
+          "NEEDS_REVIEW",
+          "NONLINEAR_SERIES"
+        ],
+        [
+          "NEEDS_REVIEW",
+          "NONLINEAR_SERIES"
+        ]
+      ]
+    },
+    {
+      "image": "book-002",
+      "intersection_correct": false,
+      "pair_correct": false,
+      "status": [
+        "needs_review",
+        "needs_review",
+        "needs_review"
+      ],
+      "predictions": [
+        {
+          "x": null,
+          "y": null,
+          "series_id": null
+        },
+        {
+          "x": null,
+          "y": null,
+          "series_id": null
+        },
+        {
+          "x": null,
+          "y": null,
+          "series_id": null
+        }
+      ],
+      "reasons": [
+        [
+          "NEEDS_REVIEW",
+          "X_NONLINEAR_AXIS",
+          "Y_NONLINEAR_AXIS",
+          "NONLINEAR_SERIES"
+        ],
+        [
+          "NEEDS_REVIEW",
+          "X_NONLINEAR_AXIS",
+          "Y_NONLINEAR_AXIS",
+          "NONLINEAR_SERIES"
+        ],
+        [
+          "NEEDS_REVIEW",
+          "X_NONLINEAR_AXIS",
+          "Y_NONLINEAR_AXIS",
+          "NONLINEAR_SERIES"
+        ]
+      ]
+    }
+  ]
+}

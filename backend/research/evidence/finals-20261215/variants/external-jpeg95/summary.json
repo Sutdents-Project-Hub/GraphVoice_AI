@@ -1,0 +1,186 @@
+{
+  "prediction_sha256": "c50815fd9507049d45f5a8bfdbe14dabad78d662bc7eb23e8426416d9004ac82",
+  "images": 5,
+  "intersection_correct": 3,
+  "pair_correct": 3,
+  "results": [
+    {
+      "image": "book-001",
+      "intersection_correct": false,
+      "pair_correct": false,
+      "status": [
+        "needs_review",
+        "needs_review",
+        "needs_review"
+      ],
+      "predictions": [
+        {
+          "x": null,
+          "y": null,
+          "series_id": null
+        },
+        {
+          "x": null,
+          "y": null,
+          "series_id": null
+        },
+        {
+          "x": null,
+          "y": null,
+          "series_id": null
+        }
+      ],
+      "reasons": [
+        [
+          "NEEDS_REVIEW",
+          "X_NONLINEAR_AXIS"
+        ],
+        [
+          "NEEDS_REVIEW",
+          "X_NONLINEAR_AXIS"
+        ],
+        [
+          "NEEDS_REVIEW",
+          "X_NONLINEAR_AXIS"
+        ]
+      ]
+    },
+    {
+      "image": "book-002",
+      "intersection_correct": true,
+      "pair_correct": true,
+      "status": [
+        "answered",
+        "answered",
+        "answered"
+      ],
+      "predictions": [
+        {
+          "x": -5.014814619157169,
+          "y": 2.990898693311756,
+          "series_id": null
+        },
+        {
+          "x": -3.0,
+          "y": 3.7958323606604565,
+          "series_id": "series_a"
+        },
+        {
+          "x": -3.0,
+          "y": 4.603658124981473,
+          "series_id": "series_b"
+        }
+      ],
+      "reasons": [
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "image": "book-003",
+      "intersection_correct": false,
+      "pair_correct": false,
+      "status": [
+        "needs_review",
+        "needs_review",
+        "needs_review"
+      ],
+      "predictions": [
+        {
+          "x": null,
+          "y": null,
+          "series_id": null
+        },
+        {
+          "x": null,
+          "y": null,
+          "series_id": null
+        },
+        {
+          "x": null,
+          "y": null,
+          "series_id": null
+        }
+      ],
+      "reasons": [
+        [
+          "NEEDS_REVIEW",
+          "ORIGIN_MISMATCH"
+        ],
+        [
+          "NEEDS_REVIEW",
+          "ORIGIN_MISMATCH"
+        ],
+        [
+          "NEEDS_REVIEW",
+          "ORIGIN_MISMATCH"
+        ]
+      ]
+    },
+    {
+      "image": "book-004",
+      "intersection_correct": true,
+      "pair_correct": true,
+      "status": [
+        "answered",
+        "answered",
+        "answered"
+      ],
+      "predictions": [
+        {
+          "x": 2.9972794716254527,
+          "y": -4.004715269563917,
+          "series_id": null
+        },
+        {
+          "x": 1.0,
+          "y": -2.8079318938649314,
+          "series_id": "series_a"
+        },
+        {
+          "x": 1.0,
+          "y": -5.00025066696822,
+          "series_id": "series_b"
+        }
+      ],
+      "reasons": [
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "image": "book-005",
+      "intersection_correct": true,
+      "pair_correct": true,
+      "status": [
+        "answered",
+        "answered",
+        "answered"
+      ],
+      "predictions": [
+        {
+          "x": -1.9984488835602876,
+          "y": -4.00153986365169,
+          "series_id": null
+        },
+        {
+          "x": -4.0,
+          "y": -2.6735527970468835,
+          "series_id": "series_a"
+        },
+        {
+          "x": -4.0,
+          "y": -5.0058501072766175,
+          "series_id": "series_b"
+        }
+      ],
+      "reasons": [
+        [],
+        [],
+        []
+      ]
+    }
+  ]
+}

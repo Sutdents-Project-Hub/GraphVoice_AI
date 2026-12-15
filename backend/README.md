@@ -76,3 +76,9 @@ SHA-256 為 `60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe`�
 在 backend 目錄執行 `python3 research/verify_ocr_26.py`。只需 Python 3.10 以上的標準函式庫。程式核對合成圖預測與分數檔雜湊、逐題比對得失、依原式規格重算 OpenStax 成績，並重計同圖變體。這一步不啟動推論，也不產生新的測試樣本。
 
 [另一冊 OpenStax 教材](research/books-external/README.md)來自 Algebra and Trigonometry 1e §11.1，經 LibreTexts，CC BY 4.0，保留整圖放大三倍。取圖和計分只在研究端運作。評測摘要的 fresh-before、fresh-patch 讀取同批合成圖的兩版公開成績。詳細指令、舊版復原與限制見[複驗紀錄](../docs/research-evaluation.md#教材與新圖複驗)。
+
+### 決賽本機驗證
+
+[根目錄啟動器](../README.md#本機啟動)在 8101 執行本機 API，額外允許來源 http://127.0.0.1:3216。開啟後在 backend 執行 `.venv/bin/python -m scripts.voice_walkthrough --api http://127.0.0.1:8101 --output 新的輸出目錄` 可用合成語音走查。省略 --api 時沿用開發用 8100。使用展示版時請指定上述 8101。本機 Whisper 或系統朗讀不可用時停止，空逐字稿與轉寫 HTTP 錯誤列失敗。
+
+以 `python3 research/verify_finals.py` 離線重計[補充評測](../docs/research-evaluation.md#12-月-15-日決賽追加驗證)。[兩張追加圖](research/books-final/README.md)採 OpenStax 經 LibreTexts 的 CC BY 4.0 素材，署名、篩選和轉檔方式見來源頁。圖檔與評分規格不進入工作台的問答邏輯。
