@@ -82,3 +82,17 @@ SHA-256 為 `60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe`�
 [根目錄啟動器](../README.md#本機啟動)在 8101 執行本機 API，額外允許來源 http://127.0.0.1:3216。開啟後在 backend 執行 `.venv/bin/python -m scripts.voice_walkthrough --api http://127.0.0.1:8101 --output 新的輸出目錄` 可用合成語音走查。省略 --api 時沿用開發用 8100。使用展示版時請指定上述 8101。本機 Whisper 或系統朗讀不可用時停止，空逐字稿與轉寫 HTTP 錯誤列失敗。
 
 以 `python3 research/verify_finals.py` 離線重計[補充評測](../docs/research-evaluation.md#12-月-15-日決賽追加驗證)。[兩張追加圖](research/books-final/README.md)採 OpenStax 經 LibreTexts 的 CC BY 4.0 素材，署名、篩選和轉檔方式見來源頁。圖檔與評分規格不進入工作台的問答邏輯。
+
+## 桌面發行版
+
+一般使用者見[桌面啟動指南](../docs/desktop.md)。維護者可參考 [.github/workflows/desktop.yml](../.github/workflows/desktop.yml)，在目標作業系統的乾淨工作區內，使用 Python 3.13 虛擬環境、CMake、原生 C++ 編譯工具、curl、Node 24、pnpm 11.16.0。從 repo 根目錄執行，以下為 POSIX 寫法。
+
+```sh
+python -m pip install -r backend/desktop/requirements.txt
+(cd web && pnpm install --frozen-lockfile && NEXT_PUBLIC_GRAPHVOICE_DESKTOP=1 pnpm build)
+python backend/desktop/build.py
+```
+
+建置會連網，先比對 `desktop/sources.json` 的 SHA-256，再編譯 whisper.cpp。PyInstaller 包入 tesserocr、eng、Whisper base、範例字型、靜態工作台、練習頁、第三方授權及評測摘要與清單。沒有打包逐題真值、私有教材或環境檔。先執行內建 `--check`，成功後才取用 `build/desktop/release/`。舊的建置目錄若有雜湊不符的快取，請換乾淨的 `--work` 目錄，不要跳過校驗。
+
+桌面入口會清除繼承的 OpenAI 與 GraphVoice 設定。一般原始碼版若要在受信任的本機顯示暫存設定區，可單獨設 `GRAPHVOICE_ALLOW_SESSION_OPENAI=true` 再啟動後端，僅綁定 loopback，禁止經代理轉送。此開關預設關閉，與管理者設定 `GRAPHVOICE_AI_ENABLED` 分開。
