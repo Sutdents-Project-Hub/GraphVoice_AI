@@ -16,7 +16,8 @@
 
 ## 決賽教學與演練
 
-- [教師逐字稿 PDF](output/pdf/GraphVoice_AI-教師逐字稿.pdf)與[離線跳頁版](docs/delivery/teacher-script.html)。課前先讀第 15 頁，上課按學生講義同頁次帶第 1–14 頁，第 16 頁備答。90 分鐘已包含手算、操作與兩人互講。此稿獨立於已發出的三份教材。
+- [90 分鐘課堂流程](docs/lesson-plan.md)：先介紹專案，老師直接示範一次，再搭配講義第 3–12 頁講技術，最後分組換題與互講。附各題答案要點與課前準備。
+- [課堂示範影片](docs/delivery/GraphVoice_AI-課堂示範.mp4)（另有[字幕檔](docs/delivery/GraphVoice_AI-課堂示範.srt)）：現行版工作台的完整操作，學生可課後自行觀看；也可作為現場設備出問題時的備援。
 - [教師詳解](output/pdf/GraphVoice_AI-教師詳解.pdf)共 18 頁。先看第 15 頁的 90 分鐘課表，再跟學生一起翻第 1–14 頁。末三頁有手算與實測對照、答辯題和課堂評量。
 - [學生講義](output/pdf/GraphVoice_AI-學生講義.pdf)共 14 頁，每人一份。先試問內建圖，再學刻度換算、聯立方程式與拒答判斷，最後換題並口頭解說一分鐘。
 - [重點圖卡](output/pdf/GraphVoice_AI-重點圖卡.pdf)共 8 頁，A4 單面印。第 1–6 頁裁成 12 張複習卡，推算後再發。第 7 頁整張做觸覺圖板，第 8 頁剪成一對找錯卡。開啟[同題練習](docs/delivery/graph-lab.html#tactile)取得上傳用 PNG。

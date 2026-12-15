@@ -72,7 +72,7 @@ Claude Code 起草[教學包](delivery/classroom.html)，Codex 核對教案與�
 
 同日另由 Codex 重編[學生、教師與圖卡三份教材](../README.md#決賽教學與演練)，製作圖解、練習題和教師示範，並以本機程式[核對例題](operation-test-log.md#教學分冊例題核對)。Claude 唯讀查核師生版初稿。講義中的範例說法與測試結果不代表學生曾操作、受試或完成答辯。
 
-[教師逐字稿](delivery/teacher-script.html)由 Codex 配合已發三冊撰寫，Claude 查核第 1–14 頁口語稿與原教材、操作流程的一致性。講稿中的授課時間為建議安排，實際課堂回答與練習結果須由參與者自行記錄。
+12 月 15 日依老師要求移除先前由 Codex 撰寫的教師逐字稿，改由 Claude 依原三冊教材撰寫[課堂流程](lesson-plan.md)：先介紹專案，再示範，之後講技術。[課堂示範影片](delivery/GraphVoice_AI-課堂示範.mp4)由 Codex 以 Playwright 操作本機工作台錄製；語音提問使用預錄的合成語音代替麥克風。流程中的時間為建議安排，實際課堂回答與練習結果須由參與者自行記錄。
 
 ## 2026-12-15 桌面交付
 
