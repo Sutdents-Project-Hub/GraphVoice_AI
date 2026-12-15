@@ -4,8 +4,10 @@
 
 ## 決賽教學與演練
 
-- [教師手冊與答辯練習 PDF](docs/delivery/classroom.pdf)共 12 頁 A4，學生印第 3–8 頁。另有[可填寫的離線版](docs/delivery/classroom.html)，在本機以瀏覽器開啟，輸入的代號與紀錄可下載成文字檔。
-- [觸覺圖板與圖卡 PDF](docs/delivery/tactile.pdf)印兩頁 A4，貼上兩種線材。開啟[同題練習](docs/delivery/graph-lab.html#tactile)，用 a = −1、b = 1 手算 (2, 0)，依次上傳正常與錯刻度 PNG。另見[組裝與操作](docs/delivery/tactile.html)。
+- [教師詳解](output/pdf/GraphVoice_AI-教師詳解.pdf)共 18 頁。先看第 15 頁的 90 分鐘課表，再跟學生一起翻第 1–14 頁。末三頁有手算與實測對照、答辯題和課堂評量。
+- [學生講義](output/pdf/GraphVoice_AI-學生講義.pdf)共 14 頁，每人一份。先試問內建圖，再學刻度換算、聯立方程式與拒答判斷，最後換題並口頭解說一分鐘。
+- [重點圖卡](output/pdf/GraphVoice_AI-重點圖卡.pdf)共 8 頁，A4 單面印。第 1–6 頁裁成 12 張複習卡，推算後再發。第 7 頁整張做觸覺圖板，第 8 頁剪成一對找錯卡。開啟[同題練習](docs/delivery/graph-lab.html#tactile)取得上傳用 PNG。
+- 舊版[教學包](docs/delivery/classroom.pdf)和[圖板](docs/delivery/tactile.pdf)保留供版本比對。[離線表單](docs/delivery/classroom.html)可用代號記錄實測。舊講義第 4、12 頁把單線查值的擾動組數誤寫成 256，請以新版第 8 頁為準，查值為 64 組，交點為 256 組。
 - [現場流程與匿名規則](docs/competition.md)及[12 月 15 日追加驗證](docs/research-evaluation.md#12-月-15-日決賽追加驗證)。海報與面板沿用 2.6.1 封存。密格線修正改善一張舊圖的兩個變體，另兩張新教材六題均需核對，請勿保證任意教材都能自動回答。
 
 ## 本機啟動
