@@ -62,49 +62,65 @@ def main() -> None:
     headers = {"X-GraphVoice-Session": session, "Origin": "http://127.0.0.1:3215"}
     client = httpx.Client(base_url=args.api, headers=headers, timeout=120)
     capabilities = client.get("/v1/capabilities").json()
+    if capabilities.get("transcription") != "local_whisper" or capabilities.get("speech") != "system":
+        raise SystemExit("本測試需要本機 Whisper 和系統朗讀。請啟動 Mac 展示版並指定 --api http://127.0.0.1:8101。")
     png = client.get("/v1/examples/crossing").content
     scene = client.post("/v1/scenes", files={"image": ("crossing.png", png, "image/png")}).json()["scene"]
     previous = None
     rows = []
-    with tempfile.TemporaryDirectory() as tmp:
-        for index, (text, expected_intent) in enumerate(PHRASES, start=1):
-            audio = synthesize(text, Path(tmp), args.user_pitch, args.user_rate)
-            if args.save_audio:
-                # Video copy at 48 kHz from the same AIFF; the 16 kHz copy above is what Whisper heard.
-                shift = [f"rubberband=pitch={args.user_pitch},"] if args.user_pitch != 1.0 else []
-                clip = args.save_audio / f"{index:02d}-使用者-{expected_intent}.wav"
-                subprocess.run(
-                    ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(Path(tmp) / "speech.aiff"),
-                     "-af", "".join(shift) + "aresample=48000", "-ac", "1", str(clip)],
-                    check=True,
-                )
-            transcript = client.post("/v1/transcriptions", files={"audio": ("q.wav", audio, "audio/wav")}).json()
-            heard = transcript.get("text", "")
-            body = {"text": heard or text, "previous_result_id": previous}
-            result = client.post(f"/v1/scenes/{scene['scene_id']}/questions", json=body).json()
-            previous = result.get("result_id")
-            speech = client.post("/v1/speech", json={"scene_id": scene["scene_id"], "result_id": previous})
-            seconds = None
-            if speech.status_code == 200:
-                (Path(tmp) / "answer.wav").write_bytes(speech.content)
-                with wave.open(str(Path(tmp) / "answer.wav")) as answer:
-                    seconds = round(answer.getnframes() / answer.getframerate(), 2)
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            for index, (text, expected_intent) in enumerate(PHRASES, start=1):
+                audio = synthesize(text, Path(tmp), args.user_pitch, args.user_rate)
                 if args.save_audio:
-                    (args.save_audio / f"{index:02d}-系統回答-{expected_intent}.wav").write_bytes(speech.content)
-            rows.append(
-                {
-                    "spoken": text,
-                    "expected_intent": expected_intent,
-                    "transcript": heard,
-                    "transcript_exact": _plain(heard) == _plain(text),
-                    "status": result.get("status"),
-                    "intent": (result.get("intent") or {}).get("intent"),
-                    "display_text": result.get("display_text"),
-                    "speech_http": speech.status_code,
-                    "speech_seconds": seconds,
-                }
-            )
-    client.delete(f"/v1/scenes/{scene['scene_id']}")
+                    # Video copy at 48 kHz from the same AIFF; the 16 kHz copy above is what Whisper heard.
+                    shift = [f"rubberband=pitch={args.user_pitch},"] if args.user_pitch != 1.0 else []
+                    clip = args.save_audio / f"{index:02d}-使用者-{expected_intent}.wav"
+                    subprocess.run(
+                        ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(Path(tmp) / "speech.aiff"),
+                         "-af", "".join(shift) + "aresample=48000", "-ac", "1", str(clip)],
+                        check=True,
+                    )
+                response = client.post("/v1/transcriptions", files={"audio": ("q.wav", audio, "audio/wav")})
+                heard = response.json().get("text", "").strip() if response.is_success else ""
+                if not heard:
+                    # Never substitute the known script for a missing transcript.
+                    previous = None
+                    rows.append({
+                        "spoken": text, "expected_intent": expected_intent,
+                        "transcript": "", "transcript_exact": False, "transcription_http": response.status_code,
+                        "status": "transcription_failed", "intent": None, "display_text": None,
+                        "speech_http": None, "speech_seconds": None,
+                    })
+                    continue
+                body = {"text": heard, "previous_result_id": previous}
+                result = client.post(f"/v1/scenes/{scene['scene_id']}/questions", json=body).json()
+                previous = result.get("result_id")
+                speech = client.post("/v1/speech", json={"scene_id": scene["scene_id"], "result_id": previous})
+                seconds = None
+                if speech.status_code == 200:
+                    (Path(tmp) / "answer.wav").write_bytes(speech.content)
+                    with wave.open(str(Path(tmp) / "answer.wav")) as answer:
+                        seconds = round(answer.getnframes() / answer.getframerate(), 2)
+                    if args.save_audio:
+                        (args.save_audio / f"{index:02d}-系統回答-{expected_intent}.wav").write_bytes(speech.content)
+                rows.append(
+                    {
+                        "spoken": text,
+                        "expected_intent": expected_intent,
+                        "transcription_http": response.status_code,
+                        "transcript": heard,
+                        "transcript_exact": _plain(heard) == _plain(text),
+                        "status": result.get("status"),
+                        "intent": (result.get("intent") or {}).get("intent"),
+                        "display_text": result.get("display_text"),
+                        "speech_http": speech.status_code,
+                        "speech_seconds": seconds,
+                    }
+                )
+    finally:
+        client.delete(f"/v1/scenes/{scene['scene_id']}")
+        client.close()
     args.output.mkdir(parents=True, exist_ok=True)
     summary = {
         "capabilities": capabilities,
@@ -113,7 +129,7 @@ def main() -> None:
         "phrases": len(rows),
         "transcript_exact": sum(row["transcript_exact"] for row in rows),
         "answered_as_heard": sum(row["status"] in {"answered", "no_visible_intersection"} for row in rows),
-        "speech_ok": sum(row["speech_http"] == 200 for row in rows),
+        "speech_ok": sum(bool(row["speech_seconds"]) for row in rows),
         "rows": rows,
     }
     (args.output / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1) + "\n")

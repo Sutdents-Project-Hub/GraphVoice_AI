@@ -1,6 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const baseURL = "http://127.0.0.1:3215";
+const demo = process.env.GRAPHVOICE_TEST_DEMO === "1";
+const baseURL = demo ? "http://127.0.0.1:3216" : "http://127.0.0.1:3215";
+if (demo) process.env.NEXT_PUBLIC_API_BASE_URL = "http://127.0.0.1:8101";
 
 export default defineConfig({
   testDir: "./e2e",
@@ -18,7 +20,7 @@ export default defineConfig({
   projects: [
     { name: "desktop-chrome", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },
   ],
-  webServer: {
+  webServer: demo ? undefined : {
     command: "node_modules/.bin/next dev --hostname 127.0.0.1 --port 3215",
     url: baseURL,
     reuseExistingServer: !process.env.CI,

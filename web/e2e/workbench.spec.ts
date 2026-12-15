@@ -84,7 +84,7 @@ test("DELETE 服務中斷時仍清除本頁資料並告知後端暫存狀態未�
       await route.fulfill({
         status: 503,
         contentType: "application/json",
-        headers: { "Access-Control-Allow-Origin": "http://127.0.0.1:3215" },
+        headers: { "Access-Control-Allow-Origin": new URL(page.url()).origin },
         body: JSON.stringify({ error: { code: "PROVIDER_UNAVAILABLE", message: "測試中的暫時中斷", request_id: "e2e", retryable: true } }),
       });
     } else await route.continue();
