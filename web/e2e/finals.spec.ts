@@ -57,6 +57,7 @@ test("練習頁改截距後上傳同名的正常與錯刻度圖片，分別得�
   await page.getByRole("button", { name: "清除所有資料" }).click();
   expect(await upload(altered)).toMatchObject({ reason_codes: expect.arrayContaining(["X_TICK_RESIDUAL"]) });
   await expect(page.locator(".reason-list")).toContainText("刻度");
+  await expect(page.locator("#scene-title")).toHaveAccessibleDescription(/刻度/);
   await expect(page.locator("#question-input, .answer-card, #exploration-step")).toHaveCount(0);
 });
 

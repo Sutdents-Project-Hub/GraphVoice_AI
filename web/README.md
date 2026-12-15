@@ -36,3 +36,9 @@ Playwright 測試使用本機 Google Chrome，並連到已啟動的 FastAPI，�
 `e2e/visual-quality.spec.ts` 以 1440、1024、768 和 390 CSS px 走查選圖、解析、回答、教師核對、證據、評測、清除對話框與拒答。每次執行會在 `test-results/visual/` 保存截圖。其他端對端測試涵蓋 320 CSS px、200% 縮放、鍵盤操作及 axe。真人螢幕閱讀器與視障學生驗收請參考 [無障礙驗證](../docs/accessibility-ux.md)。
 
 API 型別由 Pydantic OpenAPI 生成。更新後端契約後，在此目錄執行 `pnpm generate:api` 並檢查 `lib/openapi.ts` 的差異。瀏覽器測試環境與限制見 [無障礙驗證](../docs/accessibility-ux.md)。編譯產物、瀏覽器測試產物及環境設定均可在本機重建。
+
+### Mac 展示與輔助操作
+
+在安裝完成的 Mac 建置後由根目錄啟動 `./開啟展示.command --serve`，另在 web 執行 `GRAPHVOICE_TEST_DEMO=1 pnpm test:e2e`。此模式使用已啟動的 3216 和 8101。用 localhost:3216 開啟時會先導向 127.0.0.1。只有 `http://127.0.0.1:3216` 這個來源固定連到本機 8101，其他來源沿用 NEXT_PUBLIC_API_BASE_URL 或 8100。一般測試預設仍用 3215。
+
+重錄須重新確認，清空逐字稿可留在原欄位重打。拒答時圖名連結原因，聽圖載入失敗可從同一標題重試。詳見[操作驗收](../docs/operation-test-log.md#12-月-15-日整合驗收)。

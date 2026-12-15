@@ -121,16 +121,18 @@ export function Trace({ sceneId, lines, bounds, controls, onListen, onPosition, 
     advance(next);
   }
 
-  if (!points?.length) return <div className="exploration-panel">
+  const heading = <h4 id="exploration-title" tabIndex={-1}>沿 x 軸比較兩條線</h4>;
+  if (!points?.length) return <section className="exploration-panel" aria-labelledby="exploration-title">
+    <div className="subsection-heading">{heading}</div>
     <p role="status">{message || (points ? "兩條線缺少可共同探索的區間。" : "正在核對兩條線的可見位置…")}</p>
-    {message && <button className="text-button" onClick={() => { setMessage(""); setAttempt(attempt + 1); }}>重新讀取</button>}
-  </div>;
+    {message && <button className="text-button" onClick={() => { document.getElementById("exploration-title")?.focus(); setMessage(""); setAttempt(attempt + 1); }}>重新讀取</button>}
+  </section>;
   const point = points[index];
   const last = points.length - 1;
   const muted = points.filter(row => !row.comparison?.higher || row.status !== "answered").length;
   return <section className="exploration-panel" aria-labelledby="exploration-title">
     <div className="subsection-heading">
-      <h4 id="exploration-title" tabIndex={-1}>沿 x 軸比較兩條線</h4>
+      {heading}
       <button type="button" className="quiet-button" disabled={blocked || muted === points.length}
         onClick={() => auto ? stop() : move(0, true)}>
         <Icon name={auto ? "stop" : "play"} />{auto ? "停止播放走勢" : "聽兩線走勢"}
@@ -159,7 +161,7 @@ export function Trace({ sceneId, lines, bounds, controls, onListen, onPosition, 
     <details className="trace-table">
       <summary>查看共同可見段的 {points.length} 個取樣位置</summary>
       <p className="microcopy">只取最長的共同可見段內側。兩線接近時，請用交點問題另行驗算。</p>
-      <ol>{points.map(row => <li key={row.x}>{row.display_text}</li>)}</ol>
+      <ol>{points.map((row, i) => <li key={row.x} aria-current={i === index ? "step" : undefined}>{row.display_text}</li>)}</ol>
     </details>
   </section>;
 }

@@ -194,7 +194,7 @@ button:disabled {
   padding-block: 56px 48px;
 }
 .hero h1 { margin-block-start: 8px; font-size: clamp(36px, 4.25vw, 64px); line-height: 1.16; }
-.hero-intro { margin-block-start: 16px; max-inline-size: 26em; color: var(--text-2); font-size: 18px; }
+.hero-intro { text-wrap: balance; margin-block-start: 16px; max-inline-size: 26em; color: var(--text-2); font-size: 18px; }
 .hero-note { margin-block-start: 12px; max-inline-size: 32em; color: var(--text-3); font-size: 14px; }
 .hero-note .icon { color: var(--ink); }
 .hero-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: 24px; }
@@ -364,9 +364,11 @@ input[type="checkbox"] { width: 20px; height: 20px; margin: 0; flex: 0 0 20px; a
 }
 .previous-answers .answer-card { margin-bottom: 12px; }
 .trace-table ol { padding-inline-start: 24px; font-size: 15px; }
-.trace-table li { margin-block: 8px; }
 .trace-table, .exploration-panel, .question-area > *, .answer-card { min-width: 0; overflow-wrap: anywhere; }
-#question-input, #exploration-title, #teacher-title { scroll-margin-block-start: 24px; }
+#scene-title, #question-input, #exploration-title, #teacher-title, #transcript-input { scroll-margin-block-start: 48px; }
+:is(#scene-title, #exploration-title, #teacher-title):focus-visible { border-radius: 4px; outline-offset: 4px; }
+.study-grid .trace-table li { padding: 8px; margin: 0; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.trace-table li[aria-current] { background: var(--ink-soft); color: var(--ink-strong); font-weight: 600; }
 .graph-frame {
   display: grid;
   place-items: center;
@@ -474,10 +476,10 @@ legend { padding-inline: 4px; font-size: 15px; font-weight: 600; }
 .summary-skeleton span { height: 44px; background: var(--surface-2); border-radius: var(--radius-sm); }
 .summary-skeleton span:first-child { width: 56%; }
 .reason-list {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  overflow-wrap: anywhere;
   align-items: center;
-  gap: 8px 12px;
+  gap: 4px;
   margin: 0 var(--card-padding) var(--card-padding);
   padding: 12px 16px;
   border-radius: var(--radius-sm);
@@ -572,14 +574,15 @@ textarea { resize: vertical; }
 .exploration-panel h4, .audio-heading h4 { margin-top: 4px; }
 .exploration-controls { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: end; gap: 8px; }
 .exploration-controls .quiet-button { padding: 0; }
-.exploration-range { display: grid; color: var(--text-2); font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.exploration-range input { width: 100%; min-height: 44px; margin: 0; accent-color: var(--ink); border-radius: var(--radius-sm); }
+.exploration-range { display: grid; grid-template-columns: minmax(0, 1fr); color: var(--text-2); font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.exploration-range input { min-width: 0; width: 100%; min-height: 44px; margin: 0; accent-color: var(--ink); border-radius: var(--radius-sm); }
 .exploration-options, .audio-controls, .transcript-confirm, .answer-actions {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
 }
+.exploration-panel .exploration-readout { border-inline-start: 4px solid var(--ink); font-variant-numeric: tabular-nums; }
 .exploration-readout, .comparison-view {
   padding: 12px;
   border: 1px solid var(--line);
@@ -594,6 +597,7 @@ textarea { resize: vertical; }
 .comparison-view dd { font-variant-numeric: tabular-nums; }
 .audio-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 8px; }
 .audio-heading p:not(.eyebrow) { max-width: 48em; margin-top: 4px; color: var(--text-3); font-size: 14px; }
+.audio-controls button[aria-disabled="true"] { cursor: not-allowed; color: var(--text-3); background: var(--surface-2); border-color: var(--line); }
 .audio-clock { padding: 4px 8px; border-radius: var(--radius-sm); color: var(--text-2); background: var(--paper); font-size: 14px; white-space: nowrap; }
 .recording-button { border-color: var(--error); color: var(--error); background: var(--error-soft); }
 .recording-button:hover:not(:disabled) { border-color: var(--error); background: var(--error-soft); }
@@ -803,6 +807,11 @@ td.tabular-nums { text-align: right; }
   .brand { font-size: 17px; }
   .brand-lockup small { padding-inline-start: 0; }
   .reason-list { padding-inline: 12px; }
+  .audio-tools, .exploration-panel { padding: 12px; }
+  .transcript-panel .small-primary, .transcript-confirm .small-primary { white-space: normal; max-width: 100%; }
+  .question-entry .primary-button { justify-self: stretch; }
+  .study-grid .suggestion { width: 100%; }
+  .hero-actions > button { flex: 1 1 auto; }
 }
 @media (max-width: 359px) {
   :root { --gutter: 12px; --card-padding: 12px; }

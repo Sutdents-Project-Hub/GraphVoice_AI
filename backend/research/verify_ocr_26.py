@@ -18,8 +18,8 @@ def check(ok: bool, message: str) -> None:
         raise ValueError(message)
 
 
-def rows(name: str) -> dict[str, bool]:
-    run = DATA / name
+def rows(name: str, root: Path = DATA) -> dict[str, bool]:
+    run = root / name
     summary = json.loads((run / "summary.json").read_text())
     for filename, expected in summary["output_hashes"].items():
         path = run / filename
@@ -38,9 +38,9 @@ def rows(name: str) -> dict[str, bool]:
     return correct
 
 
-def compare(before: str, after: str) -> None:
-    old, new = rows(before), rows(after)
-    a, b = [json.loads((DATA / name / "manifest.json").read_text()) for name in (before, after)]
+def compare(before: str, after: str, root: Path = DATA) -> None:
+    old, new = rows(before, root), rows(after, root)
+    a, b = [json.loads((root / name / "manifest.json").read_text()) for name in (before, after)]
     check(old.keys() == new.keys() and a["dataset"] == b["dataset"], "不同題組不可配對")
     pairs = Counter((old[q], new[q]) for q in old)
     print(f"新增答對 {pairs[False, True]}，原本答對而本次沒答對 {pairs[True, False]}")

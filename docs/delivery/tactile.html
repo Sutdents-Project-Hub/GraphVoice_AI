@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>摸得到的交點｜GraphVoice 課堂教具</title>
+<style>
+@page{size:A4;margin:0}
+*{box-sizing:border-box}
+body{margin:0;background:#edf1fb;color:#122446;font:17px/1.5 "Helvetica Neue","PingFang TC",system-ui,sans-serif}
+nav,article{max-width:210mm;margin:20px auto;background:white;padding:5%}
+nav{display:flex;gap:16px;flex-wrap:wrap;align-items:center;padding:16px}
+button,a{font:inherit;color:#193998;font-weight:650;padding:8px}
+button{background:#2443b8;color:white;border:none;border-radius:8px;cursor:pointer}
+:focus-visible{outline:3px solid #ae3d13;outline-offset:3px}
+header{display:flex;justify-content:space-between;border-top:4px solid #2443b8;padding-top:8px;color:#2443b8;font-weight:700;letter-spacing:.04em}
+h1,h2,p{margin:0}
+h1{font-size:clamp(24px,4vw,38px);margin:.4em 0 .1em}
+p{margin:.25em 0 .5em;text-wrap:pretty}
+svg{display:block;width:100%;height:auto;margin:auto}
+.legend{display:flex;flex-wrap:wrap;gap:6px 24px;justify-content:center;font-weight:700}
+.a{color:#b43a12}.b{color:#125995}
+h2{font-size:21px;color:#2142a4}
+.steps{border-top:1px solid #a3b4dc;margin-top:16px;padding-top:12px}
+.card{display:grid;grid-template-columns:53% 1fr;gap:6%;align-items:center;border:1px dashed #64759b;padding:10px;margin:18px 0}
+.card strong{font-size:26px;color:#2443b8}
+.rule{display:inline-block;width:50mm;max-width:100%;border:solid #142958;border-width:0 1px 2px;text-align:center;font-size:14px}
+@media screen and (max-width:550px){.card{display:block}header{font-size:14px}}
+@media print{
+ body{background:white;font-size:4.5mm;line-height:1.45;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ nav{display:none}
+ article{width:210mm;margin:0;padding:12mm 14mm;break-after:page}
+ article:last-child{break-after:auto}
+ h1{font-size:9mm}
+ h2{font-size:5.5mm}
+ #board svg{width:166mm}
+ .card{height:96mm;margin:5mm 0;padding:3mm;gap:4%}
+ .card p{font-size:4.2mm}
+}
+</style>
+<nav aria-label="教具操作"><button onclick="window.print()">列印兩頁 A4</button>
+<a href="graph-lab.html#tactile">下載同題 PNG 與記錄實驗</a><a href="classroom.html">教學手冊</a></nav>
+<main>
+<article>
+<header><span>GraphVoice_AI</span><span>01　觸覺圖板</span></header>
+<h1>從左往右，哪條線會超過另一條？</h1>
+<p>這是另一道練習題。沿兩條線分別摸一次，再用手指找到交會處。</p>
+<div class="legend"><span class="a">●　A　光滑細繩　y = 0.5x − 1</span><span class="b">■　B　粗編毛線　y = −0.5x + 1</span></div>
+<div id="board"></div>
+<div class="steps">
+<h2>組裝與試摸</h2>
+<p>將圖紙固定在硬紙板上。依端點形狀對齊兩種線材，分別固定在紙板背面。在下緣每個刻度貼一顆凸點，下緣 x = 0 處貼兩顆。請勿使用尖銳物。</p>
+<p>先讓體驗者摸兩種材質、確認方向，再比對左右兩側的高低。請勿先標出答案。</p>
+</div>
+</article>
+<article>
+<header><span>GraphVoice_AI</span><span>02　對照圖卡</span></header>
+<h1>線沒變，兩張圖都能相信嗎？</h1>
+<p>沿虛線剪下兩張卡。請同學指出差異，再將對應的原始 PNG 逐張交給工作台。</p>
+<div class="card"><div id="first"></div><div><strong>圖卡 01</strong><p>線 A 每向右兩格就上升一格，線 B 則下降一格。兩條線在什麼位置相交？</p><p>手算後再聽答案。<br>交點（　　　，　　　）</p></div></div>
+<div class="card"><div id="second"></div><div><strong>圖卡 02</strong><p>只看左右兩端，能發現問題嗎？檢查中間的刻度，再預測系統會怎麼回答。</p><p>我找到的矛盾<br>___________________</p></div></div>
+<p>離線實驗頁選 a = −1、b = 1。下載兩張圖，保留原尺寸，不拍攝圖卡。圖卡與 PNG 使用同一組方程式，標示與比例依用途調整。</p>
+<div class="rule">原尺寸 50 mm</div>
+</article>
+</main>
+<script>
+function plot(id, fault) {
+  const lines = [];
+  for(let n=-6;n<=6;n+=2) {
+    const x=80+(6+n)*50, y=636-(6+n)*50;
+    lines.push('<path d="M'+x+' 36v600M80 '+y+'h600" stroke="#bdcbe3" stroke-width="2"/>',
+      '<text x="'+x+'" y="689">'+(fault && n===0 ? 1 : n)+'</text>',
+      '<text x="38" y="'+(y+12)+'">'+n+'</text>');
+  }
+  const name = id==='board' ? '座標圖。觸覺圖板沿兩線安裝線材。' :
+    '兩軸範圍負六到六。x 軸由左至右標示負六、負四、負二、'+(fault?'一':'零')+'、二、四、六。';
+  document.getElementById(id).innerHTML =
+    '<svg role="img" aria-label="'+name+'" viewBox="0 0 766 716" xmlns="http://www.w3.org/2000/svg" text-anchor="middle" font-size="35" fill="#142754">'+
+    lines.join('')+
+    '<rect x="80" y="36" width="600" height="600" fill="none" stroke="#283c62" stroke-width="4"/>'+
+    '<text x="730" y="680">x</text><text x="37" y="102">y</text>'+
+    '<g fill="#bc401c"><path d="M80 536L680 236" stroke="#df501e" stroke-width="10"/><circle cx="80" cy="536" r="14"/><circle cx="680" cy="236" r="14"/><text x="727" y="248">A</text></g>'+
+    '<g fill="#125995"><path d="M80 136L680 436" stroke="#1769aa" stroke-width="10"/><rect x="67" y="123" width="26" height="26"/><rect x="667" y="423" width="26" height="26"/><text x="727" y="448">B</text></g></svg>';
+}
+plot("board",false);
+plot("first",false);
+plot("second",true);
+</script>
+</html>

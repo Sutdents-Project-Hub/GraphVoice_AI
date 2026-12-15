@@ -151,6 +151,10 @@
   byId("normal").onclick = () => save(false);
   byId("fault").onclick = () => save(true);
   byId("a").onchange = byId("b").onchange = update;
+  if (location.hash === "#tactile") {
+    byId("a").value = "−1";
+    byId("b").value = "1";
+  }
   update();
 </script>
 </html>

@@ -204,7 +204,7 @@ export default function Workbench() {
     { display_name: "線 B", color_hex: DEFAULT_LINE_COLORS[1], x1: "", y1: "", x2: "", y2: "" },
   ]);
   const [audioDraft, setAudioDraft] = useState<Blob>();
-  const [transcript, setTranscript] = useState("");
+  const [transcript, setTranscript] = useState<string>();
   const [transcriptHints, setTranscriptHints] = useState<string[]>([]);
   const [transcriptConfirmed, setTranscriptConfirmed] = useState(false);
   const [recording, setRecording] = useState(false);
@@ -228,14 +228,12 @@ export default function Workbench() {
   const epoch = useRef(0);
   const microphoneRequestId = useRef(0);
   const speechRunId = useRef(0);
-  const recordingEpochRef = useRef(0);
   const controllers = useRef(new Map<string, AbortController>());
   const sceneRef = useRef<string | undefined>(undefined);
   const previewRef = useRef<string | undefined>(undefined);
   const evidenceUrlsRef = useRef<Record<string, string>>({});
   const recorderRef = useRef<MediaRecorder | undefined>(undefined);
   const streamRef = useRef<MediaStream | undefined>(undefined);
-  const chunksRef = useRef<Blob[]>([]);
   const recordTimerRef = useRef<number | undefined>(undefined);
   const playerRef = useRef<HTMLAudioElement | undefined>(undefined);
   const audioUrlRef = useRef<string | undefined>(undefined);
@@ -283,43 +281,26 @@ export default function Workbench() {
   const stopRecorder = useCallback((discard: boolean) => {
     window.clearInterval(recordTimerRef.current);
     recordTimerRef.current = undefined;
-    const stoppedEpoch = recordingEpochRef.current;
-    const stoppedStream = streamRef.current;
     const recorder = recorderRef.current;
-    recorderRef.current = undefined;
     if (discard) {
+      recorderRef.current = undefined;
+      if (recorder) {
+        recorder.ondataavailable = null;
+        recorder.onstop = null;
+      }
       setRecording(false);
       setAudioDraft(undefined);
       setTranscriptConfirmed(false);
-      chunksRef.current = [];
     }
-    if (recorder && recorder.state !== "inactive") {
-      recorder.ondataavailable = (event) => {
-        if (event.data.size && !discard) chunksRef.current.push(event.data);
-      };
-      recorder.onstop = () => {
-        stoppedStream?.getTracks().forEach((track) => track.stop());
-        if (streamRef.current === stoppedStream) streamRef.current = undefined;
-        if (stoppedEpoch !== epoch.current) return;
-        setRecording(false);
-        if (!discard) {
-          const blob = new Blob(chunksRef.current, { type: recorder.mimeType || "audio/webm" });
-          if (blob.size) {
-            setAudioDraft(blob);
-            setAudioMessage("錄音已停止，尚未送出。閱讀轉寫服務資訊並確認後再送出。");
-          } else setAudioMessage("沒有收到錄音內容，請再試一次或改用文字輸入。");
-        } else {
-          chunksRef.current = [];
-          setAudioDraft(undefined);
-          setAudioMessage("錄音已取消，內容已清除。");
-        }
-      };
-      recorder.stop();
-    } else {
-      streamRef.current?.getTracks().forEach((track) => track.stop());
-      streamRef.current = undefined;
+    if (recorder && recorder.state !== "inactive") recorder.stop();
+    else if (!discard) {
+      // A disconnected device may already be inactive. Let a queued final
+      // data event finish the draft, but don't leave the stop button stuck.
       setRecording(false);
+      setAudioMessage("錄音裝置已停止。若未收到內容，請重新錄音或改用文字。");
     }
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    streamRef.current = undefined;
   }, []);
 
   const resetAudio = useCallback(() => {
@@ -327,7 +308,7 @@ export default function Workbench() {
     controllers.current.get("transcription")?.abort();
     if (recorderRef.current || streamRef.current) stopRecorder(true);
     setAudioDraft(undefined);
-    setTranscript("");
+    setTranscript(undefined);
     setTranscriptHints([]);
     setTranscriptConfirmed(false);
     setAudioMessage("");
@@ -339,6 +320,12 @@ export default function Workbench() {
   }, []);
 
   useEffect(() => {
+    if (window.location.origin === "http://localhost:3216") {
+      const demo = new URL(window.location.href);
+      demo.hostname = "127.0.0.1";
+      window.location.replace(demo.href);
+      return;
+    }
     const controller = new AbortController();
     void Promise.all([health(controller.signal), getCapabilities(controller.signal), getExamples(controller.signal)])
       .then((values) => {
@@ -527,6 +514,7 @@ export default function Workbench() {
     stopAudio();
     setCursor(undefined);
     setError("");
+    setAllowProviderForQuestion(false);
     setBusy("正在根據已檢查的圖表資料計算…");
     const currentEpoch = epoch.current;
     const controller = beginRequest("question");
@@ -685,37 +673,45 @@ export default function Workbench() {
       streamRef.current = stream;
       const preferred = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"].find((type) => MediaRecorder.isTypeSupported(type));
       const recorder = new MediaRecorder(stream, preferred ? { mimeType: preferred } : undefined);
-      chunksRef.current = [];
+      // Keep each recording's data and consent separate, even if stop events arrive late.
+      const chunks: Blob[] = [];
       recorderRef.current = recorder;
-      recordingEpochRef.current = currentEpoch;
-      recorder.ondataavailable = (event) => { if (event.data.size) chunksRef.current.push(event.data); };
+      recorder.ondataavailable = (event) => { if (event.data.size) chunks.push(event.data); };
       recorder.onstop = () => {
         stream.getTracks().forEach((track) => track.stop());
+        if (recorderRef.current !== recorder || currentEpoch !== epoch.current) return;
+        window.clearInterval(recordTimerRef.current);
         streamRef.current = undefined;
         recorderRef.current = undefined;
         setRecording(false);
-        const blob = new Blob(chunksRef.current, { type: recorder.mimeType || "audio/webm" });
-        chunksRef.current = [];
+        const blob = new Blob(chunks, { type: recorder.mimeType || "audio/webm" });
         if (blob.size) {
           setAudioDraft(blob);
-          setAudioMessage("錄音已停止。閱讀轉寫服務資訊並確認後再送出。");
-        }
+          setAudioMessage("錄音已停止，尚未送出。閱讀轉寫服務資訊並確認後再送出。");
+        } else setAudioMessage("沒有收到錄音內容，請再試一次或改用文字輸入。");
       };
       recorder.start();
+      setTranscript(undefined);
+      setTranscriptHints([]);
+      setAudioDraft(undefined);
+      setTranscriptConfirmed(false);
       setRecording(true);
       setRecordSeconds(0);
+      const started = performance.now();
       recordTimerRef.current = window.setInterval(() => {
-        setRecordSeconds((seconds) => {
-          if (seconds >= 29) stopRecorder(false);
-          return Math.min(seconds + 1, 30);
-        });
+        const seconds = Math.round((performance.now() - started) / 1000);
+        setRecordSeconds(Math.min(seconds, 30));
+        if (seconds >= 30) stopRecorder(false);
       }, 1000);
       setAudioBusy("");
       setAudioMessage("正在錄音，最長 30 秒。停止後可確認是否送出逐字稿轉換。");
     } catch {
       if (currentEpoch === epoch.current && requestId === microphoneRequestId.current) {
         setAudioBusy("");
-        setAudioMessage("無法取得麥克風權限；請允許麥克風，或直接使用文字輸入。");
+        recorderRef.current = undefined;
+        streamRef.current?.getTracks().forEach(track => track.stop());
+        streamRef.current = undefined;
+        setAudioMessage("無法開始錄音，請檢查麥克風權限或改用文字輸入。");
       }
     }
   }
@@ -754,6 +750,7 @@ export default function Workbench() {
   }
 
   function useTranscript() {
+    if (!transcript?.trim()) return;
     fillQuestion(transcript);
     setAudioMessage("逐字稿已帶入問題欄；請檢查後再按「送出問題」。");
   }
@@ -1063,7 +1060,7 @@ export default function Workbench() {
             <div className="scene-heading">
               <div className="scene-title-group">
                 <p className="eyebrow"><Icon name="ruler" />目前圖表</p>
-                <h3 id="scene-title" tabIndex={-1} ref={sceneHeading} aria-describedby="scene-info">{previewName}</h3>
+                <h3 id="scene-title" tabIndex={-1} ref={sceneHeading} aria-describedby={reasons.length ? "scene-info scene-reasons" : "scene-info"}>{previewName}</h3>
                 <div className="scene-tags" id="scene-info">
                   <span className={`status-tag ${text(quality?.status)}`}><Icon name={quality?.status === "ready" ? "check" : scene ? "warning" : "info"} />{scene ? qualityLabel(scene) : "等待解析"}</span>
                   {scene && <span className="mode-tag">{text(scene.input_mode) === "teacher_prepared" ? "教師核對模式" : "自動解析模式"}</span>}
@@ -1096,7 +1093,10 @@ export default function Workbench() {
               </div>
               {!ready && (scene ? <SceneSummary scene={scene} onTeacher={openTeacherPicker} teacherOpen={teacherOpen} /> : <div className="summary-skeleton" aria-label="等待分析完成"><span/><span/><span/><span/></div>)}
 
-            {scene && reasons.length > 0 && <div className={`reason-list ${quality?.status === "rejected" ? "reason-error" : ""}`} aria-label="解析限制"><strong className="icon-label"><Icon name="warning" />需要留意</strong>{reasons.map((reason) => <span key={reason}>{reasonLabel(reason)}</span>)}</div>}
+            {scene && reasons.length > 0 && <div className={`reason-list ${quality?.status === "rejected" ? "reason-error" : ""}`} role="group" aria-label="解析限制">
+              <strong className="icon-label"><Icon name="warning" />需要留意</strong>
+              <div id="scene-reasons">{reasons.map((reason) => <p key={reason}>{reasonLabel(reason)}</p>)}</div>
+            </div>}
 
             {scene && ready && (
               <section className="question-area" aria-labelledby="question-title">
@@ -1527,16 +1527,54 @@ function AnswerCard({ result, scene, speechCapability, speechConsent, onSpeechCo
 }
 
 function AudioTools({ recording, recordSeconds, audioDraft, transcript, transcriptHints, transcriptConfirmed, audioMessage, audioBusy, transcriptionCapability, onStart, onStop, onCancel, onConfirm, onSend, onTranscript, onUseTranscript }: {
-  recording: boolean; recordSeconds: number; audioDraft: Blob | undefined; transcript: string; transcriptHints: string[]; transcriptConfirmed: boolean; audioMessage: string; audioBusy: string;
+  recording: boolean; recordSeconds: number; audioDraft: Blob | undefined; transcript: string | undefined; transcriptHints: string[]; transcriptConfirmed: boolean; audioMessage: string; audioBusy: string;
   transcriptionCapability: string;
   onStart: () => void; onStop: () => void; onCancel: () => void; onConfirm: (checked: boolean) => void; onSend: () => void; onTranscript: (value: string) => void; onUseTranscript: () => void;
 }) {
   const sourceDisclosure = transcriptionCapability === "openai"
-    ? "目前語音轉寫能力標示為 OpenAI；勾選確認後，錄音會傳給該外部服務。"
+    ? "勾選並送出後，錄音會傳給外部服務 OpenAI 轉成文字。"
     : transcriptionCapability === "local_whisper"
-      ? "目前語音轉寫能力標示為本機 Whisper；錄音會送至本機分析服務。"
+      ? "確認後才會將錄音送至本機 Whisper 轉成文字。"
       : "目前沒有可用的語音轉寫服務；請直接使用文字輸入。";
-  return <section className="audio-tools" aria-labelledby="audio-title"><div className="audio-heading"><div><p className="eyebrow"><Icon name="ruler" />錄音提問</p><h4 id="audio-title">語音輸入</h4><p>錄音需由你主動開始與確認；文字輸入一直可用。{sourceDisclosure}</p></div><span className="audio-clock" aria-live="off">{recording ? `${String(Math.floor(recordSeconds / 60)).padStart(2, "0")}:${String(recordSeconds % 60).padStart(2, "0")}` : "最長 00:30"}</span></div><div className="audio-controls">{!recording ? <><button type="button" className="quiet-button" onClick={onStart} disabled={Boolean(audioBusy) || transcriptionCapability === "unavailable"}><Icon name="microphone" />開始錄音</button>{audioBusy === "requesting-microphone" && <button type="button" className="text-button" onClick={onCancel}>取消麥克風請求</button>}</> : <><button type="button" className="quiet-button recording-button" onClick={onStop}><Icon name="stop" />停止錄音</button><button type="button" className="text-button" onClick={onCancel}>取消並清除錄音</button></>}</div>{audioDraft && <div className="transcript-confirm"><label><input type="checkbox" checked={transcriptConfirmed} onChange={(event) => onConfirm(event.target.checked)} /><span>我已閱讀上方轉寫服務資訊，並確認將這段錄音送出轉成文字。</span></label><button type="button" className="text-button" onClick={onCancel}>丟棄錄音</button><button type="button" className="small-primary" disabled={!transcriptConfirmed || Boolean(audioBusy)} onClick={onSend}>{audioBusy === "transcribing" ? "轉寫中…" : "確認並轉成文字"}</button></div>}{transcript && <div className="transcript-panel"><label htmlFor="transcript-input">可編輯逐字稿</label><textarea id="transcript-input" rows={2} value={transcript} onChange={(event) => onTranscript(event.target.value)} /><p className="microcopy">請特別確認負號、小數與線名，再決定是否帶入問題欄。</p>{transcriptHints.length > 0 && <p className="transcript-hints">建議核對：{transcriptHints.join("、")}</p>}<button type="button" className="small-primary" onClick={onUseTranscript}>帶入問題欄，檢查後再送出</button></div>}{audioMessage && <p className="audio-message" role="status" aria-live="polite">{audioMessage}</p>}</section>;
+  return <section className="audio-tools" aria-labelledby="audio-title">
+    <div className="audio-heading">
+      <div>
+        <p className="eyebrow"><Icon name="ruler" />錄音提問</p>
+        <h4 id="audio-title">語音輸入</h4>
+        <p id="audio-disclosure">{sourceDisclosure}</p>
+      </div>
+      <span className="audio-clock" aria-live="off">{recording ? `00:${String(recordSeconds).padStart(2, "0")}` : "最長 00:30"}</span>
+    </div>
+    <div className="audio-controls">
+      <button type="button" className={recording ? "quiet-button recording-button" : "quiet-button"}
+        onClick={() => { if (recording) onStop(); else if (!audioBusy) onStart(); }}
+        disabled={transcriptionCapability === "unavailable"}
+        aria-disabled={Boolean(audioBusy) || transcriptionCapability === "unavailable"}
+        aria-describedby="audio-disclosure">
+        <Icon name={recording ? "stop" : "microphone"} />{recording ? "停止錄音" : audioDraft ? "重新錄音" : "開始錄音"}
+      </button>
+      {audioBusy === "requesting-microphone" && <button type="button" className="text-button" onClick={onCancel}>取消麥克風請求</button>}
+      {recording && <button type="button" className="text-button" onClick={onCancel}>取消並清除錄音</button>}
+    </div>
+    {audioDraft && <div className="transcript-confirm">
+      <label>
+        <input type="checkbox" checked={transcriptConfirmed} aria-describedby="audio-disclosure" onChange={(event) => onConfirm(event.target.checked)} />
+        <span>我已閱讀上方轉寫服務資訊，並確認將這段錄音送出轉成文字。</span>
+      </label>
+      <button type="button" className="text-button" onClick={onCancel}>丟棄錄音</button>
+      <button type="button" className="small-primary" disabled={!transcriptConfirmed || Boolean(audioBusy)} onClick={onSend}>
+        {audioBusy === "transcribing" ? "轉寫中…" : "確認並轉成文字"}
+      </button>
+    </div>}
+    {transcript !== undefined && <div className="transcript-panel">
+      <label htmlFor="transcript-input">可編輯逐字稿</label>
+      <textarea id="transcript-input" rows={2} value={transcript} aria-describedby="transcript-help" onChange={(event) => onTranscript(event.target.value)} />
+      <p id="transcript-help" className="microcopy">請特別確認負號、小數與線名，再決定是否帶入問題欄。</p>
+      {transcriptHints.length > 0 && <p className="transcript-hints">建議核對：{transcriptHints.join("、")}</p>}
+      <button type="button" className="small-primary" disabled={!transcript.trim()} onClick={onUseTranscript}>帶入問題欄，檢查後再送出</button>
+    </div>}
+    {audioMessage && <p className="audio-message" role="status" aria-live="polite">{audioMessage}</p>}
+  </section>;
 }
 
 function TickEditor({ title, rows, axis, onChange }: { title: string; rows: TickDraft[]; axis: "x" | "y"; onChange: (axis: "x" | "y", index: number, key: keyof TickDraft, value: string) => void }) {

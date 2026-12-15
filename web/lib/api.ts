@@ -10,7 +10,11 @@ export type TracePoint = components["schemas"]["TracePoint"];
 export type EvaluationSummary = components["schemas"]["EvaluationSummary"];
 export type TeacherInput = components["schemas"]["TeacherInput"];
 
-const API_BASE = (process.env.NEXT_PUBLIC_API_BASE_URL || "http://127.0.0.1:8100").replace(/\/$/, "");
+// The same production build can run beside Docker. Only the dedicated local
+// demo origin uses the Mac backend, even when NEXT_PUBLIC_* was baked in.
+const API_BASE = typeof window !== "undefined" && window.location.origin === "http://127.0.0.1:3216"
+  ? "http://127.0.0.1:8101"
+  : (process.env.NEXT_PUBLIC_API_BASE_URL || "http://127.0.0.1:8100").replace(/\/$/, "");
 
 export class ApiError extends Error {
   readonly status: number;

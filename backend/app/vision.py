@@ -165,11 +165,17 @@ def _dense_ink(gray: np.ndarray[Any, Any], cross: CrossAxes, evidence: list[Evid
     rows = gray[y:cross.y + 71]
     baseline = np.median(rows, axis=1)[:, None]
     ruling = baseline < 250
+    dark_ruling = (baseline < 160) & (rows < 160)
     contrast = (ruling & (baseline - rows > 34)).astype(np.uint8)
     bars = cv2.morphologyEx(contrast, cv2.MORPH_OPEN, np.ones((1, 9), np.uint8))
     gray[gray >= 123] = 255
     restored = cv2.morphologyEx(rows, cv2.MORPH_OPEN, np.ones((5, 1), np.uint8))
     rows[:] = np.where(bars, 50, np.where(ruling, restored, rows))
+    # A faint bar only becomes visible after the first vertical pass.
+    # Reconnect it to ink up to two pixels away, only where the original
+    # pixels and their row both show a dark ruling, never across white.
+    joined = cv2.morphologyEx(rows, cv2.MORPH_OPEN, np.ones((3, 1), np.uint8))
+    rows[:] = np.where(dark_ruling & (rows == 255), joined, rows)
 
     # Two neighboring labels can be overprinted on the shared origin.
     # Identify a single tall, overlapping ink cluster, before reading

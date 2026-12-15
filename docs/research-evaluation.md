@@ -396,3 +396,41 @@ D=$(mktemp -d)
 轉存仍會造成明顯退步。三批各用原始圖轉換，沒有將多個條件串接。這組與 Matematica C3 的 30/36 題分母不同，不可合併。追加變體評測後未再調整辨識。
 
 現場面板改讀 fresh-before 與 fresh-patch。封存後端程式清單中，只有負責呈現舊報告的 app/evaluation_summary.py 在驗收時改動。vision.py、intent.py、math_engine.py 和其他凍結來源均與 fresh-patch 一致。舊封存維持原樣。若要完整復原 2.6.1 推論時的環境，請在獨立 backend 副本目錄套用 `patch -s app/evaluation_summary.py < research/evidence/ocr-26-20261213/restore-panel.patch` 後核對清單。原始的變體腳本也會檢查此檔雜湊。依三批 README 取圖後在該副本執行 `PYTHONPATH=. .venv/bin/python research/book_variants.py research/generated "$D/variants"`，輸出資料夾須尚未存在。
+
+## 12 月 15 日決賽追加驗證
+
+海報與工作台評測面板仍引用上節的 2.6.1 封存。以下為 Codex 在 macOS、Tesseract 5.5.2 執行的獨立補充紀錄。程式以 3affee5 為基準，在密格線處只對原像素與該列中位數均小於 160 的位置嘗試接回相隔至多兩個像素的直向筆畫。刻度殘差、可見域和數學穩定度門檻不變。未使用教師標定、雲端模型或真人資料。
+
+**新教材先看失敗。** [來源、取樣與授權](../backend/research/books-final/README.md)記錄 OpenStax 兩張圖的篩選和圖說誤植。取材與推論分開，以圖檔、程式、設定、題目及計分規格雜湊[先凍結](../backend/research/evidence/finals-20261215/books-final/freeze.json)，兩圖一次預測後才比對原式。交點判斷 0/2，雙線查值配對 0/2。[六題皆待核對](../backend/research/evidence/finals-20261215/books-final/summary.json)。第一張未通過線形檢查，第二張另有雙軸校驗失敗。這反映辨識限制，圖上的原式本身是直線。兩張同一出版社，標記與原式均保留，尚缺教師獨立複核。沒有依結果再調辨識，不併入下表。
+
+**已看過的教材。** [輸入清單](../backend/research/evidence/finals-20261215/variants/variants.json)逐張核對舊檔 SHA-256。每種條件各 13 張，使用相同原題與主刻度 10% 的容差。兩線查值必須辨識出兩條不同的線，兩值按大小配對都對才算一組。
+
+| 13 張開發圖 | 交點判斷，2.6.1 → 本次 | 雙線查值配對，2.6.1 → 本次 |
+|---|---:|---:|
+| 原圖 | 11 → 11 | 9 → 9 |
+| 縮至 90% | 7 → 8 | 6 → 6 |
+| JPEG 品質 95 | 6 → 7 | 6 → 6 |
+
+兩項改善都來自同一張習題 transfer-002。兩個變體原本都讀不到 x 刻度，現在可估交點約 (0.97, 2.00)。陡線查值仍因不穩定而拒答。這些重測只說明特定格線遮擋有改善。
+
+**同產生器另抽的合成圖回歸。** [原版](../backend/research/evidence/finals-20261215/old/summary.json)與[整合版](../backend/research/evidence/finals-20261215/now/summary.json)均先凍結，使用同一批 v5，種子 20270103，與海報的 20261228 比對圖族和影像雜湊均無重複。每版 40 張 × 3 題，答對 78/120、已答錯 0、未答 42，逐題對錯相同。另有範圍外 12/12 拒答。成功率同為 65%，未達自訂的 80% 目標。與海報答對數碰巧相同，兩批不可混算。已有多輪 v5 開發經驗，不能視為全新圖型的泛化證據。本次僅執行 B，未重跑直接 VLM。
+
+### 離線複核與重現
+
+在 backend 執行 `python3 research/verify_finals.py` 可核對封存的合成題 CSV、預測檔指紋、教材計分和變體輸入。原始舊批另用 `python3 research/verify_ocr_26.py`。下列為重做推論，輸出到新目錄。先依各批 README 以 fetch.py 取得有授權的圖片，已有圖檔時不必重抓。重跑屬回放。
+
+```sh
+export PYTHONPATH=.
+py=.venv/bin/python
+D=$(mktemp -d)
+"$py" research/books-final/run.py research/generated/books-final "$D/new"
+"$py" research/score_books.py "$D/new" research/books-final/spec.json
+"$py" research/book_variants.py research/generated "$D/variants" --replay
+for seed in 20261228 20270103; do
+  "$py" -m scripts.generate_data_v2 --suite v5 --seed "$seed" --split holdout --output "$D/set-$seed"
+done
+"$py" -m scripts.freeze --seed 20270103 --manifest "$D/set-20270103" --compare "$D/set-20261228" --config "$D/now.json"
+"$py" -m scripts.evaluate --manifest "$D/set-20270103" --freeze "$D/now.json" --runs "$D/runs" --run-id now --condition B --workers 3
+```
+
+配對時先在 3affee5 的獨立工作區用相同資料做 old 的 freeze，再在整合版做 now 的 freeze，兩份完成後各自在相應工作區執行 evaluate。old 與 now 的程式清單差在 app/vision.py 及合成語音走查腳本，後者不參與圖表推論。保留原始預測的 gzip，雜湊針對解壓後的內容。評分規格只供研究目錄使用。

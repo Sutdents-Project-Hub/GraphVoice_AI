@@ -61,4 +61,4 @@
 - 高中職統一評選專用細項及配分未公開確認
 - 實際模型 ID、API 金鑰、授權及支出需確認；不預先開通或消費
 - Windows Chrome NVDA 是否可取得；Mac VoiceOver 作工程補充
-- GitHub 組織、公開授權、部署平台均未授權或確定
+- 沿用既有 GitHub 遠端 Sutdents-Project-Hub/GraphVoice_AI。公開授權條款及部署平台尚未決定

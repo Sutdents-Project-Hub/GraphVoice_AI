@@ -1,18 +1,18 @@
 #!/bin/bash
-# 在 macOS 雙擊即可啟動本機展示：沿用已在執行的服務，否則啟動 FastAPI（8100）與 Next.js 正式版（3215）並開啟瀏覽器。
-# 需先依 README 安裝後端環境並在 web/ 執行 pnpm build。加 --check 只檢查不開瀏覽器。
+# macOS 本機語音版。使用專屬 loopback 埠，不接管開發環境或 Docker。
+# --check 驗證後關閉；--serve 保留服務但不開啟瀏覽器。
 set -euo pipefail
 export PATH="/opt/homebrew/opt/node@24/bin:/opt/homebrew/bin:/usr/local/opt/node@24/bin:/usr/local/bin:$PATH"
 export NEXT_TELEMETRY_DISABLED=1
 
-if (( $# > 1 )) || [[ -n "${1:-}" && "${1:-}" != --check ]]; then
-  printf '用法：%s [--check]\n' "$0" >&2
+if (( $# > 1 )) || [[ -n "${1:-}" && "${1:-}" != --check && "${1:-}" != --serve ]]; then
+  printf '用法：%s [--check|--serve]\n' "$0" >&2
   exit 2
 fi
 
 repo_dir="${GRAPHVOICE_DEMO_REPO:-$(cd "$(dirname "$0")" && pwd)}"
-web_url=http://127.0.0.1:3215
-api_url=http://127.0.0.1:8100
+web_url=http://127.0.0.1:3216
+api_url=http://127.0.0.1:8101
 api_pid=
 web_pid=
 run_dir=
@@ -50,8 +50,8 @@ web_ready() {
 await_ready() {
   local label="$1" probe="$2" pid="$3" logfile="$4"
   for ((attempt=0; attempt<30; attempt++)); do
-    if "$probe"; then return 0; fi
     if ! kill -0 "$pid" 2>/dev/null; then break; fi
+    if "$probe" && kill -0 "$pid" 2>/dev/null; then return 0; fi
     sleep 1
   done
   tail -n 20 "$logfile" >&2
@@ -66,32 +66,50 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 run_dir="$(mktemp -d -t graphvoice-demo)"
 
-if ! api_ready; then
-  (
-    cd "$repo_dir/backend"
-    exec env -u OPENAI_API_KEY GRAPHVOICE_AI_ENABLED=false GRAPHVOICE_REQUEST_BUDGET=0 \
-      GRAPHVOICE_ASR=local_whisper GRAPHVOICE_TTS=system \
-      .venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8100 --no-access-log
-  ) >"$run_dir/backend.log" 2>&1 &
-  api_pid=$!
-  await_ready '本機 API' api_ready "$api_pid" "$run_dir/backend.log"
+# 避免同埠舊程序讓就緒檢查誤判。只關閉本視窗建立的子程序。
+"$repo_dir/backend/.venv/bin/python" - <<'PY'
+import socket
+for port in (3216, 8101):
+    with socket.socket() as probe:
+        probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            probe.bind(("127.0.0.1", port))
+        except OSError:
+            raise SystemExit(f"無法使用本機 {port}，若已有展示視窗請先按 Control-C 關閉。")
+PY
+if ! grep -rqlF 'http://127.0.0.1:8101' "$repo_dir/web/.next/static/chunks"; then
+  fail '展示網頁版本過舊，請在 web 目錄重新執行 pnpm build。'
 fi
 
-if ! web_ready; then
-  (
-    cd "$repo_dir/web"
-    exec node node_modules/.bin/../next/dist/bin/next start --hostname 127.0.0.1 --port 3215
-  ) >"$run_dir/web.log" 2>&1 &
-  web_pid=$!
-  await_ready '展示網頁' web_ready "$web_pid" "$run_dir/web.log"
-fi
+(
+  cd "$repo_dir/backend"
+  exec env -u OPENAI_API_KEY GRAPHVOICE_AI_ENABLED=false GRAPHVOICE_REQUEST_BUDGET=0 \
+    GRAPHVOICE_ALLOWED_ORIGIN="$web_url" GRAPHVOICE_ASR=local_whisper GRAPHVOICE_TTS=system \
+    .venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8101 --no-access-log
+) >"$run_dir/backend.log" 2>&1 &
+api_pid=$!
+await_ready '本機 API' api_ready "$api_pid" "$run_dir/backend.log"
 
-printf 'GraphVoice_AI 展示工作台 %s\n' "$web_url"
-curl --noproxy '*' -fsS --max-time 3 "$api_url/v1/capabilities"
-printf '\n'
-if [[ "${1:-}" == --check ]]; then exit 0; fi
-open "$web_url"
-if [[ -n "$web_pid" || -n "$api_pid" ]]; then
-  printf '展示期間請保留此視窗。結束時按 Control-C。\n'
-  wait "${web_pid:-$api_pid}"
+(
+  cd "$repo_dir/web"
+  exec node node_modules/.bin/../next/dist/bin/next start --hostname 127.0.0.1 --port 3216
+) >"$run_dir/web.log" 2>&1 &
+web_pid=$!
+await_ready '展示網頁' web_ready "$web_pid" "$run_dir/web.log"
+
+printf 'GraphVoice_AI 本機展示 %s\n' "$web_url"
+caps="$(curl --noproxy '*' -fsS --max-time 3 "$api_url/v1/capabilities")"
+if "$repo_dir/backend/.venv/bin/python" -c 'import json,sys; c=json.load(sys.stdin); sys.exit(not (c["transcription"]=="local_whisper" and c["speech"]=="system"))' <<< "$caps"; then
+  printf '已偵測本機 Whisper 與系統朗讀。請實際錄一句話，確認逐字稿、負號及耳機音量。\n'
+else
+  printf '語音元件不齊全，請檢查 whisper-cli、base 權重、ffmpeg、say。鍵盤問答仍可用。\n%s\n' "$caps" >&2
+  if [[ "${1:-}" == --check ]]; then exit 1; fi
 fi
+case "${1:-}" in
+  --check) exit 0 ;;
+  --serve) ;;
+  *) open "$web_url" ;;
+esac
+printf '展示期間請保留此視窗。結束時按 Control-C。\n'
+while kill -0 "$api_pid" 2>/dev/null && kill -0 "$web_pid" 2>/dev/null; do sleep 1; done
+fail '展示服務意外結束，請重新開啟。'

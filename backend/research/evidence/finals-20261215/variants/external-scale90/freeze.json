@@ -1,0 +1,89 @@
+{
+  "images": {
+    "book-001.png": "afe0f507ec10c4e88a11e6dfd53b811ef34294e2661c13e9a5358ed3b28304a1",
+    "book-002.png": "f587f22ca99cfb81492d7e20ec7813f62a2f61224190f73e4f0c67697ac99d83",
+    "book-003.png": "1a77b042edfc1410e19c7cc1fc77d48680f557895c89a747c80eb5515308bf3f",
+    "book-004.png": "8807193ab3bce9271a6c079d3bb5db1dd4cdf618fc3d60b579e72011b85eab48",
+    "book-005.png": "37a16c6a3af4838a5cf46d929ddfe0d9ee3038f5e9ba4f68df35d4401550818c"
+  },
+  "questions": [
+    [
+      {
+        "question_id": "book-001-0",
+        "question_text": "A 線和 B 線的交點座標是多少？"
+      },
+      {
+        "question_id": "book-001-1",
+        "question_text": "線 A 在 x=4 時，y 是多少？"
+      },
+      {
+        "question_id": "book-001-2",
+        "question_text": "線 B 在 x=4 時，y 是多少？"
+      }
+    ],
+    [
+      {
+        "question_id": "book-002-0",
+        "question_text": "A 線和 B 線的交點座標是多少？"
+      },
+      {
+        "question_id": "book-002-1",
+        "question_text": "線 A 在 x=-3 時，y 是多少？"
+      },
+      {
+        "question_id": "book-002-2",
+        "question_text": "線 B 在 x=-3 時，y 是多少？"
+      }
+    ],
+    [
+      {
+        "question_id": "book-003-0",
+        "question_text": "A 線和 B 線的交點座標是多少？"
+      },
+      {
+        "question_id": "book-003-1",
+        "question_text": "線 A 在 x=-1 時，y 是多少？"
+      },
+      {
+        "question_id": "book-003-2",
+        "question_text": "線 B 在 x=-1 時，y 是多少？"
+      }
+    ],
+    [
+      {
+        "question_id": "book-004-0",
+        "question_text": "A 線和 B 線的交點座標是多少？"
+      },
+      {
+        "question_id": "book-004-1",
+        "question_text": "線 A 在 x=1 時，y 是多少？"
+      },
+      {
+        "question_id": "book-004-2",
+        "question_text": "線 B 在 x=1 時，y 是多少？"
+      }
+    ],
+    [
+      {
+        "question_id": "book-005-0",
+        "question_text": "A 線和 B 線的交點座標是多少？"
+      },
+      {
+        "question_id": "book-005-1",
+        "question_text": "線 A 在 x=-4 時，y 是多少？"
+      },
+      {
+        "question_id": "book-005-2",
+        "question_text": "線 B 在 x=-4 時，y 是多少？"
+      }
+    ]
+  ],
+  "protocol": {
+    "spec.json": "be7c15f33d8198b318ef4534a9c081b02b50a31148fe4fd589af44588e9b93e3",
+    "README.md": "7b7f947f19d9414b4dbcf9b61e0a25adf5fd5fa17cf77484cf7022aaf41fb1c4",
+    "fetch.py": "1a5d65276d3b22d205588d935f504549bf2660f69cf4f27ba2cb085d9204225b",
+    "run.py": "7a3175520e2f8e788544a38f13003aa4c518e11774020af396edaf9343ce5b16"
+  },
+  "variant": "external-scale90",
+  "variant_manifest_sha256": "2ed5ddd568f050fc17b4e8f72f92f20d35d75a238fc98c39a9d872171d283df1"
+}

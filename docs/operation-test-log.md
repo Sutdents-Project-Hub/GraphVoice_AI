@@ -108,3 +108,13 @@ export GRAPHVOICE_ASR=local_whisper GRAPHVOICE_TTS=system
 #### 只讀評分後的摘要修正
 
 工作台與決賽講稿改為 20261228 的 fresh-before、fresh-patch 同批比較。重新執行後端 pytest 190/190，包含資料指紋不同不得展示新版對照。Ruff、mypy、pip check 和 git diff --check 通過。前端重跑 pnpm lint、typecheck、test（8/8）、build，啟動此次正式建置重跑完整 pnpm test:e2e（18/18）。新增 Chrome 檢查在 320 px 展開面板確認 2.5.1 到 2.6.1 的答對題數 69/120 到 78/120、錯答 0、未答 42、範圍外安全拒答 12/12，並通過該頁 axe 檢查。此修正沒有改動解析器，未再作模擬評分。
+
+### 12 月 15 日整合驗收
+
+Codex 在裝有依賴及權重的 Mac 執行 `./開啟展示.command --check` 與 `--serve`，展示版 3216/8101 和既有 Docker 3215/8100 並存。測試期間重複啟動會提示埠已使用。此處驗證的是本機正式建置，未重建舊容器。
+
+- backend 執行 Ruff、mypy、pytest，195 項通過，一則 Starlette 測試用戶端棄用警告。兩個語音測試以模擬回應驗證空白逐字稿和轉寫服務錯誤不會拿原句補答。舊版測試腳本曾有此替代路徑，歷史紀錄保留原狀。
+- web 執行 pnpm lint、typecheck、test（8/8）、build 與 `GRAPHVOICE_TEST_DEMO=1 pnpm test:e2e`（Chrome 19/19）。含鍵盤、200% 縮放、axe、320px 重錄確認與逐字稿編輯、拒答說明、聽圖失敗焦點、教師核對、清除與追問。版面測試檢查 390、768、1024、1440px。重錄測試使用合成音訊與模擬轉寫，只驗證介面。
+- 另測 localhost:3216 會先導至 127.0.0.1:3216。以 Chrome 的音訊串流送入 Meijia 合成的負小數問句，經 MediaRecorder、手動確認介面和真實本機 Whisper，取得「線 A在 x等於負 2.50, y是多少?」。直接帶入後答 y 約 −1.6，進入朗讀狀態再按 Esc 停止。未使用真人麥克風，沒有測量音量。
+- 在 backend 執行 `.venv/bin/python -m scripts.voice_walkthrough --api http://127.0.0.1:8101 --output 新的輸出目錄`。單一合成音色六句，忽略空格和部分標點後逐字相同 2/6，直接用逐字稿獲回答 6/6，產生非空 WAV 6/6。[逐句紀錄](../backend/research/evidence/finals-20261215/voice.json)保留「抖」、「蓋數」等誤辨。獲回答不等於辨識正確。對不具本機轉寫的容器執行時，腳本會停止。
+- 離線教學包及觸覺圖卡在 Chrome 320、390、1024px 無整頁水平溢出，表格可個別橫捲。空白列印版分別為 12 和 2 頁 A4。圖板預設題 a = −1、b = 1，離線出題頁算出 (2, 0)。印刷、組裝、真人操作、實體麥克風、VoiceOver／NVDA 與視障學生試用仍未驗收。

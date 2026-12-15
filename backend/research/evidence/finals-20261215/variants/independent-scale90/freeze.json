@@ -1,0 +1,89 @@
+{
+  "images": {
+    "book-001.png": "84aca8ee7d50b48c6622489b2545acb890db18d7152dd1bec25181717c9e7f30",
+    "book-002.png": "caef6c9871687cd56a1dd85ddc3862e74f217b23e61911bc9a864369ab80be58",
+    "book-003.png": "7b3c653488c31c48afd8e0889c1679b6acf12c037fec8811ac0f05e49ca15b32",
+    "book-004.png": "b8551f42c7ea383fa075ba535bb6ed09d0546687a878fa16bc42b9421f1657f3",
+    "book-005.png": "34d1f15eff45c568360345f17c548a4100507db98af5f1d1f4c036e20fc84db3"
+  },
+  "questions": [
+    [
+      {
+        "question_id": "book-001-0",
+        "question_text": "A 線和 B 線的交點座標是多少？"
+      },
+      {
+        "question_id": "book-001-1",
+        "question_text": "線 A 在 x=-1 時，y 是多少？"
+      },
+      {
+        "question_id": "book-001-2",
+        "question_text": "線 B 在 x=-1 時，y 是多少？"
+      }
+    ],
+    [
+      {
+        "question_id": "book-002-0",
+        "question_text": "A 線和 B 線的交點座標是多少？"
+      },
+      {
+        "question_id": "book-002-1",
+        "question_text": "線 A 在 x=1 時，y 是多少？"
+      },
+      {
+        "question_id": "book-002-2",
+        "question_text": "線 B 在 x=1 時，y 是多少？"
+      }
+    ],
+    [
+      {
+        "question_id": "book-003-0",
+        "question_text": "A 線和 B 線的交點座標是多少？"
+      },
+      {
+        "question_id": "book-003-1",
+        "question_text": "線 A 在 x=1 時，y 是多少？"
+      },
+      {
+        "question_id": "book-003-2",
+        "question_text": "線 B 在 x=1 時，y 是多少？"
+      }
+    ],
+    [
+      {
+        "question_id": "book-004-0",
+        "question_text": "A 線和 B 線的交點座標是多少？"
+      },
+      {
+        "question_id": "book-004-1",
+        "question_text": "線 A 在 x=3 時，y 是多少？"
+      },
+      {
+        "question_id": "book-004-2",
+        "question_text": "線 B 在 x=3 時，y 是多少？"
+      }
+    ],
+    [
+      {
+        "question_id": "book-005-0",
+        "question_text": "A 線和 B 線的交點座標是多少？"
+      },
+      {
+        "question_id": "book-005-1",
+        "question_text": "線 A 在 x=2 時，y 是多少？"
+      },
+      {
+        "question_id": "book-005-2",
+        "question_text": "線 B 在 x=2 時，y 是多少？"
+      }
+    ]
+  ],
+  "protocol": {
+    "spec.json": "c07f1cf3243ae4c8cc5e269298d783fd584bbae51f5a55e682729e595f63d359",
+    "README.md": "31e51dcc98b4ff2746f027263d244c554faf5029a144ea0962b7dc2a923fd6ce",
+    "fetch.py": "1a5d65276d3b22d205588d935f504549bf2660f69cf4f27ba2cb085d9204225b",
+    "run.py": "143fefd2cc76744723a4c27f945603cdbef4eed3c25a423f238cadcb88993ed8"
+  },
+  "variant": "independent-scale90",
+  "variant_manifest_sha256": "2ed5ddd568f050fc17b4e8f72f92f20d35d75a238fc98c39a9d872171d283df1"
+}
