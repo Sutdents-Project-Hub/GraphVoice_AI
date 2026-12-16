@@ -1,28 +1,9 @@
+# 先排除全部，只放回容器需要的檔案。
+# Vercel 實際上傳的評測摘要由根目錄 .vercelignore 逐檔限定；
+# Vercel 的 buildah 不支援在深層路徑逐檔放回，因此這裡只放回整個 evidence 目錄。
 **
 !Dockerfile.vercel
 !requirements.lock
 !app/*.py
 !prompts/intent.txt
-!research/evidence/holdout-20261127-v1/summary.json
-!research/evidence/holdout-20261127-v1/manifest.json
-!research/evidence/holdout-20261128-v2-release/summary.json
-!research/evidence/holdout-20261128-v2-release/manifest.json
-!research/evidence/holdout-20261128-v3-safety/summary.json
-!research/evidence/holdout-20261128-v3-safety/manifest.json
-!research/evidence/coregraphics-20261128-v2-release/summary.json
-!research/evidence/coregraphics-20261128-v2-release/manifest.json
-!research/evidence/holdout-20261201-v4/summary.json
-!research/evidence/holdout-20261201-v4/manifest.json
-!research/evidence/holdout-20261204-v5/summary.json
-!research/evidence/holdout-20261204-v5/manifest.json
-!research/evidence/finals-20261213-before/summary.json
-!research/evidence/finals-20261213-before/manifest.json
-!research/evidence/finals-20261213-after/summary.json
-!research/evidence/finals-20261213-after/manifest.json
-!research/evidence/ocr-26-20261213/fresh-before/summary.json
-!research/evidence/ocr-26-20261213/fresh-before/manifest.json
-!research/evidence/ocr-26-20261213/fresh-patch/summary.json
-!research/evidence/ocr-26-20261213/fresh-patch/manifest.json
-!research/evidence/asr-20261128-math-context-v3/summary.json
-!research/evidence/asr-20261128-math-context-v3/manifest.json
-!research/evidence/codex-a-20261130-v3/summary.json
+!research/evidence

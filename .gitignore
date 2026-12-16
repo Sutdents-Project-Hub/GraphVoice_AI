@@ -70,3 +70,7 @@ docs/delivery/submission/
 /build/desktop/
 /web/out/
 video/capture/out-classroom/
+
+# Vercel CLI 連結資料
+.vercel/
+.env.local
