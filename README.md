@@ -24,6 +24,14 @@
 - 舊版[教學包](docs/delivery/classroom.pdf)和[圖板](docs/delivery/tactile.pdf)保留供版本比對。[離線表單](docs/delivery/classroom.html)可用代號記錄實測。舊講義第 4、12 頁把單線查值的擾動組數誤寫成 256，請以新版第 8 頁為準，查值為 64 組，交點為 256 組。
 - [現場流程與匿名規則](docs/competition.md)及[12 月 15 日追加驗證](docs/research-evaluation.md#12-月-15-日決賽追加驗證)。海報與面板沿用 2.6.1 封存。密格線修正改善一張舊圖的兩個變體，另兩張新教材六題均需核對，請勿保證任意教材都能自動回答。
 
+## 網頁版（尚未部署）
+
+同一個 Vercel 專案提供 Next.js 工作台與 FastAPI。先輸入展示密碼，通過後才能讀圖及提問。管理者只在 Vercel 伺服器端設定 `GRAPHVOICE_PASSWORD`、`GRAPHVOICE_SIGNING_KEY` 與 `OPENAI_API_KEY`。建置、驗收、限制和回復版本見[部署說明](docs/deployment.md)。
+
+登入預設有效 12 小時。通過驗證時若剩不到一半會自動續期，可用 `GRAPHVOICE_LOGIN_TTL_SECONDS` 調整。每張圖預設自上傳起保留 30 分鐘，登入續期不延長圖表期限。
+
+每段錄音最長 30 秒。圖片上傳請求含表單資料上限為 4 MB（4,000,000 bytes），瀏覽器會視需要先縮圖或壓縮。請保留原圖，方便核對刻度。桌面版 v2.8.0 仍可離線使用。
+
 ## 本機啟動
 
 使用 **Node.js 24、pnpm 11.16.0、Python 3.13 與 Tesseract 英文模型**。本機語音另外需要 `whisper-cli`、`ffmpeg` 和經驗證的多語 Whisper base 權重。macOS 可使用系統中文朗讀。安裝與權重核對見 [後端說明](backend/README.md)。
@@ -40,12 +48,12 @@ python3.13 -m venv .venv
 ```bash
 cd web
 pnpm install --frozen-lockfile
-pnpm dev
+GRAPHVOICE_LOCAL_DEV=1 pnpm dev
 ```
 
-以上開啟[開發工作台](http://127.0.0.1:3215)。
+以上開啟[開發工作台](http://127.0.0.1:3215)。本機直連 FastAPI 的模式限 loopback，會略過網站密碼。若要改用正式建置，請依序執行 `GRAPHVOICE_LOCAL_DEV=1 pnpm build` 和 `GRAPHVOICE_LOCAL_DEV=1 pnpm start`。Vercel 請勿設定此旗標。
 
-**Mac 語音展示**。安裝後端、語音工具與權重後，在 web 目錄執行 `pnpm build`。回根目錄雙擊 `開啟展示.command`，會開啟[展示工作台](http://127.0.0.1:3216)，API 為 127.0.0.1:8101。保留終端視窗，結束按 Control-C。可與 Docker 並存。沒有本機轉寫時可用鍵盤。更新網頁後請重新建置。
+**Mac 本機展示**。安裝後端後，在 web 目錄執行 `GRAPHVOICE_LOCAL_DEV=1 pnpm build`。回根目錄雙擊 `開啟展示.command`，腳本會自動設定 `GRAPHVOICE_LOCAL_DEV=1` 並開啟[展示工作台](http://127.0.0.1:3216)，API 為 127.0.0.1:8101。保留終端視窗，結束按 Control-C。可與 Docker 並存。這個腳本關閉外部服務。備妥語音工具後，工作台可用本機 Whisper 轉寫及系統朗讀。每次錄音都要勾選確認才能送出，重錄後須重新確認。更新網頁後請重新建置。
 
 排練前可執行 `./開啟展示.command --check`，確認 OCR、轉寫與朗讀元件後退出。使用 `--serve` 保持服務而不開瀏覽器。兩者都無法代替現場試音。
 
@@ -59,9 +67,17 @@ docker compose ps        # backend、web 均顯示 healthy 後開啟工作台
 docker compose down      # 結束並移除容器
 ```
 
-連接埠只綁定主機 `127.0.0.1:3215`（工作台）與 `127.0.0.1:8100`（後端）。容器內 Tesseract 為 Debian 5.5.0，與本機驗證的 5.5.2 不同。容器沒有 macOS 系統朗讀與 whisper-cli，答案朗讀改由瀏覽器本機繁中語音（例如 macOS Chrome 的美佳），錄音轉寫顯示不可用，文字查詢、教師核對與評測證據不受影響。容器驗收紀錄見 [交付清單](docs/release-checklist.md)。
+連接埠只綁定主機 `127.0.0.1:3215`（工作台）與 `127.0.0.1:8100`（後端）。容器內 Tesseract 為 Debian 5.5.0，與本機驗證的 5.5.2 不同。本機容器沒有 Whisper 和系統朗讀工具，轉寫停用，朗讀可使用瀏覽器提供的本機繁中語音。容器驗收紀錄見 [交付清單](docs/release-checklist.md)。
 
-工作台開啟後（本機或容器相同）：選「相交的兩條直線」，試問交點、「線 A 在 x 等於負二點五時，y 是多少？」、「另一條呢？」或「x 等於 2 時，哪條線比較高？」。選「刻度不足的座標圖」可查看拒答和換圖流程。範例會產生 PNG，走與上傳相同的辨識流程。
+### 網頁工作台操作
+
+1. 啟用密碼保護時，在 `/unlock` 輸入工作台密碼。網頁版不需輸入 API 金鑰。
+2. 上傳 PNG、JPEG，或選「相交的兩條直線」、「非零起點的座標圖」、「兩條上升的直線」或「藍紫線與橘線」。範例會產生 PNG，與上傳圖片走相同的辨識流程。選「刻度不足的座標圖」可查看拒答原因。
+3. 讀圖完成後，焦點移到圖名。依序查看圖框、軸刻度、獨立驗算與直線估計式。選「直接提問」，輸入「x 等於 1.5 時線 B 的 y 是多少？」再按 Enter。也能選範例問句，修改後再送出。
+4. 查值後可追問「另一條呢？」或展開「這個答案怎麼算？」。選「前往聽圖」連播走勢或按方向鍵逐點比較。Esc 停止朗讀或走勢。
+5. 換圖時選圖名旁的「換一張圖」，確認清除後重新選圖。頁尾「教師與研究」提供核對、圖表證據與封存評測。
+
+雲端網頁版錄音確認送出後由 OpenAI 轉寫，選擇朗讀時由 OpenAI 合成答案語音。請勿提供個資或敏感教材。逐字稿可先更正再帶入問題欄。
 
 ### 可以處理的圖
 
@@ -70,7 +86,7 @@ docker compose down      # 結束並移除容器
 
 - 兩條顏色可分辨的連續非垂直直線。每軸需要至少三個可讀的線性刻度，支援負值、非零起點和十進位小數。查詢限於線條可見範圍。
 - 教師可在原圖點選圖框角點、刻度位置與直線端點，也可用鍵盤編輯座標。核對後另建場景，答案附來源與修正紀錄。
-- 朗讀由使用者主動啟動。本機轉寫使用繁中數學提示詞，逐字稿可核對和更正後再送出。語音不可用時，原圖、查詢及回答文字仍可操作。
+- 朗讀由使用者主動啟動。桌面版本機轉寫使用繁中數學提示詞，逐字稿可核對和更正後再送出。語音不可用時，原圖、查詢及回答文字仍可操作。
 - 在兩線共同可見範圍內，可用方向鍵沿 x 軸比較。離線雙音提示需手動開啟，可隨時停止。工作台亦可載入封存評測、消融、分母及檔案雜湊。
 
 ### 上傳開放教材
@@ -87,7 +103,7 @@ docker compose down      # 結束並移除容器
 ## 驗證與評測
 
 - 後端在 `backend/` 執行 `.venv/bin/python -m pytest`、`.venv/bin/python -m ruff check app scripts tests` 與 `.venv/bin/python -m mypy app`。
-- 前端在 `web/` 執行 `pnpm lint`、`pnpm typecheck`、`pnpm test`、`pnpm build` 與 `pnpm test:e2e`。詳見 [前端說明](web/README.md)。
+- 前端在 `web/` 執行 `pnpm lint`、`pnpm typecheck`、`pnpm test` 與 `pnpm build` 檢查網頁版。本機 FastAPI 啟動後執行 `GRAPHVOICE_LOCAL_DEV=1 pnpm test:e2e`。測試已啟動的 Mac 展示時用 `GRAPHVOICE_LOCAL_DEV=1 GRAPHVOICE_TEST_DEMO=1 pnpm test:e2e`。Docker 佔用預設埠時，請參照[改用其他測試埠](web/README.md#避開-docker-佔用的埠)。
 - [研究評測](docs/research-evaluation.md) 有資料重建、凍結、預測及評分指令，包含以 Codex CLI 執行的直接 VLM 對照（條件 A）。上傳與推論只見圖像和題目，評分真值由研究腳本讀取。
 - [作品與驗收](docs/competition.md) 保存展示、成果文件與正式交件所需的資料。
 - [作品展示影片](https://youtu.be/EqlB6Ml-b4g)（YouTube，2 分 50 秒）由 [影片製作檔](video/README.md) 產生；縮圖在 `docs/delivery/youtube-thumbnail.png`。
@@ -100,7 +116,7 @@ docker compose down      # 結束並移除容器
 | `web/` | 工作台、鍵盤與語音操作、證據呈現 | Next.js、React、TypeScript |
 | `backend/` | 影像／語音輸入、OCR、視覺分析、數學、短期場景與研究工具 | FastAPI、Pydantic、Tesseract、OpenCV、NumPy、Whisper |
 
-預設本機處理。可選 OpenAI 候選、意圖、轉寫和朗讀設定見 [後端環境範例](backend/.env.example) 與 [模型說明](docs/ai-models-and-training.md)。正式環境、帳號和網路發布尚未設定。真實設定存本機 `.env`。Git 與工作邊界見 [AGENTS.md](AGENTS.md)。
+本機後端選用的 OpenAI 候選、意圖、轉寫和朗讀設定見[後端環境範例](backend/.env.example)與[模型說明](docs/ai-models-and-training.md)。網頁版使用[部署說明](docs/deployment.md)列出的伺服器環境變數。Git 與工作邊界見 [AGENTS.md](AGENTS.md)。
 
 ## 文件索引
 

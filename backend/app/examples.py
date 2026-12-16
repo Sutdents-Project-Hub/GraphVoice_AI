@@ -9,11 +9,13 @@ from .schemas import ExampleInfo
 EXAMPLES = {
     "crossing": "相交的兩條直線",
     "offset": "非零起點的座標圖",
+    "ascending": "兩條上升的直線",
+    "fractional": "藍紫線與橘線",
     "missing-ticks": "刻度不足的座標圖",
 }
 
 
-@lru_cache(maxsize=3)
+@lru_cache(maxsize=len(EXAMPLES))
 def example_png(id: str) -> bytes:
     image = Image.new("RGB", (880, 722), "#ffffff")
     draw = ImageDraw.Draw(image)
@@ -44,9 +46,25 @@ def example_png(id: str) -> bytes:
     paths = [((0, 0.83), (1, 0.16)), ((0, 0.30), (1, 0.63))]
     if id == "offset":
         paths = [((0, 0.18), (1, 0.73)), ((0, 0.71), (1, 0.29))]
-    for (start, stop), color, series_name, y in zip(paths, ["#e4572e", "#1769aa"], ["A", "B"], [99, 141]):
+    colors = ["#e4572e", "#1769aa"]
+    if id in {"ascending", "fractional"}:
+        # Draw lighter intermediate grid lines, like the subdivisions on graph paper.
+        for i in range(1, 12, 2):
+            x = round(left + (right - left) * i / 12)
+            y = round(bottom - (bottom - top) * i / 12)
+            draw.line((x, top, x, bottom), fill="#edf0f6")
+            draw.line((left, y, right, y), fill="#edf0f6")
+        if id == "ascending":
+            paths = [((0, 0.92), (1, 0.12)), ((0, 0.60), (1, 0.36))]
+            colors = ["#b82560", "#1956cd"]
+        else:
+            paths = [((0, 0.15), (1, 0.77)), ((0, 0.85), (1, 0.39))]
+            colors = ["#ef731d", "#513ac7"]
+    for (start, stop), color, series_name, y in zip(paths, colors, ["A", "B"], [99, 141]):
         points = [(left + (right - left) * u, top + (bottom - top) * v) for u, v in (start, stop)]
         draw.line(points, fill=color, width=4)
+        if id in {"ascending", "fractional"}:
+            continue
         draw.line((797, y, 820, y), fill=color, width=4)
         draw.text((829, y), series_name, font=font, fill="#151719", anchor="lm")
     draw.rectangle((left, top, right, bottom), outline="#151719", width=2)

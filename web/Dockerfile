@@ -8,11 +8,11 @@ RUN pnpm install --frozen-lockfile
 COPY . .
 # 瀏覽器在主機上直接連線後端，因此使用主機 loopback 網址；建置時寫入前端。
 ARG NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:8100
-ENV NEXT_PUBLIC_API_BASE_URL=$NEXT_PUBLIC_API_BASE_URL
+ENV NEXT_PUBLIC_API_BASE_URL=$NEXT_PUBLIC_API_BASE_URL GRAPHVOICE_LOCAL_DEV=1
 RUN pnpm build && pnpm prune --prod
 
 FROM node:24-slim
-ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 GRAPHVOICE_LOCAL_DEV=1
 WORKDIR /srv/web
 COPY --from=build --chown=node:node /srv/web/package.json ./
 COPY --from=build --chown=node:node /srv/web/node_modules ./node_modules

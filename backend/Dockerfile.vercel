@@ -1,0 +1,19 @@
+FROM python:3.13-slim
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 OMP_THREAD_LIMIT=1 OPENBLAS_NUM_THREADS=1
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng fonts-dejavu-core \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /srv/backend
+COPY requirements.lock ./
+# Use the same pins as local development without research, test or packaging tools.
+RUN grep -E '^(annotated-doc|annotated-types|anyio|certifi|click|fastapi|h11|httpcore|httpx|idna|numpy|opencv-python-headless|opentelemetry-api|pillow|pydantic|pydantic_core|python-multipart|starlette|typing-inspection|typing_extensions|uvicorn)==' requirements.lock > runtime.txt \
+    && pip install --no-cache-dir --no-compile --only-binary=:all: -r runtime.txt \
+    && pip check \
+    && mkdir fonts && ln -s /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf fonts/DejaVuSans.ttf \
+    && useradd --create-home --uid 10001 graphvoice
+COPY app ./app
+COPY prompts/intent.txt ./prompts/
+COPY research/evidence ./research/evidence
+USER graphvoice
+EXPOSE 80
+CMD ["sh", "-c", "exec python -m uvicorn app.cloud:app --host 0.0.0.0 --port ${PORT:-80} --no-access-log --no-proxy-headers"]

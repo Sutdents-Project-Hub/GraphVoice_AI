@@ -1,6 +1,6 @@
 """Optional fixed-origin OpenAI adapters and bounded, key-free system speech.
 
-No network request is made during construction or capability checks. Cloud calls
+No network request is made during construction or capability checks. Local-mode cloud calls
 require all three: explicit enabled flag, positive process request cap, and key.
 The cap counts attempted calls, including failures, across all cloud operations.
 """
@@ -164,7 +164,10 @@ def _run(args: list[str], timeout: int = 45, *, cwd: Path | None = None) -> subp
 
 
 class Providers:
-    def __init__(self) -> None:
+    web = False
+
+    def __init__(self, *, web: bool = False) -> None:
+        self.web = web
         # Read configuration exactly once, never log key presence/value together.
         self._key = os.getenv("OPENAI_API_KEY", "")
         self.enabled = os.getenv("GRAPHVOICE_AI_ENABLED", "").lower() == "true"
@@ -175,18 +178,24 @@ class Providers:
         self.model = os.getenv("GRAPHVOICE_OPENAI_MODEL", "")
         effort = os.getenv("GRAPHVOICE_OPENAI_REASONING_EFFORT", "")
         self.effort = effort if effort in {"low", "medium", "high", "xhigh", "max"} else ""
-        self.desktop = os.getenv("GRAPHVOICE_DESKTOP") == "1"
+        self.desktop = not web and os.getenv("GRAPHVOICE_DESKTOP") == "1"
         self.desktop_cli = _desktop_cli() if self.desktop else None
         self.asr_mode = "local_whisper" if self.desktop else os.getenv("GRAPHVOICE_ASR", "local_whisper")
         self.whisper_math_prompt = os.getenv("GRAPHVOICE_WHISPER_MATH_PROMPT", "true").lower() == "true"
         self.asr_model = os.getenv("GRAPHVOICE_ASR_MODEL") or "gpt-transcribe"
         self.tts_mode = "browser" if self.desktop else os.getenv("GRAPHVOICE_TTS", "system")
+        self.tts_model = os.getenv("GRAPHVOICE_TTS_MODEL") or "gpt-4o-mini-tts"
+        if web:
+            self.model = self.model or "gpt-5.4-mini"
+            self.tts_mode = self.asr_mode = "openai"
         self.whisper_model = Path(os.getenv("GRAPHVOICE_WHISPER_MODEL", str(DEFAULT_WHISPER_MODEL)))
         self._lock = threading.Lock()
         self._calls = 0
         self.usage: list[dict[str, Any]] = []
         # Only the reviewed multilingual base weights are supported by this adapter.
         self._local_model_ready = False
+        if web:
+            return
         try:
             if self.whisper_model.is_file() and self.whisper_model.stat().st_size == 147951465:
                 with self.whisper_model.open("rb") as model_file:
@@ -197,7 +206,7 @@ class Providers:
             pass
 
     def _cloud_ready(self) -> bool:
-        return self.enabled and self.budget > 0 and bool(self._key)
+        return bool(self._key) and (self.web or (self.enabled and self.budget > 0))
 
     def capabilities(self) -> Capabilities:
         cloud = self._cloud_ready()
@@ -210,7 +219,7 @@ class Providers:
         )
         return Capabilities(
             local_ocr=self.desktop or bool(shutil.which("tesseract")),
-            vision_provider=cloud and bool(self.model),
+            vision_provider=not self.web and cloud and bool(self.model),
             intent_provider=cloud and bool(self.model),
             transcription="openai"
             if self.asr_mode == "openai" and cloud
@@ -227,7 +236,7 @@ class Providers:
 
     def _request(self, path: str, *, model: str, **kwargs: Any) -> httpx.Response:
         with self._lock:
-            if not self._cloud_ready() or self._calls >= self.budget or not model:
+            if not self._cloud_ready() or (not self.web and self._calls >= self.budget) or not model:
                 raise ProviderUnavailable("外部模型未啟用或請求額度已用完；NOT_RUN。")
             self._calls += 1
             record: dict[str, Any] = {
@@ -238,7 +247,8 @@ class Providers:
                 "http_status": None,
                 "retryable": False,
             }
-            self.usage.append(record)
+            if not self.web:
+                self.usage.append(record)
         started = time.monotonic()
         try:
             with httpx.Client(timeout=45, follow_redirects=False, trust_env=False) as client:
@@ -257,7 +267,7 @@ class Providers:
                     k: v for k, v in usage.items() if k in {"input_tokens", "output_tokens", "total_tokens"}
                 }
             return response
-        except (httpx.HTTPError, ValueError) as error:
+        except (httpx.HTTPError, ValueError, AttributeError, TypeError) as error:
             if isinstance(error, (httpx.ConnectError, httpx.ConnectTimeout)):
                 record["retryable"] = True
             raise ProviderUnavailable("外部模型無法使用；請保留文字／教師模式。") from None
@@ -309,7 +319,7 @@ class Providers:
                 if c.get("type") == "output_text"
             ]
             return output.model_validate_json("".join(texts))
-        except (ValueError, KeyError, TypeError):
+        except (ValueError, KeyError, TypeError, AttributeError):
             raise ProviderUnavailable("模型回覆未通過資料契約，已拒絕使用。") from None
 
     def extract_candidates(self, image: bytes) -> dict:
@@ -396,9 +406,9 @@ class Providers:
         if not signatures[kind]:
             raise ValueError("音訊內容與格式不符。")
         source, target = directory / "input.audio", directory / "normalized.wav"
-        if self.desktop:
+        if self.desktop or self.web:
             if kind != "wav":
-                raise ValueError("桌面版僅支援 WAV 錄音。")
+                raise ValueError("此模式僅支援 WAV 錄音。")
             return _desktop_wav(audio, target)
         source.write_bytes(audio)
         # Fixed demuxers reject playlists; no network, and MOV external references stay disabled.
@@ -474,12 +484,15 @@ class Providers:
                     model=self.asr_model,
                     data={
                         "model": self.asr_model,
-                        "language": "zh",
+                        **({"languages[]": "zh-tw"} if self.asr_model == "gpt-transcribe" else {"language": "zh"}),
                         "prompt": "以臺灣繁體中文轉錄數學問句，保留負號、小數、交點及線 A 或 B。",
                     },
                     files={"file": ("audio.wav", wav.read_bytes(), "audio/wav")},
                 )
-                text = response.json().get("text", "")
+                try:
+                    text = response.json().get("text", "")
+                except (ValueError, AttributeError):
+                    raise ProviderUnavailable() from None
                 source = "openai/" + self.asr_model
             else:
                 raise ProviderUnavailable("尚未設定語音辨識；請使用文字輸入。")
@@ -492,17 +505,20 @@ class Providers:
             raise ValueError("朗讀文字長度不符。")
         mode = self.capabilities().speech
         if mode == "openai":
-            return self._request(
+            sound = self._request(
                 "audio/speech",
-                model="gpt-4o-mini-tts",
+                model=self.tts_model,
                 json={
-                    "model": "gpt-4o-mini-tts",
+                    "model": self.tts_model,
                     "voice": "coral",
                     "input": verified_text,
                     "response_format": "wav",
-                    "instructions": "以清楚的繁體中文台灣用語朗讀，保留負號與小數。",
+                    "instructions": "請用自然的台灣國語口吻朗讀繁體中文，清楚念出線名、負號與小數點後每一位數字。",
                 },
             ).content
+            if self.web and (sound[:4] != b"RIFF" or sound[8:12] != b"WAVE"):
+                raise ProviderUnavailable()
+            return sound
         if mode != "system":
             raise ProviderUnavailable("請使用瀏覽器或螢幕閱讀器朗讀。")
         with tempfile.TemporaryDirectory(prefix="graphvoice-speech-") as tmp:

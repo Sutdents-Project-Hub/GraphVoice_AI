@@ -4,6 +4,7 @@
 set -euo pipefail
 export PATH="/opt/homebrew/opt/node@24/bin:/opt/homebrew/bin:/usr/local/opt/node@24/bin:/usr/local/bin:$PATH"
 export NEXT_TELEMETRY_DISABLED=1
+export GRAPHVOICE_LOCAL_DEV=1
 
 if (( $# > 1 )) || [[ -n "${1:-}" && "${1:-}" != --check && "${1:-}" != --serve ]]; then
   printf '用法：%s [--check|--serve]\n' "$0" >&2
@@ -59,7 +60,7 @@ await_ready() {
 }
 
 [[ -x "$repo_dir/backend/.venv/bin/python" ]] || fail '找不到後端環境，請依專案 README 安裝，或設定 GRAPHVOICE_DEMO_REPO。'
-[[ -f "$repo_dir/web/.next/BUILD_ID" ]] || fail '找不到前端正式建置，請依專案 README 執行 pnpm build。'
+[[ -f "$repo_dir/web/.next/BUILD_ID" ]] || fail '找不到前端正式建置，請在 web 目錄執行 GRAPHVOICE_LOCAL_DEV=1 pnpm build。'
 [[ "$(node -p 'process.versions.node.split(".")[0]')" == 24 ]] || fail '請使用 Node.js 24。'
 trap cleanup EXIT
 trap 'exit 130' INT
@@ -77,8 +78,8 @@ for port in (3216, 8101):
         except OSError:
             raise SystemExit(f"無法使用本機 {port}，若已有展示視窗請先按 Control-C 關閉。")
 PY
-if ! grep -rqlF 'http://127.0.0.1:8101' "$repo_dir/web/.next/static/chunks"; then
-  fail '展示網頁版本過舊，請在 web 目錄重新執行 pnpm build。'
+if ! node -e 'const fs = require("node:fs"); const {config} = JSON.parse(fs.readFileSync(process.argv[1], "utf8")); process.exit(config.env?.NEXT_PUBLIC_GRAPHVOICE_MODE === "local" ? 0 : 1)' "$repo_dir/web/.next/required-server-files.json" 2>/dev/null; then
+  fail '展示需要本機版網頁，請在 web 目錄執行 GRAPHVOICE_LOCAL_DEV=1 pnpm build。'
 fi
 
 (

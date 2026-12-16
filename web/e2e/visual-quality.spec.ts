@@ -33,6 +33,9 @@ for (const width of widths) {
     test.setTimeout(180_000);
     await page.setViewportSize({ width, height: 900 });
     const found: VisualIssue[] = [];
+    await page.goto("/unlock");
+    await expect(page.getByLabel("工作台密碼")).toBeVisible();
+    await snap(page, width, "00-unlock", found);
     await page.goto("/");
     await expect(page.getByRole("button", { name: /相交的兩條直線/ })).toBeVisible();
     await snap(page, width, "01-home", found);
@@ -40,12 +43,25 @@ for (const width of widths) {
     await page.getByRole("button", { name: /相交的兩條直線/ }).click();
     await expect(page.getByText(/品質檢查通過/).first()).toBeVisible({ timeout: 30_000 });
     await snap(page, width, "02-scene", found);
+    const plot = await page.locator(".graph-media img").evaluate((node: HTMLImageElement) => ({
+      width: node.clientWidth, height: node.clientHeight, ratio: node.naturalWidth / node.naturalHeight,
+      available: node.closest(".image-pane")!.clientWidth,
+    }));
+    expect(plot.width).toBeGreaterThan(plot.available * 0.9);
+    expect(plot.height).toBeLessThanOrEqual(680);
+    expect(Math.abs(plot.width - plot.height * plot.ratio)).toBeLessThan(2);
+    const rows = await page.locator(".series-data").evaluateAll(nodes =>
+      nodes.map(node => [...node.children].map(child => child.getBoundingClientRect().left)));
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toEqual(rows[1]);
+    if (width === 390) expect(new Set(rows[0]).size).toBe(1);
 
     await ask(page, "兩條線在哪裡相交？");
     await snap(page, width, "03-answer-intersection", found);
     await ask(page, "x 等於 2 時，哪條線比較高？差多少？");
     await snap(page, width, "04-answer-compare", found);
 
+    await page.locator(".advanced > summary").click();
     await page.getByRole("button", { name: /開啟教師核對模式/ }).click();
     await expect(page.getByRole("heading", { name: "核對圖框、刻度與線段" })).toBeVisible();
     await snap(page, width, "05-teacher", found);

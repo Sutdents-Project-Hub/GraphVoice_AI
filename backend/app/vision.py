@@ -1728,6 +1728,7 @@ def parse(
     evidence: list[Evidence] = []
     box = None
     xaxis, yaxis = Axis(), Axis()
+    residual_limits: dict[str, float] = {}
     series: list[Series] = []
     failures = []
     artifacts = {"image": original}
@@ -1767,14 +1768,20 @@ def parse(
         elif cross:
             _restore_tick_strokes(gray, chroma, cross)
         try:
-            candidate = calibrate(_axis_ticks(gray, box, "x", evidence, cross, chroma), (box.left, box.right), "x", config)
+            candidate = calibrate(
+                _axis_ticks(gray, box, "x", evidence, cross, chroma),
+                (box.left, box.right), "x", config, residual_limits=residual_limits,
+            )
             if cross:
                 _cross_calibration(candidate, cross.x, config)
             xaxis = candidate
         except QualityError as error:
             failures.append(f"X_{error}")
         try:
-            candidate = calibrate(_axis_ticks(gray, box, "y", evidence, cross, chroma), (box.top, box.bottom), "y", config)
+            candidate = calibrate(
+                _axis_ticks(gray, box, "y", evidence, cross, chroma),
+                (box.top, box.bottom), "y", config, residual_limits=residual_limits,
+            )
             if cross:
                 _cross_calibration(candidate, cross.y, config)
             yaxis = candidate
@@ -1859,6 +1866,7 @@ def parse(
         fit_checks={item.id: item.fit_residual_px for item in series},
         threshold_results={
             "independent_tick_check": config.verify_third,
+            "tick_residual_limits": residual_limits,
             "sensitivity": config.verify_sensitivity,
         },
     )

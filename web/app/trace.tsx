@@ -1,4 +1,5 @@
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
+import { redirectIfLocked } from "./session-error";
 import { readTrace, type TracePoint } from "@/lib/api";
 import { formatQuestionNumber } from "@/lib/workbench";
 import { Icon } from "./icons";
@@ -49,7 +50,8 @@ export function Trace({ sceneId, lines, bounds, controls, onListen, onPosition, 
     const controller = new AbortController();
     readTrace(sceneId, controller.signal).then(rows => {
       if (!controller.signal.aborted) setPoints(rows);
-    }).catch(() => {
+    }).catch(reason => {
+      if (redirectIfLocked(reason)) return;
       if (!controller.signal.aborted) setMessage("無法讀取探索位置，仍可用文字提問。");
     });
     return () => controller.abort();
@@ -121,7 +123,7 @@ export function Trace({ sceneId, lines, bounds, controls, onListen, onPosition, 
     advance(next);
   }
 
-  const heading = <h4 id="exploration-title" tabIndex={-1}>沿 x 軸比較兩條線</h4>;
+  const heading = <h2 id="exploration-title" tabIndex={-1}>聽圖 · 沿 x 軸比較兩條線</h2>;
   if (!points?.length) return <section className="exploration-panel" aria-labelledby="exploration-title">
     <div className="subsection-heading">{heading}</div>
     <p role="status">{message || (points ? "兩條線缺少可共同探索的區間。" : "正在核對兩條線的可見位置…")}</p>
@@ -138,7 +140,7 @@ export function Trace({ sceneId, lines, bounds, controls, onListen, onPosition, 
         <Icon name={auto ? "stop" : "play"} />{auto ? "停止播放走勢" : "聽兩線走勢"}
       </button>
     </div>
-    <p id="trace-help" className="microcopy">由左往右，先聽{lines[0]}，再聽{lines[1]}。音越高，y 越大。按方向鍵逐點讀取，Esc 停止。{muted > 0 && `有 ${muted} 處無法判定高低，會留白。`}</p>
+    <p id="trace-help" className="microcopy">由左往右，先聽 {lines[0]}，再聽 {lines[1]}。音越高，y 越大。按方向鍵逐點讀取，Esc 停止。{muted > 0 && `有 ${muted} 處無法判定高低，會留白。`}</p>
     <div className="exploration-controls">
       <button type="button" className="quiet-button" aria-label="向左移動一個 x 步驟" disabled={blocked || index === 0} onClick={() => move(index - 1)}><Icon name="minus" /></button>
       <label className="exploration-range" htmlFor="exploration-step">x 位置約為 {formatQuestionNumber(point.x)}

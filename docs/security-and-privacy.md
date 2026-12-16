@@ -29,3 +29,12 @@ API 實測拒絕錯誤 Origin、其他 session 的證據、無效 PNG 及超限�
 只有按下按鈕才會要求系統變更。後端限定桌面、本機回環、同源與指定標頭，不接受查詢參數或請求內容。程式不收管理員密碼。Windows 變更系統功能需要管理員權限，因此只用 RunAs 提權執行固定的 `Add-WindowsCapability -Online -Name Language.TextToSpeech~~~zh-TW~0.0.1.0`，由 Windows 取得語音，沒有傳送圖表或金鑰。授權由系統處理，逾時或離頁不能保證已啟動的安裝停止。Windows 安裝逾時會阻止同一程式再發起安裝，重新整理分頁也不解除。Windows 實機提權、拒絕與斷網尚未驗證。參考 [Microsoft 功能清單](https://learn.microsoft.com/en-us/windows/deployment/update/optional-content)與 [DISM 指令](https://learn.microsoft.com/en-us/powershell/module/dism/add-windowscapability?view=windowsserver2025-ps)。
 
 macOS 只透過固定的 /usr/bin/open 開啟系統設定，由使用者自行選擇下載項目。Linux 不呼叫系統指令。
+
+## 網頁版信任邊界
+
+- 共用密碼只授予本次展示使用權，無學生帳號或身分保證。Next 伺服器保護頁面，FastAPI 獨立保護每個 API，包括範例、讀圖和語音。請求來源須符合 HTTPS Host，寫入操作必須帶精確 Origin，拒絕錯誤或重複 Origin 及非同源的 Fetch Metadata。一般同源 GET 可不帶 Origin。不允許跨域 CORS。
+- 密碼使用固定長度 SHA-256 摘要做 constant-time 比對，錯誤訊息不回顯輸入。缺少密碼或簽章金鑰直接停用服務。每實例同 IP 連續錯誤達 20 次後同一來源在該 60 秒視窗內回 429。來源使用 [Vercel 轉送位址](https://vercel.com/docs/headers/request-headers#x-vercel-forwarded-for)，缺少時用連線端。記憶體最多保留 4096 筆來源計數，跨實例或回收後無一致保證。
+- Cookie `__Host-graphvoice` 採 HttpOnly、Secure、SameSite=Strict、Path=/，無 Domain。內容為到期時間（Unix 奈秒）、128 位元隨機登入識別碼及兩者的 HMAC-SHA256。登入預設 12 小時，通過驗證且剩不到一半時續期，登入識別碼不變。已複製的 cookie 在原到期前仍可重用及續期，改密碼要求舊工作階段立即失效時須同步輪換簽章金鑰並重新部署。
+- 簽章場景和回答是可讀的 base64 資料，簽章只驗證完整性。簽章區分登入、場景與回答三種用途，後兩者綁定已驗章的登入識別碼，重新解鎖時更換。場景另檢查分頁 UUID、圖號和建立時間，回答比對圖號及結果 ID。分頁內保留送出圖、遮罩及最近 30 筆回答 token，換圖、清除或 401 時移除。重新載入後不再持有原分頁資料。後端沒有持久化圖檔或撤銷清單，清除無法使已另存的有效副本立即失效。勿轉傳 cookie、token、請求內容或瀏覽器錄製檔。
+- 網頁版原圖只送本站 FastAPI。確認送出的錄音、要求朗讀的已簽署答案由後端傳給 OpenAI。若本機規則無法解析，候選意圖可能傳送短問題、線條名稱與代號、支援題型、場景 ID 及是否有前題。請在操作前揭露這些用途與 AI 合成語音。不要輸入學生個資或私有教材。Responses 設定 `store: false`，第三方資料處理仍依其[資料政策](https://developers.openai.com/api/docs/guides/your-data)。
+- 上傳的暫存檔隨請求結束清理。禁用 Uvicorn access log，不輸出密碼、金鑰、原始第三方回應或使用者內容。平台仍可能保留路徑及請求中繼資料。查看[部署與驗收](deployment.md)。

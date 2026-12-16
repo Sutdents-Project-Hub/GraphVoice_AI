@@ -47,3 +47,11 @@
 ## 桌面版
 
 桌面版沿用 web 和 backend 的邊界。Next.js 匯出靜態工作台，由 Python 啟動器與 FastAPI 共用隨機的 127.0.0.1 埠。只接受本次 Host，檢查 Origin 與跨站來源。無請求 30 分鐘或使用者主動結束時停止。OCR 改由內建 tesserocr 呼叫 Tesseract，錄音由瀏覽器轉 WAV 再交給本機 whisper.cpp。數學和拒答規則共用，舊封存分數不代表新執行環境的準確率。
+
+## Vercel 網頁版（已實作，雲端尚未驗證）
+
+[部署契約](deployment.md)指定一個 Vercel Services 專案。根層依序將 `/api/*` 送至 Container Runtime 內的 FastAPI，其他路徑交給 Next.js。Web 代理在伺服器驗證頁面 cookie，FastAPI 在讀取 body 前獨立檢查同源與授權。兩端依同一登入期限與簽章格式續期，保留登入識別碼。場景和回答簽章綁定此識別碼，場景期限另計。網頁版不掛載本機金鑰設定、系統語音安裝或關機操作。桌面 v2.8.0 保持既有發行狀態。
+
+`backend/app/cloud.py` 與本機 API 共用校準、圖像分析、教師核對、數學與語音介接。雲端資料只在請求內處理，瀏覽器分頁攜回簽章場景和回答，跨程序可以還原同圖追問。原圖與遮罩由分頁保管。僅密碼防猜與當下工作併發保護使用程序內狀態。沒有新增資料庫或外部檔案儲存。
+
+OpenAI 金鑰由後端讀取。錄音與朗讀僅走 OpenAI，讀圖保留容器內 Tesseract、OpenCV 和數學引擎。問句先套用規則，符合條件才向 OpenAI 要候選意圖；模型不能直接提供答案。詳見[網頁 API](api-contract.md#vercel-網頁版)及[安全邊界](security-and-privacy.md#網頁版信任邊界)。

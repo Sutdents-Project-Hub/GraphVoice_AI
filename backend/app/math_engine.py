@@ -2,7 +2,7 @@ from itertools import pairwise, product
 from math import ceil, isclose, isfinite, log10
 from statistics import median
 from time import perf_counter
-from typing import Literal
+from typing import Any, Literal
 
 from .config import DEFAULT_CONFIG, ParserConfig
 from .schemas import (
@@ -28,6 +28,12 @@ class QualityError(ValueError):
     pass
 
 
+
+def _name(line: Any) -> str:
+    """Series name followed by a space when it ends in a Latin letter or digit."""
+    name = str(line.display_name)
+    return f"{name} " if name[-1:].isascii() and name[-1:].isalnum() else name
+
 def calibrate(
     ticks: list[Tick],
     bounds: tuple[float, float],
@@ -35,6 +41,7 @@ def calibrate(
     config: ParserConfig = DEFAULT_CONFIG,
     *,
     teacher: bool = False,
+    residual_limits: dict[str, float] | None = None,
 ) -> Axis:
     ticks = sorted(ticks, key=lambda tick: tick.pixel)
     need_checks = config.verify_third and not teacher
@@ -64,7 +71,10 @@ def calibrate(
     if config.verify_third:
         if any((b.value - a.value) * slope <= 0 or b.pixel - a.pixel <= 1 for a, b in pairwise(ticks)):
             raise QualityError("NONLINEAR_AXIS")
-        if any(abs(check.residual) > tick_step * config.tick_residual for check in checks):
+        limit = tick_step * config.tick_residual
+        if checks and residual_limits is not None:
+            residual_limits[axis] = limit
+        if any(abs(check.residual) > limit for check in checks):
             raise QualityError("TICK_RESIDUAL")
     error_px = max(1.0, max((abs(check.residual / slope) for check in checks), default=0.0))
     ends = sorted(mapping.value(p) for p in bounds)
@@ -306,7 +316,7 @@ def answer(
             )
         yp = _places(ytick, ymax - ymin)
         xp = max(0, min(8, len(f"{x:.8f}".rstrip("0").partition(".")[2])))
-        text = f"{line.display_name}在 x 等於 {describe_number(x, xp)} 時，y 約為 {describe_number(y, yp)}。"
+        text = f"{_name(line)}在 x 等於 {describe_number(x, xp)} 時，y 約為 {describe_number(y, yp)}。"
         return respond(
             "answered",
             text,
@@ -321,7 +331,7 @@ def answer(
         if line is None or axis is None:
             return respond("needs_clarification", "請指定一條線與 x 軸或 y 軸。", code="AMBIGUOUS_INTENT")
         intercept_line = line
-        none_text = f"圖內可見範圍未見{line.display_name}與 {axis} 軸相交。"
+        none_text = f"圖內可見範圍未見 {_name(line)}與 {axis} 軸相交。"
         if not _within(0, ydomain if axis == "x" else xdomain):
             return respond("no_visible_intersection", none_text, code="OUTSIDE_VISIBLE_DOMAIN")
 
@@ -367,7 +377,7 @@ def answer(
             )
         xp, yp = _places(xtick, xr[1] - xr[0]), _places(ytick, yr[1] - yr[0])
         x, y = original
-        text = (f"{line.display_name}與 {axis} 軸的圖內交點約在 x 等於 {describe_number(x, xp)}，"
+        text = (f"{_name(line)}與 {axis} 軸的圖內交點約在 x 等於 {describe_number(x, xp)}，"
                 f"y 等於 {describe_number(y, yp)}。")
         return respond(
             "answered", text, values=Values(x=x, y=y, series_id=line.id),
@@ -445,13 +455,13 @@ def answer(
             xp = max(0, min(8, len(f"{x:.8f}".rstrip("0").partition(".")[2])))
             text = f"x 等於 {describe_number(x, xp)} 時，"
             text += "，".join(
-                f"{line.display_name}的 y 約為 {describe_number(record.value, digits)}"
+                f"{_name(line)}的 y 約為 {describe_number(record.value, digits)}"
                 for line, record, digits in zip((first, second), records, comparison_places, strict=True)
             ) + "。"
         else:
             direction_labels = {"rising": "向右上升", "falling": "向右下降", "horizontal": "近乎水平", "uncertain": "方向不確定"}
             text = "；".join(
-                f"{line.display_name}斜率約為 {describe_number(record.value, digits)}，{direction_labels[record.direction or 'uncertain']}"
+                f"{_name(line)}斜率約為 {describe_number(record.value, digits)}，{direction_labels[record.direction or 'uncertain']}"
                 for line, record, digits in zip((first, second), records, comparison_places, strict=True)
             ) + "。"
         if higher_index is None:
@@ -462,7 +472,7 @@ def answer(
         assert difference is not None and difference_range is not None
         dp = _places(ytick if at_x else ytick / (xdomain[1] - xdomain[0]),
                      difference_range[1] - difference_range[0])
-        text += f"{higher.display_name}{relation}，差約 {describe_number(difference, dp)}。"
+        text += f"{_name(higher)}{relation}，差約 {describe_number(difference, dp)}。"
         return respond("answered", text, comparison=comparison)
 
     common = [

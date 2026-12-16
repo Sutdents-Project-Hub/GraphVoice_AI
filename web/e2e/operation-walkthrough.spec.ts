@@ -78,6 +78,7 @@ test("200% 縮放：主要流程不需水平捲動、焦點可見且 axe 無嚴�
   await page.getByRole("button", { name: /送出問題/ }).click();
   await expect(page.locator(".answer-card").last()).toContainText(/較高|相差|比較/, { timeout: 30_000 });
   expect(await noHorizontalOverflow(page)).toBe(true);
+  await page.locator(".advanced > summary").click();
   await page.getByRole("button", { name: /開啟教師核對模式/ }).click();
   await expect(page.getByRole("heading", { name: "核對圖框、刻度與線段" })).toBeVisible();
   expect(await noHorizontalOverflow(page)).toBe(true);
@@ -108,3 +109,41 @@ test("顏色不是唯一提示：線名、狀態與拒答原因都有文字", as
   const lines = await page.locator(".series-row").allInnerTexts();
   expect(lines.join(" ")).toMatch(/線 A[\s\S]*可見範圍/);
 });
+
+for (const title of ["兩條上升的直線", "藍紫線與橘線"]) {
+  test(`課本範例重新辨識並顯示回傳的刻度、殘差與直線式 · ${title}`, async ({ page }) => {
+    await page.goto("/");
+    const parsed = page.waitForResponse(response => response.url().endsWith("/v1/scenes") && response.request().method() === "POST");
+    await page.getByRole("button", { name: title }).press("Enter");
+    const { scene } = await (await parsed).json();
+    expect(scene.quality.status).toBe("ready");
+    await expect(page.locator("#scene-title")).toBeFocused();
+    const steps = page.locator(".reading ol");
+    await expect(steps).toContainText("找到圖框");
+    await expect(steps).not.toContainText("像素");
+    await expect(page.locator(".overlay-tick, .overlay-plot")).toHaveCount(0);
+    await expect(page.locator(".overlay-fitted-line")).toHaveCount(2);
+    await expect(page.getByRole("button", { name: /換一張圖/ })).toBeVisible();
+    for (const axis of ["x", "y"]) {
+      const { anchors, independent_checks: checks } = scene.axes[axis];
+      const ticks = [...anchors, ...checks].map(t => Number(t.value)).sort((a, b) => a - b);
+      await expect(steps).toContainText(ticks.join("、"));
+      const maximum = Math.max(...checks.map((t: { residual: number }) => Math.abs(t.residual)));
+      const format = (n: number) => n.toLocaleString("zh-Hant-TW", { maximumFractionDigits: 2 });
+      const limit = scene.quality.threshold_results.tick_residual_limits[axis];
+      expect(limit).toBeGreaterThan(0);
+      await expect(steps).toContainText(`最大誤差約 ${format(maximum)}，容許約 ${format(limit)} 以內`);
+    }
+    for (const line of scene.series) {
+      await expect(steps).toContainText(line.estimate.m.toLocaleString("zh-Hant-TW", { maximumFractionDigits: 4 }));
+    }
+    await page.getByLabel("輸入問題").fill("交點在哪裡？");
+    const answered = page.waitForResponse(response => response.url().endsWith("/questions"));
+    await page.keyboard.press("Enter");
+    const result = await (await answered).json();
+    expect(result.status).toBe("answered");
+    if (title === "藍紫線與橘線") expect(Number.isInteger(result.values.x)).toBe(false);
+    await expect(page.locator(".answer-card")).toContainText(result.display_text);
+    await expect(page.locator("#question-input")).toBeFocused();
+  });
+}

@@ -41,6 +41,7 @@ reason codes 至少 UNSUPPORTED_GRAPH, UNREADABLE_TICKS, INSUFFICIENT_ANCHORS, N
 - `GET /v1/evaluation-summary` 回傳 `runs`、`model_sources` 與可選的 `asr`，只讀固定白名單中的 `summary.json`、`manifest.json` 並選取公開欄位。未執行的條件標 `NOT_RUN` 且計數為 `null`。對已凍結封存補跑的條件（目前為 v3 的 `A-codex-cli`）只有在補跑紀錄的資料集雜湊與該封存清單相同時才附加，並以 `reason` 說明來源。新合成圖比較採 ocr-26-20261213 的 fresh-before 與 fresh-patch，檢查摘要所列清單雜湊，兩批資料指紋不同時不載入對照新版。缺檔或不符結構的封存略過。摘要介面不含場景、逐字稿、逐題預測及評分真值。
 - `GET /v1/examples` 回範例清單，`GET /v1/examples/{id}` 回 PNG。前端接著用 `POST /v1/scenes` 上傳同一張圖並解讀。所有場景操作回 `SceneResponse` 或公開的 error envelope。
 - 證據 ID `image` 為重編碼原圖，`mask-1`、`mask-2` 為辨識色罩，結果附可點查的 evidence IDs。證據、場景及語音回應使用 `Cache-Control: no-store`。
+- `quality.threshold_results.tick_residual_limits` 是以 `x`、`y` 為鍵的數值物件，記錄每軸校準時實際檢查的絕對殘差容許值，單位與軸相同。自動及教師模式共用，未做獨立檢查的軸省略。
 - 自動模式的 `plot_box` 證據以 `metadata.frame_type` 標示 `rectangle`、`l_axis` 或 `cross`（十字軸）。已確認的圖例以 `legend` 證據記錄，配對來自短色段的像素色相及鄰接文字 OCR。
 - 教師校正接收 `TeacherInput`，包含圖框、各軸 2–12 個刻度、每線兩個像素點、修正原因與確認。以新的場景識別碼和 `parent_scene_id` 回傳，沿用原圖的到期時間。刪除任何衍生場景會刪除同一圖族的場景、圖像和問題結果。
 - 問答由前端帶上一個結果 ID，後端只取同場景、同 session 的已保存結果。TTS 接收 `scene_id` 和 `result_id`，讀該筆驗證過的文字並回 WAV。ASR 的 multipart 欄位為 `audio`。
@@ -63,3 +64,15 @@ reason codes 至少 UNSUPPORTED_GRAPH, UNREADABLE_TICKS, INSUFFICIENT_ANCHORS, N
 `POST /v1/desktop/voice/install` 是桌面系統操作，不讀取場景或金鑰，不使用分頁 UUID。要求本機同源 Host 和 Origin、`Sec-Fetch-Site: same-origin` 及 `X-GraphVoice-Voice: 1`，查詢與 body 必須空白。成功回 200 JSON 字串，Windows 為 installed 或 restart_required，macOS 為 settings_opened，僅表示開啟設定的指令成功。未確認語音是否已出現在瀏覽器。Windows 實機尚未驗證。
 
 沿用 error.code，參數錯誤 400、來源不符 403、非桌面 404 VOICE_DISABLED、拒絕授權 409 VOICE_CANCELLED、忙碌 429 CAPACITY、Windows 安裝逾時後再次要求 429 VOICE_PENDING（本次程式執行期間不可重試）、Linux 501 VOICE_UNSUPPORTED、網路或系統失敗 503 VOICE_NETWORK 或 VOICE_FAILED、結果未確認 504 VOICE_TIMEOUT。
+
+## Vercel 網頁版
+
+雲端入口為 `app.cloud:app`，僅接受同源 HTTPS 使用。下列契約獨立於本機 `app.main:app`。型別見 [cloud.py](../backend/app/cloud.py)，工作台以 [api.ts](../web/lib/api.ts) 保留既有函式名稱及參數。正式服務不公開 OpenAPI、桌面管理或分頁金鑰端點。
+
+- `POST /api/unlock` 收 JSON `{"password": string}`。成功回 204 並核發簽章 cookie，密碼錯誤回 403，短時間重複猜測回 429。缺少站點密碼或安全簽章設定回 503。其餘 API 都驗章，未解鎖、竄改或過期回 401。`GET /api/session` 成功回 204。登入預設 12 小時，驗證通過且剩餘時間少於一半時由頁面或 API 以 Set-Cookie 續期。場景及回答綁同次登入識別碼，續期不重設場景的 30 分鐘預設期限。
+- `GET /api/healthz`、`GET /api/v1/examples`、`GET /api/v1/examples/{id}`、`GET /api/v1/evaluation-summary` 沿用原格式。設定 OpenAI 後 `GET /api/v1/capabilities` 回傳 `transcription: "openai"`、`speech: "openai"`，`vision_provider`、`session_openai` 均為 false。語音實測狀態另行記錄。
+- 場景與語音沿用分頁 UUID 標頭 `X-GraphVoice-Session`。所有 token 僅放在 JSON 內容，禁止放在網址、查詢字串或紀錄。`POST /api/v1/scenes` 收 multipart `image`，回傳 `SceneResponse` 加上 `scene_token` 和 `masks`。後者為以 `mask-1`、`mask-2` 等證據 ID 索引的 base64 PNG 字串字典，未產生時為空物件。原圖留在瀏覽器。讀取證據時先向後端驗章，之後 `readEvidence` 回傳分頁保存的 Blob。既有圖框、刻度與線條座標格式不變。
+- 以 `/api/v1/scenes/{scene_id}` 為起點。讀取改用 POST，讀走勢為 POST `/trace`，清除為 DELETE，皆以 JSON 帶 `scene_token`。回傳依序為 `SceneResponse`、`TracePoint[]`、204。POST `/corrections` 另帶 `correction: TeacherInput`，回傳與建圖相同格式，繼承原到期時間，分頁以新場景取代舊場景。
+- POST `/questions` 帶 `scene_token`、`text`。追問時另附 `previous_result_id` 與該筆 `result_token`。回傳 `{result: Result, result_token: string}`。後端先用規則解析，只有已驗證圖表、在範圍內但規則無法解析的問句才可送候選意圖。澄清及拒絕條件保留，數值仍由數學引擎產生。
+- `POST /api/v1/transcriptions` 以 multipart `audio` 送 16 kHz 單聲道 PCM16 WAV。前端轉檔，後端檢查 44 bytes 標準檔頭及實際長度，最多 30 秒。`POST /api/v1/speech` 帶 `scene_id`、`scene_token`、`result_id` 和 `result_token`，只朗讀後端簽署結果內的文字。回應 WAV。
+- 場景或結果簽章錯誤、跨分頁、跨圖或逾期回 404。超過應用大小限制回 413，平台也可能直接拒絕過大的請求。瀏覽器不需讀取 cookie，`unlock` 錯誤及一般 API 的 401 由 `ApiError.status` 傳給介面。詳見[部署與限制](deployment.md)。

@@ -5,7 +5,7 @@ const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL || "http://127.0.0.1:8100";
 
 test("首頁可鍵盤操作，axe 未發現嚴重或重大問題", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "讓圖表，說得清楚" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "聽見走勢，問出交點" })).toBeVisible();
 
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "跳到主要內容" })).toBeFocused();
@@ -53,6 +53,7 @@ test("用 live backend 解析實際範例、提問並開啟教師核對模式", 
   await expect(page.locator(".answer-card").first()).toBeVisible({ timeout: 30_000 });
   await expect(page.locator(".answer-card").first()).toContainText(/交點|相交|核對|不確定|未找到/);
 
+  await page.locator(".advanced > summary").click();
   await page.getByRole("button", { name: /開啟教師核對模式/ }).click();
   await expect(page.getByRole("heading", { name: "核對圖框、刻度與線段" })).toBeVisible();
   await expect(page.getByLabel("x 軸刻度第 1 點像素位置")).toBeVisible();
@@ -66,6 +67,7 @@ test("live backend 教師確認使用目前場景資料並建立可追溯的新�
   await page.goto("/");
   await page.getByRole("button", { name: /相交的兩條直線/ }).click();
   await expect(page.getByRole("heading", { name: /相交的兩條直線/ })).toBeVisible({ timeout: 30_000 });
+  await page.locator(".advanced > summary").click();
   await page.getByRole("button", { name: /開啟教師核對模式/ }).click();
   await page.getByLabel("核對原因").fill("依原圖重新核對圖框、刻度與線段端點。");
   await page.getByLabel(/確認送出教師校正/).check();
@@ -110,6 +112,7 @@ test("縮放後的原圖點選可填入原始像素並保留教師核對稽核",
   await page.goto("/");
   await page.getByRole("button", { name: /相交的兩條直線/ }).click();
   await expect(page.getByRole("heading", { name: /相交的兩條直線/ })).toBeVisible({ timeout: 30_000 });
+  await page.locator(".advanced > summary").click();
   await page.getByRole("button", { name: /開啟教師核對模式/ }).click();
   const image = page.locator(".graph-media img");
   const box = await page.locator(".graph-pick-surface").boundingBox();
@@ -169,32 +172,18 @@ test("縮放後的原圖點選可填入原始像素並保留教師核對稽核",
 test("沿 x 軸使用後端比較結果，音調預設關閉且與朗讀互斥", async ({ page, request }) => {
   const service = await request.get(`${apiBase}/healthz`).catch(() => undefined);
   test.skip(!service?.ok(), "本機 FastAPI 尚未啟動；此案例不使用假數學回應。");
-  const capabilities = await (await request.get(`${apiBase}/v1/capabilities`)).json() as { speech?: string };
-  if (capabilities.speech === "browser") {
-    // 容器或非 macOS 後端沒有系統朗讀，答案改由瀏覽器本機語音播放。這裡替換瀏覽器語音 API，
-    // 只檢查工作台選用本機繁中語音、開始朗讀及與音調互斥；數學結果仍來自 live backend。
-    await page.addInitScript(() => {
-      const holder = window as Window & { __gvAudioState?: { media: number } };
-      class TestUtterance {
-        text: string; voice: unknown = null; lang = ""; onend: (() => void) | null = null; onerror: (() => void) | null = null;
-        constructor(text: string) { this.text = text; }
-      }
-      const voice = { name: "Test zh-TW", lang: "zh-TW", localService: true, default: true, voiceURI: "test" };
-      const synth = {
-        speaking: false,
-        getVoices: () => [voice],
-        speak: () => { synth.speaking = true; if (holder.__gvAudioState) holder.__gvAudioState.media = 1; },
-        cancel: () => { synth.speaking = false; if (holder.__gvAudioState) holder.__gvAudioState.media = 0; },
-        addEventListener: () => undefined,
-        removeEventListener: () => undefined,
-      };
-      Object.defineProperty(window, "speechSynthesis", { configurable: true, value: synth });
-      Object.defineProperty(window, "SpeechSynthesisUtterance", { configurable: true, value: TestUtterance });
-    });
-  }
+  // Only exercise media controls. Never send test text to a speech provider.
+  await page.route("**/v1/capabilities", route => route.fulfill({ json: { speech: "system" } }));
+  const wav = Buffer.alloc(44 + 80000);
+  wav.write("RIFF"); wav.writeUInt32LE(wav.length - 8, 4); wav.write("WAVEfmt ", 8);
+  wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(16000, 28);
+  wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write("data", 36); wav.writeUInt32LE(80000, 40);
+  await page.route("**/v1/speech", route => route.fulfill({ contentType: "audio/wav", body: wav }));
   await page.addInitScript(() => {
     const state = { media: 0, oscillators: 0 };
     (window as Window & { __gvAudioState?: typeof state }).__gvAudioState = state;
+
     const mediaPlay = HTMLMediaElement.prototype.play;
     const mediaPause = HTMLMediaElement.prototype.pause;
     const activeMedia = new WeakSet<HTMLMediaElement>();
@@ -230,10 +219,17 @@ test("沿 x 軸使用後端比較結果，音調預設關閉且與朗讀互斥",
   await expect(comparison).toContainText(/相差|較高|比較/ , { timeout: 30_000 });
   await expect(comparison.locator(".comparison-view")).toBeVisible();
   await expect(page.locator(".overlay-result")).toHaveCount(2);
+  await page.getByText("調整圖表證據圖層").click();
   await expect(page.getByRole("group", { name: "圖表證據圖層" })).toBeVisible();
-  await page.getByLabel("最新答案與敏感度範圍").uncheck();
+  await expect(page.locator(".overlay-series text, .overlay-series circle, .overlay-sensitivity")).toHaveCount(0);
+  await page.getByLabel("線名與端點").check();
+  await expect(page.locator(".overlay-series text")).toHaveCount(2);
+  await expect(page.getByLabel("刻度辨識框")).not.toBeChecked();
+  await page.getByLabel("刻度辨識框").check();
+  await expect(page.locator(".overlay-tick").first()).toBeVisible();
+  await page.getByLabel("最新答案位置").uncheck();
   await expect(page.locator(".overlay-result")).toHaveCount(0);
-  await page.getByLabel("最新答案與敏感度範圍").check();
+  await page.getByLabel("最新答案位置").check();
   await expect(page.locator(".overlay-result")).toHaveCount(2);
 
   const speech = comparison.getByRole("button", { name: /朗讀答案/ });
@@ -264,6 +260,7 @@ test("評測證據可展開讀取，320px 無水平溢出且 axe 無嚴重問題
   test.skip(!service?.ok(), "本機 FastAPI 尚未啟動；評測摘要需讀取 live endpoint。");
   await page.setViewportSize({ width: 320, height: 820 });
   await page.goto("/");
+  await page.locator(".advanced > summary").click();
   await page.getByRole("button", { name: "載入評測證據" }).click();
   await expect(page.getByRole("heading", { name: "封存評測與消融證據" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "holdout-20261127-v1" })).toBeVisible({ timeout: 30_000 });
@@ -277,4 +274,44 @@ test("評測證據可展開讀取，320px 無水平溢出且 axe 無嚴重問題
   const accessibility = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
   const severe = accessibility.violations.filter((violation) => ["critical", "serious"].includes(violation.impact ?? ""));
   expect(severe, JSON.stringify(severe, null, 2)).toEqual([]);
+});
+
+test("網頁版不顯示桌面金鑰設定，服務驗證過期時導回可操作的密碼頁", async ({ page }) => {
+  await page.route("**/v1/capabilities", route => route.fulfill({ json: { session_openai: true } }));
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "選擇一張座標圖" })).toBeVisible();
+  await expect(page.getByLabel("OpenAI API 金鑰")).toHaveCount(0);
+  await page.route("**/v1/examples", route => route.fulfill({ status: 401, json: {} }));
+  await page.reload();
+  await expect(page).toHaveURL(/\/unlock$/);
+  const password = page.getByLabel("工作台密碼");
+  await expect(password).toHaveAttribute("type", "password");
+  await expect(password).toBeEnabled();
+  await page.keyboard.press("Tab");
+  await expect(password).toBeFocused();
+  const result = await new AxeBuilder({ page }).analyze();
+  expect(result.violations.filter(v => v.impact === "serious" || v.impact === "critical")).toEqual([]);
+});
+
+test("本機網頁使用瀏覽器繁中語音，按 Esc 可停止", async ({ page }) => {
+  await page.route("**/v1/capabilities", route => route.fulfill({ json: { speech: "browser" } }));
+  await page.addInitScript(() => {
+    const voice = { name: "test", lang: "zh-TW", localService: true };
+    Object.defineProperty(window, "speechSynthesis", { value: {
+      getVoices: () => [voice],
+      speak: (utterance: SpeechSynthesisUtterance) => {
+        document.body.dataset.voice = utterance.voice?.lang;
+      },
+      cancel: () => { delete document.body.dataset.voice; },
+    } });
+    Object.defineProperty(window, "SpeechSynthesisUtterance", { value: class {} });
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: /相交的兩條直線/ }).click();
+  await page.locator("#question-input").fill("交點在哪裡？");
+  await page.locator("#question-input").press("Enter");
+  await page.getByRole("button", { name: "使用本機瀏覽器語音朗讀答案" }).click();
+  await expect(page.locator("body")).toHaveAttribute("data-voice", "zh-TW");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("body")).not.toHaveAttribute("data-voice");
 });

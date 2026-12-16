@@ -21,6 +21,18 @@ def ticks(values: list[tuple[float, float]]) -> list[Tick]:
     return [Tick(pixel=pixel, value=value, evidence_id=str(i)) for i, (pixel, value) in enumerate(values)]
 
 
+def test_reported_tick_limits_follow_calibration_config():
+    config = replace(DEFAULT_CONFIG, tick_residual=0.07)
+    scene = parse(normalize(example_png("crossing")), "test", uuid4(), config).scene
+    limits = scene.quality.threshold_results["tick_residual_limits"]
+    for axis in (scene.axes.x, scene.axes.y):
+        assert limits[axis.label] == pytest.approx(axis.main_tick * config.tick_residual)
+    rejected = {}
+    with pytest.raises(QualityError, match="TICK_RESIDUAL"):
+        calibrate(ticks([(0, 0), (50, 5.4), (100, 10)]), (0, 100), "x", config, residual_limits=rejected)
+    assert rejected["x"] == pytest.approx(0.35)
+
+
 def test_parse_and_calibration_requires_independent_evidence():
     x = calibrate(ticks([(80, 10), (280, 15), (480, 20)]), (80, 480), "x")
     y = calibrate(ticks([(40, 10), (240, 5), (440, 0)]), (40, 440), "y")

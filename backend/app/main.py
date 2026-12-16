@@ -30,6 +30,7 @@ from .schemas import (
     OpenAIStatus,
     Question,
     Result,
+    Scene,
     SceneResponse,
     SpeechRequest,
     TeacherInput,
@@ -52,6 +53,10 @@ if extra_origin := os.getenv("GRAPHVOICE_ALLOWED_ORIGIN"):
         ORIGINS.append(extra_origin)
 
 MESSAGES = {
+    "LOCKED": "請先輸入網站密碼。",
+    "INCORRECT_PASSWORD": "密碼錯誤，請再試一次。",
+    "UNAVAILABLE": "網站目前無法使用。",
+    "FORBIDDEN": "請從同一個網站操作。",
     "VOICE_DISABLED": "此操作只限桌面版。",
     "VOICE_UNSUPPORTED": "此平台不支援自動安裝語音。",
     "VOICE_CANCELLED": "已取消系統管理員授權，未安裝語音。",
@@ -160,36 +165,43 @@ class RequestBoundary:
             "/v1/scenes": MAX_IMAGE_BYTES + 65_536,
             "/v1/transcriptions": MAX_AUDIO_BYTES + 65_536,
         }.get(scope["path"], 32_768)
-        length = headers.get("content-length")
-        if length and length.isdecimal() and int(length) > limit:
+        await limited_body(self.app, scope, receive, uncached, request_id, limit)
+
+
+async def limited_body(
+    app: ASGIApp, scope: Scope, receive: Receive, send: Send, request_id: str, limit: int
+) -> None:
+    headers = Headers(scope=scope)
+    length = headers.get("content-length")
+    if length and (len(length) > 12 or not length.isdecimal() or int(length) > limit):
+        await _error("REQUEST_TOO_LARGE", 413, request_id)(scope, receive, send)
+        return
+
+    data = bytearray()
+    while True:
+        try:
+            message = await asyncio.wait_for(receive(), 25)
+        except TimeoutError:
+            await _error("INVALID_INPUT", 400, request_id)(scope, receive, send)
+            return
+        if message["type"] == "http.disconnect":
+            return
+        data.extend(message.get("body", b""))
+        if len(data) > limit:
             await _error("REQUEST_TOO_LARGE", 413, request_id)(scope, receive, send)
             return
+        if not message.get("more_body"):
+            break
+    sent = False
 
-        data = bytearray()
-        while True:
-            try:
-                message = await asyncio.wait_for(receive(), 25)
-            except TimeoutError:
-                await _error("INVALID_INPUT", 400, request_id)(scope, receive, send)
-                return
-            if message["type"] == "http.disconnect":
-                return
-            data.extend(message.get("body", b""))
-            if len(data) > limit:
-                await _error("REQUEST_TOO_LARGE", 413, request_id)(scope, receive, send)
-                return
-            if not message.get("more_body"):
-                break
-        sent = False
+    async def buffered():
+        nonlocal sent
+        if sent:
+            return await receive()
+        sent = True
+        return {"type": "http.request", "body": bytes(data), "more_body": False}
 
-        async def buffered():
-            nonlocal sent
-            if sent:
-                return await receive()
-            sent = True
-            return {"type": "http.request", "body": bytes(data), "more_body": False}
-
-        await self.app(scope, buffered, uncached)
+    await app(scope, buffered, send)
 
 
 @asynccontextmanager
@@ -428,10 +440,20 @@ def ask(
         raise HTTPException(404, "EXPIRED_SCENE")
     scene = entry.parsed.scene
     previous = store.result(scene_id, x_graphvoice_session, data.previous_result_id)
-    intent = understand(data.text, scene, previous)
     selected = _select_provider(
         request, x_graphvoice_session, x_graphvoice_openai_config, x_graphvoice_use_provider
     )
+    result, outcome = resolve_question(scene, data, previous, selected)
+    _session_feedback(response, selected, x_graphvoice_openai_config, outcome)
+    if not store.save_result(scene_id, x_graphvoice_session, result):
+        raise HTTPException(404, "EXPIRED_SCENE")
+    return result
+
+
+def resolve_question(
+    scene: Scene, data: Question, previous: Result | None, selected: Providers | None
+) -> tuple[Result, str]:
+    intent = understand(data.text, scene, previous)
     outcome = "local"
     if (
         selected
@@ -445,7 +467,7 @@ def ask(
                 data.text,
                 scene,
                 {
-                    "scene_id": str(scene_id),
+                    "scene_id": str(scene.scene_id),
                     "has_previous_result": previous is not None,
                 },
             )
@@ -465,11 +487,7 @@ def ask(
                 intent = candidate
         except ProviderUnavailable:
             outcome = "failed"
-    _session_feedback(response, selected, x_graphvoice_openai_config, outcome)
-    result = answer(scene, intent, previous)
-    if not store.save_result(scene_id, x_graphvoice_session, result):
-        raise HTTPException(404, "EXPIRED_SCENE")
-    return result
+    return answer(scene, intent, previous), outcome
 
 
 @app.delete("/v1/scenes/{scene_id}", status_code=204, response_class=Response)
@@ -480,13 +498,17 @@ def delete_scene(scene_id: UUID, x_graphvoice_session: session_header) -> Respon
 
 @app.post("/v1/transcriptions")
 def transcribe(x_graphvoice_session: session_header, audio: Annotated[UploadFile, File()]) -> Transcript:
+    return transcribe_clip(audio, providers)
+
+
+def transcribe_clip(audio: UploadFile, provider: Providers) -> Transcript:
     if not voice_slots.acquire(blocking=False):
         raise HTTPException(429, "CAPACITY")
     try:
         clip = audio.file.read(MAX_AUDIO_BYTES + 1)
         if len(clip) > MAX_AUDIO_BYTES:
             raise HTTPException(413, "REQUEST_TOO_LARGE")
-        return providers.transcribe(clip, audio.content_type or "")
+        return provider.transcribe(clip, audio.content_type or "")
     except ValueError:
         raise HTTPException(400, "AUDIO_INVALID") from None
     except ProviderUnavailable:
@@ -500,10 +522,14 @@ def speech(data: SpeechRequest, x_graphvoice_session: session_header) -> Respons
     result = store.result(data.scene_id, x_graphvoice_session, data.result_id)
     if not result:
         raise HTTPException(404, "EXPIRED_RESULT")
+    return render_speech(result, providers)
+
+
+def render_speech(result: Result, provider: Providers) -> Response:
     if not voice_slots.acquire(blocking=False):
         raise HTTPException(429, "CAPACITY")
     try:
-        sound = providers.speak(result.speech_text)
+        sound = provider.speak(result.speech_text)
     except ProviderUnavailable:
         raise HTTPException(503, "PROVIDER_UNAVAILABLE") from None
     finally:

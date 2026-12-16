@@ -4,6 +4,7 @@ import { expect, test } from "@playwright/test";
 const desktop = process.env.GRAPHVOICE_TEST_DESKTOP_URL;
 test.use({ trace: "off", ...(desktop ? { baseURL: desktop } : {}) });
 const key = "sk-test-not-a-real-key";
+test.skip(!desktop, "本機金鑰與語音檢查只存在於桌面版，請指定 GRAPHVOICE_TEST_DESKTOP_URL。");
 const skip = "先不用，直接開始";
 
 test("第一頁可跳過、重新整理後再次出現，設定被拒或斷線也能離線開始", async ({ page, context }) => {

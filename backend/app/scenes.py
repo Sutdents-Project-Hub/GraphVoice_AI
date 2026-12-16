@@ -114,6 +114,7 @@ def correct(parent: Parsed, data: TeacherInput) -> Parsed:
 
     record("plot_box_px", scene.plot_box_px.model_dump() if scene.plot_box_px else None, box.model_dump())
     axes = []
+    residual_limits: dict[str, float] = {}
     for axis, supplied, bounds in [("x", data.x_ticks, xbounds), ("y", data.y_ticks, ybounds)]:
         if any(not bounds[0] <= tick.pixel <= bounds[1] for tick in supplied):
             raise QualityError("INVALID_TICK_POSITION")
@@ -131,7 +132,7 @@ def correct(parent: Parsed, data: TeacherInput) -> Parsed:
                     metadata={"axis": axis, "pixel": tick.pixel},
                 )
             )
-        new_axis = calibrate(ticks, bounds, axis, teacher=True)
+        new_axis = calibrate(ticks, bounds, axis, teacher=True, residual_limits=residual_limits)
         axes.append(new_axis)
         old_axis = scene.axes.x if axis == "x" else scene.axes.y
         record(f"axes.{axis}", old_axis.model_dump(mode="json"), new_axis.model_dump(mode="json"))
@@ -191,9 +192,10 @@ def correct(parent: Parsed, data: TeacherInput) -> Parsed:
                 reason_codes=["TEACHER_TWO_ANCHORS"] if min(checks.values()) == 0 else [],
                 threshold_results={
                     "independent_tick_check": min(checks.values()) > 0,
+                    "tick_residual_limits": residual_limits,
                     "sensitivity": DEFAULT_CONFIG.verify_sensitivity,
                 },
             ),
         }
     )
-    return Parsed(result, {"image": parent.artifacts["image"]})
+    return Parsed(result, {"image": parent.artifacts["image"]} if "image" in parent.artifacts else {})

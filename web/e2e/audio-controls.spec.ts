@@ -1,7 +1,9 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+test.use({ trace: "off" });
 
 // UI regression only. Synthetic local audio, no microphone or transcription service.
-test("重錄須重新確認，清空逐字稿後仍能鍵盤編輯", async ({ page }) => {
+async function recordingFlow(page: Page, hosted: boolean) {
   await page.setViewportSize({ width: 320, height: 760 });
   await page.addInitScript(() => {
     Object.defineProperty(navigator.mediaDevices, "getUserMedia", {
@@ -15,7 +17,7 @@ test("重錄須重新確認，清空逐字稿後仍能鍵盤編輯", async ({ pa
       },
     });
   });
-  await page.route("**/v1/capabilities", route => route.fulfill({ json: { transcription: "local_whisper" } }));
+  await page.route("**/v1/capabilities", route => route.fulfill({ json: { transcription: hosted ? "openai" : "local_whisper" } }));
   let requests = 0;
   await page.route("**/v1/transcriptions", route => {
     requests++;
@@ -36,10 +38,17 @@ test("重錄須重新確認，清空逐字稿後仍能鍵盤編輯", async ({ pa
     await expect(stop).toBeFocused();
     await expect(page.locator(".audio-clock")).toHaveText("00:01");
     await stop.press("Enter");
-    await expect(confirm).toBeVisible();
-    await expect(confirm).not.toBeChecked();
-    await expect(send).toBeDisabled();
-    await confirm.check();
+    if (hosted) {
+      await expect(confirm).toHaveCount(0);
+      await expect(page.getByText(/錄音會送到 OpenAI/)).toHaveCount(1);
+    } else {
+      await expect(page.getByText(/本機 Whisper/)).toBeVisible();
+      await expect(confirm).toBeVisible();
+      await expect(confirm).not.toBeChecked();
+      await expect(send).toBeDisabled();
+      await confirm.check();
+    }
+    await expect(send).toBeEnabled();
   }
   expect(requests).toBe(0);
   await send.click();
@@ -61,4 +70,35 @@ test("重錄須重新確認，清空逐字稿後仍能鍵盤編輯", async ({ pa
   await expect(confirm).toHaveCount(0);
   expect(requests).toBe(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+}
+
+test("本機網頁重錄須重新確認，清空逐字稿後仍能鍵盤編輯", async ({ page }) => {
+  await recordingFlow(page, false);
+});
+
+test.describe("桌面版錄音", () => {
+  const desktop = process.env.GRAPHVOICE_TEST_DESKTOP_URL;
+  test.use(desktop ? { baseURL: desktop } : {});
+  test("重錄須重新確認", async ({ page }) => {
+    test.skip(!desktop, "請提供本機桌面入口 GRAPHVOICE_TEST_DESKTOP_URL");
+    await recordingFlow(page, false);
+  });
+});
+
+test.describe("雲端版錄音", () => {
+  const url = process.env.GRAPHVOICE_TEST_HOSTED_URL;
+  test.use({ baseURL: url, ignoreHTTPSErrors: true });
+  test("重錄不重複勾選且不會自動送出，清空逐字稿後仍能鍵盤編輯", async ({ page }) => {
+    test.skip(!url, "請提供本機 HTTPS 整合測試入口 GRAPHVOICE_TEST_HOSTED_URL");
+    if (!url || !/^https:\/\/127[.]0[.]0[.]1:[0-9]+$/.test(url) || !process.env.GRAPHVOICE_TEST_PASSWORD) {
+      throw new Error("僅允許 loopback HTTPS 與本次測試專用密碼");
+    }
+    const login = await page.request.post("/api/unlock", {
+      data: { password: process.env.GRAPHVOICE_TEST_PASSWORD },
+      headers: { Origin: url },
+      maxRedirects: 0,
+    });
+    expect(login.status()).toBe(204);
+    await recordingFlow(page, true);
+  });
 });

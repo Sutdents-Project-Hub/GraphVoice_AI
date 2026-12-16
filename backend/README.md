@@ -96,3 +96,9 @@ python backend/desktop/build.py
 建置會連網，先比對 `desktop/sources.json` 的 SHA-256，再編譯 whisper.cpp。PyInstaller 包入 tesserocr、eng、Whisper base、範例字型、靜態工作台、練習頁、第三方授權及評測摘要與清單。沒有打包逐題真值、私有教材或環境檔。先執行內建 `--check`，成功後才取用 `build/desktop/release/`。舊的建置目錄若有雜湊不符的快取，請換乾淨的 `--work` 目錄，不要跳過校驗。
 
 桌面入口會清除繼承的 OpenAI 與 GraphVoice 設定。一般原始碼版若要在受信任的本機顯示暫存設定區，可單獨設 `GRAPHVOICE_ALLOW_SESSION_OPENAI=true` 再啟動後端，僅綁定 loopback，禁止經代理轉送。此開關預設關閉，與管理者設定 `GRAPHVOICE_AI_ENABLED` 分開。
+
+## Vercel 網頁後端
+
+雲端使用 `app.cloud:app` 與 [Dockerfile.vercel](Dockerfile.vercel)。一般 `app.main:app` 僅供原有本機模式。容器採 Python 3.13、Debian Tesseract 英文模型、OpenCV headless，範例字型來自 Debian [fonts-dejavu-core](https://packages.debian.org/trixie/fonts-dejavu-core)，授權隨套件保留。無本機 Whisper、ffmpeg、桌面管理路由或使用者金鑰欄位。上傳與語音資料透過同一個 HTTPS 網站，僅伺服器接觸 OpenAI 金鑰。
+
+在 backend 目錄執行 `.venv/bin/python -m pytest -q -s tests/test_cloud.py` 可離線核對密碼、跨站拒絕、登入續期、簽章場景、換程序追問與模擬 OpenAI 請求。登入的 `GRAPHVOICE_LOGIN_TTL_SECONDS` 預設 12 小時，與場景的 `GRAPHVOICE_SESSION_TTL_SECONDS` 分開設定。容器建置、環境變數、驗證紀錄及限制見[部署說明](../docs/deployment.md)與[網頁版 API](../docs/api-contract.md#vercel-網頁版)。調整評測檔案白名單時，同步修改 `Dockerfile.vercel.dockerignore` 和根目錄 `.vercelignore`。

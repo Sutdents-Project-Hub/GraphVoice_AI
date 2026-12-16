@@ -17,11 +17,39 @@ export type OpenAISelection = {
 };
 export type TeacherInput = components["schemas"]["TeacherInput"];
 
-// The same production build can run beside Docker. Only the dedicated local
-// demo origin uses the Mac backend, even when NEXT_PUBLIC_* was baked in.
-const API_BASE = process.env.NEXT_PUBLIC_GRAPHVOICE_DESKTOP === "1" ? "" : typeof window !== "undefined" && window.location.origin === "http://127.0.0.1:3216"
-  ? "http://127.0.0.1:8101"
+const desktop = process.env.NEXT_PUBLIC_GRAPHVOICE_DESKTOP === "1";
+const local = process.env.NEXT_PUBLIC_GRAPHVOICE_MODE !== "hosted" &&
+  typeof window !== "undefined" && window.location.protocol === "http:" &&
+  ["localhost", "127.0.0.1"].includes(window.location.hostname);
+export const hosted = !desktop && !local;
+const API_BASE = desktop ? "" : hosted ? "/api"
+  : window.location.origin === "http://127.0.0.1:3216" ? "http://127.0.0.1:8101"
   : (process.env.NEXT_PUBLIC_API_BASE_URL || "http://127.0.0.1:8100").replace(/\/$/, "");
+
+type TabScene = {
+  token: string;
+  image: Blob;
+  masks: Record<string, string>;
+  results: Map<string, string>;
+};
+const scenes = new Map<string, TabScene>();
+
+function tabScene(id: string): TabScene {
+  const scene = scenes.get(id);
+  if (!scene) throw new ApiError(statusMessage(404), 404, "EXPIRED_SCENE");
+  return scene;
+}
+
+async function remember(response: Response, image: Blob, signal?: AbortSignal): Promise<SceneResponse> {
+  const { scene, request_id, scene_token, masks } = await response.json() as SceneResponse & {
+    scene_token: string;
+    masks: Record<string, string>;
+  };
+  signal?.throwIfAborted();
+  if (!scene.scene_id || !scene_token) throw new ApiError("場景資料不完整，請重新上傳。", 502);
+  scenes.set(scene.scene_id, { token: scene_token, masks, image, results: new Map() });
+  return { scene, request_id };
+}
 
 export class ApiError extends Error {
   readonly status: number;
@@ -49,8 +77,8 @@ type RequestOptions = {
 
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const headers = new Headers({ "X-GraphVoice-Session": getSessionId() });
-  if (options.useProvider) headers.set("X-GraphVoice-Use-Provider", "true");
-  const selection = options.useProvider ? options.selection : undefined;
+  if (!hosted && options.useProvider) headers.set("X-GraphVoice-Use-Provider", "true");
+  const selection = !hosted && options.useProvider ? options.selection : undefined;
   if (selection) headers.set("X-GraphVoice-OpenAI-Config", selection.id);
   let body = options.body;
   if (options.json !== undefined) {
@@ -64,11 +92,13 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     body,
     signal: options.signal,
     cache: "no-store",
+    ...(hosted ? { mode: "same-origin", credentials: "same-origin" } as const : {}),
     redirect: "error",
     keepalive: options.keepalive,
   });
 
   if (!response.ok) {
+    if (hosted && response.status === 401) scenes.clear();
     const envelope: unknown = await response.json().catch(() => undefined);
     const root = asRecord(envelope);
     const error = asRecord(root?.error);
@@ -83,6 +113,13 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     selection.feedback(Number(remaining), outcome ?? "inactive");
   }
   return response as unknown as T;
+}
+
+export async function unlock(password: string): Promise<void> {
+  // The loopback API has no password endpoint. Never forward a password to it.
+  if (!hosted) throw new ApiError("本機工作台不使用網站密碼，請直接開啟首頁。", 404, "LOCAL_ONLY");
+  await request<Response>("/unlock", { method: "POST", json: { password } });
+  scenes.clear();
 }
 
 export function asRecord(value: unknown): Record<string, unknown> | undefined {
@@ -106,7 +143,7 @@ export async function getCapabilities(signal?: AbortSignal): Promise<components[
 }
 
 export function canConfigureOpenAI(): boolean {
-  if (typeof window === "undefined") return false;
+  if (hosted || typeof window === "undefined") return false;
   const api = new URL(API_BASE || "/", window.location.origin);
   return [api, window.location].every(({ protocol, hostname }) =>
     protocol === "http:" && (hostname === "127.0.0.1" || hostname === "localhost")
@@ -142,45 +179,107 @@ export async function fetchExample(id: string, signal?: AbortSignal): Promise<Bl
   return response.blob();
 }
 
+// Keep the original bytes whenever possible. Large charts are scaled uniformly
+// on a white canvas so the returned pixel coordinates match the uploaded copy.
+async function fitUpload(file: Blob, signal?: AbortSignal): Promise<Blob> {
+  const target = 3_900_000;
+  const prefix = new Uint8Array(await file.slice(0, 8).arrayBuffer());
+  if (!(prefix[0] === 255 && prefix[1] === 216) &&
+      ![137, 80, 78, 71, 13, 10, 26, 10].every((byte, i) => prefix[i] === byte)) {
+    throw new ApiError(statusMessage(415), 415);
+  }
+  const bitmap = await createImageBitmap(file).catch(() => { throw new ApiError(statusMessage(415), 415); });
+  try {
+    const { width, height } = bitmap;
+    let scale = Math.min(1, 4096 / Math.max(width, height), Math.sqrt(12_000_000 / (width * height)));
+    if (scale === 1 && file.size <= target) return file;
+    const canvas = document.createElement("canvas");
+    const context = canvas.getContext("2d");
+    if (!context) throw new ApiError(statusMessage(413), 413);
+    for (const quality of [0.96, 0.91, 0.86, 0.81]) {
+      signal?.throwIfAborted();
+      canvas.width = Math.max(1, Math.floor(width * scale));
+      canvas.height = Math.max(1, Math.floor(height * scale));
+      context.fillStyle = "white";
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      // Thin ticks and minus signs can disappear after JPEG quantization.
+      if (quality === 0.96) {
+        const png = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/png"));
+        if (png && png.size <= target) return png;
+      }
+      const output = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/jpeg", quality));
+      if (output && output.size <= target) return output;
+      scale *= 0.8;
+    }
+    throw new ApiError(statusMessage(413), 413);
+  } finally {
+    bitmap.close();
+  }
+}
+
 export async function createScene(file: File | Blob, filename: string, signal?: AbortSignal, useProvider = false, selection?: OpenAISelection): Promise<SceneResponse> {
   const form = new FormData();
+  if (hosted) file = await fitUpload(file, signal);
   form.append("image", file, filename);
   const response = await request<Response>("/v1/scenes", { method: "POST", body: form, signal, useProvider, selection });
-  return response.json();
+  return hosted ? remember(response, file, signal) : response.json();
 }
 
 export async function readScene(id: string, signal?: AbortSignal): Promise<unknown> {
-  const response = await request<Response>(`/v1/scenes/${encodeURIComponent(id)}`, { signal });
+  const response = await request<Response>(`/v1/scenes/${encodeURIComponent(id)}`, {
+    signal,
+    ...(hosted ? { method: "POST", json: { scene_token: tabScene(id).token } } : {}),
+  });
   return response.json();
 }
 
 export async function readTrace(id: string, signal: AbortSignal): Promise<TracePoint[]> {
-  const response = await request<Response>(`/v1/scenes/${encodeURIComponent(id)}/trace`, { signal });
+  const response = await request<Response>(`/v1/scenes/${encodeURIComponent(id)}/trace`, {
+    signal,
+    ...(hosted ? { method: "POST", json: { scene_token: tabScene(id).token } } : {}),
+  });
   return response.json();
 }
 
 export async function askScene(id: string, text: string, previousResultId: string | undefined, signal?: AbortSignal, useProvider = false, selection?: OpenAISelection): Promise<Result> {
+  const state = hosted ? tabScene(id) : undefined;
   const response = await request<Response>(`/v1/scenes/${encodeURIComponent(id)}/questions`, {
     method: "POST",
-    json: { text, ...(previousResultId ? { previous_result_id: previousResultId } : {}) },
+    json: {
+      text,
+      scene_token: state?.token,
+      ...(previousResultId ? {
+        previous_result_id: previousResultId, result_token: state?.results.get(previousResultId),
+      } : {}),
+    },
     signal,
     useProvider,
     selection,
   });
-  return response.json();
+  if (!state) return response.json();
+  const { result, result_token } = await response.json() as { result: Result; result_token: string };
+  signal?.throwIfAborted();
+  if (!result.result_id || !result_token) throw new ApiError("回答資料不完整，請重新提問。", 502);
+  state.results.set(result.result_id, result_token);
+  if (state.results.size > 30) state.results.delete(state.results.keys().next().value!);
+  return result;
 }
 
 export async function correctScene(id: string, payload: TeacherInput, signal?: AbortSignal): Promise<SceneResponse> {
   const response = await request<Response>(`/v1/scenes/${encodeURIComponent(id)}/corrections`, {
     method: "POST",
-    json: payload,
+    json: hosted ? { scene_token: tabScene(id).token, correction: payload } : payload,
     signal,
   });
-  return response.json();
+  if (!hosted) return response.json();
+  const next = await remember(response, tabScene(id).image, signal);
+  scenes.delete(id);
+  return next;
 }
 
 export async function transcribe(blob: Blob, filename: string, signal?: AbortSignal): Promise<components["schemas"]["Transcript"]> {
-  if (process.env.NEXT_PUBLIC_GRAPHVOICE_DESKTOP === "1") {
+  if (desktop || hosted) {
     try {
       blob = await desktopWav(blob);
       filename = "recording.wav";
@@ -197,7 +296,12 @@ export async function transcribe(blob: Blob, filename: string, signal?: AbortSig
 export async function synthesize(sceneId: string, resultId: string, signal?: AbortSignal, useProvider = false): Promise<Blob> {
   const response = await request<Response>("/v1/speech", {
     method: "POST",
-    json: { scene_id: sceneId, result_id: resultId },
+    json: {
+      scene_id: sceneId, result_id: resultId,
+      ...(hosted ? {
+        scene_token: tabScene(sceneId).token, result_token: tabScene(sceneId).results.get(resultId),
+      } : {}),
+    },
     signal,
     useProvider,
   });
@@ -205,6 +309,14 @@ export async function synthesize(sceneId: string, resultId: string, signal?: Abo
 }
 
 export async function readEvidence(sceneId: string, evidenceId: string, signal?: AbortSignal): Promise<Blob> {
+  if (hosted) {
+    await readScene(sceneId, signal);
+    const state = tabScene(sceneId);
+    if (evidenceId === "image") return state.image;
+    const mask = state.masks[evidenceId];
+    if (typeof mask !== "string") throw new ApiError(statusMessage(404), 404);
+    return new Blob([Uint8Array.from(atob(mask), ch => ch.charCodeAt(0))], { type: "image/png" });
+  }
   const response = await request<Response>(
     `/v1/scenes/${encodeURIComponent(sceneId)}/evidence/${encodeURIComponent(evidenceId)}`,
     { signal },
@@ -213,17 +325,24 @@ export async function readEvidence(sceneId: string, evidenceId: string, signal?:
 }
 
 export async function deleteScene(id: string, signal?: AbortSignal): Promise<void> {
-  await request<Response>(`/v1/scenes/${encodeURIComponent(id)}`, { method: "DELETE", signal });
+  const state = scenes.get(id);
+  if (hosted && !state) return;
+  scenes.delete(id);
+  await request<Response>(`/v1/scenes/${encodeURIComponent(id)}`, {
+    method: "DELETE", signal, json: state ? { scene_token: state.token } : undefined,
+  });
 }
 
 function statusMessage(status: number): string {
   if (status === 400) return "送出的內容格式不正確，請檢查後再試。";
+  if (status === 401) return "請重新輸入網站密碼。";
+  if (status === 403) return "無法通過驗證。";
   if (status === 404) return "這個場景不存在或已逾時，請重新選擇圖表。";
   if (status === 413) return "檔案超過服務可接受的大小，請縮小圖片後再試。";
   if (status === 415) return "目前只接受 PNG 或 JPEG 圖片。";
   if (status === 422) return "資料未通過格式檢查，請確認欄位內容。";
   if (status === 429) return "目前請求較多，稍後再試。";
-  if (status >= 500) return "本機分析服務暫時無法完成，請確認服務狀態後重試。";
+  if (status >= 500) return "分析服務暫時無法完成，請確認服務狀態後重試。";
   return `服務回應 ${status}，請稍後再試。`;
 }
 
@@ -232,6 +351,7 @@ export type DesktopPlatform = components["schemas"]["Capabilities"]["platform"];
 export async function installDesktopVoice(): Promise<
   import("./openapi").paths["/v1/desktop/voice/install"]["post"]["responses"][200]["content"]["application/json"]
 > {
+  if (hosted) throw new ApiError("此操作只限桌面版。", 404);
   const response = await fetch("/v1/desktop/voice/install", {
     method: "POST", headers: { "X-GraphVoice-Voice": "1" }, mode: "same-origin", redirect: "error",
   });
