@@ -226,3 +226,18 @@ function statusMessage(status: number): string {
   if (status >= 500) return "本機分析服務暫時無法完成，請確認服務狀態後重試。";
   return `服務回應 ${status}，請稍後再試。`;
 }
+
+export type DesktopPlatform = components["schemas"]["Capabilities"]["platform"];
+
+export async function installDesktopVoice(): Promise<
+  import("./openapi").paths["/v1/desktop/voice/install"]["post"]["responses"][200]["content"]["application/json"]
+> {
+  const response = await fetch("/v1/desktop/voice/install", {
+    method: "POST", headers: { "X-GraphVoice-Voice": "1" }, mode: "same-origin", redirect: "error",
+  });
+  if (!response.ok) {
+    const body = await response.json();
+    throw new ApiError("系統語音設定失敗", response.status, body.error?.code);
+  }
+  return response.json();
+}

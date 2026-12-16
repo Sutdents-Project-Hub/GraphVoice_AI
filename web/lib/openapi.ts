@@ -38,6 +38,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/desktop/voice/install": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Install Voice */
+        post: operations["install_voice_v1_desktop_voice_install_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/session/openai": {
         parameters: {
             query?: never;
@@ -306,6 +323,8 @@ export interface components {
         };
         /** Capabilities */
         Capabilities: {
+            /** Platform */
+            platform?: ("windows" | "macos" | "linux") | null;
             /**
              * Session Openai
              * @default false
@@ -1005,6 +1024,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Capabilities"];
+                };
+            };
+        };
+    };
+    install_voice_v1_desktop_voice_install_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": "installed" | "restart_required" | "settings_opened";
                 };
             };
         };

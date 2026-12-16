@@ -12,7 +12,7 @@
 | Mac（macOS 15 起） | M 系列選 `GraphVoice-macOS-AppleSilicon.dmg`，Intel 選 `GraphVoice-macOS-Intel.dmg`，開啟後拖到「應用程式」 |
 | Linux x64（以 Ubuntu 24.04 建置） | 在下載目錄執行 `chmod +x GraphVoice-Linux-x64.run && ./GraphVoice-Linux-x64.run` |
 
-先選「相交的兩條直線」，問「交點在哪裡？」。用完請按頁尾「結束程式」。桌面版未經 Apple 公證或 Windows 發行者簽署，學校電腦可能限制啟動。請先看[課前檢查、簽章說明與選用 OpenAI 設定](docs/desktop.md)。原有開發版和容器啟動方式保留。
+桌面版第一頁可試聽本機台灣中文語音，也可設定 OpenAI API 金鑰。兩項互不相依，按「先不用，直接開始」即可離線使用。缺少語音時請看[系統語音設定](docs/desktop.md#台灣中文語音檢查)。進入工作台後選「相交的兩條直線」，問「交點在哪裡？」。用完請按頁尾「結束程式」。桌面版未經 Apple 公證或 Windows 發行者簽署，學校電腦可能限制啟動。請先看[課前檢查、簽章說明與選用 OpenAI 設定](docs/desktop.md)。原有開發版和容器啟動方式保留。
 
 ## 決賽教學與演練
 

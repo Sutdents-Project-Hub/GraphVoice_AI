@@ -1,6 +1,8 @@
 """Exercise the packaged application via its actual loopback HTTP interface."""
 
 import io
+import subprocess
+import sys
 import wave
 from uuid import uuid4
 
@@ -8,6 +10,22 @@ import httpx
 
 
 def verify(origin: str) -> None:
+    if sys.platform == "win32":
+        from app.desktop_voice import INSTALL_SCRIPT, WINDOWS_SCRIPT, _powershell
+
+        # Parse both commands as input data. Never invoke the installer in --check.
+        parser = (
+            "$ErrorActionPreference = 'Stop'; $errors = $null; "
+            "$null = [System.Management.Automation.Language.Parser]::ParseInput("
+            "[Console]::In.ReadToEnd(), [ref]$null, [ref]$errors); "
+            "if ($errors.Count) { $errors | Out-String | Write-Error; exit 1 }"
+        )
+        for script in (INSTALL_SCRIPT, WINDOWS_SCRIPT):
+            subprocess.run(
+                [_powershell(), "-NoProfile", "-NonInteractive", "-Command", parser],
+                input=script.encode("ascii"), check=True, timeout=30,
+            )
+
     headers = {"Origin": origin, "X-GraphVoice-Session": str(uuid4())}
     with httpx.Client(base_url=origin, headers=headers, trust_env=False, timeout=120) as c:
 

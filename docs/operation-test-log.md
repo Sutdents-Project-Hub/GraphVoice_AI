@@ -139,3 +139,13 @@ Codex 在裝有依賴及權重的 Mac 執行 `./開啟展示.command --check` �
 - 以打包後的 .app 提供單一隨機本機網址，將 Playwright 的 baseURL 和 NEXT_PUBLIC_API_BASE_URL 同指此網址，在隔離副本放入相同出題頁。Chrome 20 項通過，包含練習圖、刻度拒答、鍵盤、200% 縮放、320px 設定區、四種寬度的版面檢查及分頁清除。首次副本漏放練習頁，另一項測試誤讀收合說明文字，補檔並改為精確檢查可見狀態後全套重跑。
 - 瀏覽器的錄音控制案例使用合成音軌和模擬轉寫回應。打包自測另行把靜音 WAV 交給真實本機 Whisper，驗證能載入並執行，不評斷辨識率。OpenAI 以離線契約與無效佔位字串驗證設定，不做付費請求。無實體麥克風、真人讀屏或學生試用的新增證據。
 - 第一輪遠端 Apple Silicon 轉寫未通過。桌面版後續調整執行緒和靜音回退，維持 90 秒逾時。不同平台建置結果查 [Desktop 工作流程](https://github.com/Sutdents-Project-Hub/GraphVoice_AI/actions/workflows/desktop.yml)。建置機自測不等同於在學校設備從網路下載、通過校方簽章政策並實際上課。
+
+## 2026-12-16 桌面首次設定與語音安裝
+
+由 AI（Codex）在 Apple Silicon Mac 執行工程驗證，未使用真實金鑰、未呼叫 OpenAI，沒有新增真人讀屏或學生試用證據。
+
+- 先前首次設定與語音檢查在同日通過後端 256 項測試，開發版、展示版各 26 項 Chrome 測試，桌面版設定 7 項。Chrome 實際列出美佳。模擬空白語音清單後，點擊按鈕並核對系統程序，確認 macOS 系統設定開啟。未下載新語音。
+- 審查修正後，`pytest -q` 262 項通過，Starlette TestClient 棄用警告一則。Ruff 與 mypy 通過。新增檢查涵蓋三種缺少標頭、同時請求、逾時後再次要求，以及提權腳本固定內容。系統命令以模擬程序測試。
+- 前端 `pnpm lint`、`pnpm typecheck`、`pnpm test`（14 項）與 `pnpm build` 通過。`GRAPHVOICE_TEST_DEMO=1 pnpm test:e2e` 26 項通過。語音情境模擬本機清單與系統回應，檢查等候期間鍵盤焦點、重複按鍵、拒絕、逾時提示及跳過。
+- 原有 Docker 占用預設埠，開發版改以暫存 Playwright 設定使用 3217 和 8102。首次在暫存目錄啟動時 pnpm 依賴檢查失敗，改從 web 執行 `pnpm test:e2e`，26 項通過。桌面版 `NEXT_PUBLIC_GRAPHVOICE_DESKTOP=1 pnpm build` 通過，在暫存目錄用 launch.py、靜態匯出及本機語音工具執行 `openai.spec.ts`，7 項通過。另以 `backend/desktop/build.py` 完成 Apple Silicon 封裝、臨時簽章驗證、程式 `--check` 與 `hdiutil verify`。
+- Windows 封裝的 `--check` 已加入 PowerShell ParseInput 語法檢查，兩段指令只當作資料解析。Windows 語法檢查、UAC 拒絕、安裝、斷網、重新開啟後的語音偵測與 Linux 實機均尚未驗證。

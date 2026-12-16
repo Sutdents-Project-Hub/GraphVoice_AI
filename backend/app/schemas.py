@@ -315,6 +315,7 @@ class OpenAIStatus(Model):
 
 
 class Capabilities(Model):
+    platform: Literal["windows", "macos", "linux"] | None = None
     session_openai: bool = False
     local_ocr: bool
     vision_provider: bool

@@ -849,3 +849,18 @@ td.tabular-nums { text-align: right; }
 .openai-body p { max-width: 52em; }
 .openai-fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); }
 .openai-panel button { justify-self: start; white-space: normal; }
+
+.voice-check { display: grid; gap: 8px; padding-top: 16px; border-top: 1px solid var(--line); }
+.voice-check h2 { font-size: 21px; color: var(--text); }
+.key-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.first-run {
+  width: min(42rem, calc(100% - 32px));
+  margin: clamp(16px, 6vh, 64px) auto;
+  padding: clamp(16px, 4vw, 32px);
+  box-shadow: var(--shadow);
+  border-radius: var(--radius);
+}
+.first-run h1 { color: var(--text); font-size: clamp(24px, 4vw, 32px); }
+.first-run strong { color: var(--ink-strong); }
+.first-run [role="alert"] { color: var(--error); }
+.first-run #key-status:empty { display: none; }

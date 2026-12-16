@@ -43,6 +43,8 @@ Agent 可以自主生成合成圖、真值、資料切分、批次推論、評�
 
 ## 桌面版模型與實測邊界
 
+桌面朗讀與試聽共用瀏覽器 speechSynthesis，僅選標示為本機且語系為 zh-TW 或 zh-Hant-TW 的聲音。預期來源為作業系統內建的 Microsoft 台灣中文語音或 Apple 美佳（Meijia）。未打包任何 TTS 模型。語系與本機旗標無法證明第三方語音的供應商，展示前需核對名稱和來源。Windows 實機尚未驗證。語音轉寫與朗讀使用不同機制。
+
 本機使用 tesserocr 2.13.0、Tesseract eng 與 whisper.cpp 1.9.1 多語 base。為避免低核心數機器在靜音時反覆解碼，桌面版限定 1–4 個執行緒且停用溫度回退。舊語音評測不能直接套用。上游網址、授權與 SHA-256 見[建置來源](../backend/desktop/sources.json)。
 
 選用設定只允許 [GPT-5.4 mini](https://developers.openai.com/api/docs/models/gpt-5.4-mini) 和 [GPT-5.4](https://developers.openai.com/api/docs/models/gpt-5.4)，固定低推理強度、結構化候選或意圖。費率、使用權與模型供應請在使用前查核。兩者皆未以付費 API 進行本次驗收，狀態為 NOT_RUN。離線契約測試只驗證請求與失敗處理。

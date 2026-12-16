@@ -55,3 +55,11 @@ reason codes 至少 UNSUPPORTED_GRAPH, UNREADABLE_TICKS, INSUFFICIENT_ANCHORS, N
 - `DELETE /v1/session/openai` 成功回應 204。關閉或到期後舊代號失效。無權使用回 403，格式錯誤回 422，容量已滿回 429。
 - 建立場景和提問只在 `X-GraphVoice-Use-Provider: true` 且帶有效 `X-GraphVoice-OpenAI-Config` 時才可使用該金鑰。過期或無效代號不切換到管理者金鑰。回應標頭 `X-GraphVoice-OpenAI-Remaining` 與 `X-GraphVoice-OpenAI-Result` 表示剩餘次數與 local、completed、failed 或 inactive。未帶設定代號時沿用既有管理者模式。
 - 桌面版錄音端點只接受 44 位元組標準檔頭、16 kHz、單聲道 PCM16 WAV，依實際長度檢查最長 30 秒。桌面專用 `POST /desktop/stop` 要求本次 Origin 和 `X-GraphVoice-Exit: 1`。
+
+## 桌面語音設定
+
+`GET /v1/capabilities` 的 `platform` 在桌面版為 windows、macos 或 linux，其他模式為 null。語音是否可用由瀏覽器檢查。
+
+`POST /v1/desktop/voice/install` 是桌面系統操作，不讀取場景或金鑰，不使用分頁 UUID。要求本機同源 Host 和 Origin、`Sec-Fetch-Site: same-origin` 及 `X-GraphVoice-Voice: 1`，查詢與 body 必須空白。成功回 200 JSON 字串，Windows 為 installed 或 restart_required，macOS 為 settings_opened，僅表示開啟設定的指令成功。未確認語音是否已出現在瀏覽器。Windows 實機尚未驗證。
+
+沿用 error.code，參數錯誤 400、來源不符 403、非桌面 404 VOICE_DISABLED、拒絕授權 409 VOICE_CANCELLED、忙碌 429 CAPACITY、Windows 安裝逾時後再次要求 429 VOICE_PENDING（本次程式執行期間不可重試）、Linux 501 VOICE_UNSUPPORTED、網路或系統失敗 503 VOICE_NETWORK 或 VOICE_FAILED、結果未確認 504 VOICE_TIMEOUT。

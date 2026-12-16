@@ -3,7 +3,8 @@
 import { ChangeEvent, FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { Icon } from "./icons";
-import { OpenAIPanel, useSessionOpenAI } from "./openai-settings";
+import { localTaiwanVoice } from "./voice-check";
+import { FirstRun, OpenAIPanel, useSessionOpenAI } from "./openai-settings";
 import { Trace } from "./trace";
 import {
   ApiError,
@@ -180,7 +181,7 @@ function reasonLabel(code: string): string {
 export default function Workbench() {
   const [examples, setExamples] = useState<ExampleItem[]>([]);
   const [backendReady, setBackendReady] = useState<boolean | undefined>();
-  const [capabilities, setCapabilities] = useState<Record<string, unknown>>({});
+  const [capabilities, setCapabilities] = useState<Partial<Awaited<ReturnType<typeof getCapabilities>>>>({});
   const [allowProviderForImage, setAllowProviderForImage] = useState(false);
   const [allowProviderForQuestion, setAllowProviderForQuestion] = useState(false);
   const resetProviderConsent = useCallback(() => {
@@ -188,6 +189,11 @@ export default function Workbench() {
     setAllowProviderForQuestion(false);
   }, []);
   const openAI = useSessionOpenAI(resetProviderConsent);
+  const [started, setStarted] = useState(false);
+  const title = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (started) title.current?.focus();
+  }, [started]);
   const sessionAvailable = capabilities.session_openai === true && canConfigureOpenAI();
   const visionProvider = openAI.active ? openAI.active.remaining > 0 : !openAI.pending && capabilities.vision_provider === true;
   const intentProvider = openAI.active ? openAI.active.remaining > 0 : !openAI.pending && capabilities.intent_provider === true;
@@ -337,12 +343,12 @@ export default function Workbench() {
       return;
     }
     const controller = new AbortController();
-    void Promise.all([health(controller.signal), getCapabilities(controller.signal), getExamples(controller.signal)])
-      .then((values) => {
-        const caps = values[1];
-        const rows = values[2];
+    const capabilitiesRequest = getCapabilities(controller.signal).then(caps => {
+      if (!controller.signal.aborted) setCapabilities(caps);
+    });
+    void Promise.all([health(controller.signal), capabilitiesRequest, getExamples(controller.signal)])
+      .then(([, , rows]) => {
         setBackendReady(true);
-        setCapabilities(record(caps));
         setExamples(rows);
       })
       .catch((reason: unknown) => {
@@ -810,7 +816,7 @@ export default function Workbench() {
       setAudioMessage("此瀏覽器沒有可用的語音合成；答案文字仍可閱讀。");
       return;
     }
-    const localVoice = window.speechSynthesis.getVoices().find((voice) => voice.localService && /^zh-(?:TW|Hant-TW)$/i.test(voice.lang));
+    const localVoice = localTaiwanVoice();
     if (!localVoice) {
       setAudioBusy("");
       setAudioMessage("找不到可確認為本機的繁體中文語音；答案文字仍可閱讀，也可使用螢幕閱讀器。");
@@ -1001,6 +1007,13 @@ export default function Workbench() {
     return <AnswerCard key={text(result.result_id)} result={result} scene={scene} speechCapability={text(capabilities.speech, "browser")} speechConsent={speechConsent[text(result.result_id)] === true} onSpeechConsent={(checked) => setSpeechConsent((consent) => ({ ...consent, [text(result.result_id)]: checked }))} onPlay={() => void playResult(result, speechConsent[text(result.result_id)] === true)} onStop={stopAudio} blocked={mediaBlocked} playing={audioBusy === "playing" && speakingId === result.result_id} />;
   }
 
+  if (process.env.NEXT_PUBLIC_GRAPHVOICE_DESKTOP === "1" && backendReady === undefined) {
+    return <main role="status">檢查本機服務中…</main>;
+  }
+  if (sessionAvailable && !started) {
+    return <FirstRun platform={capabilities.platform} settings={openAI} onStart={() => setStarted(true)} />;
+  }
+
   return (
     <>
       <a className="skip-link" href="#main-content">跳到主要內容</a>
@@ -1022,7 +1035,7 @@ export default function Workbench() {
         {!scene && <section className="hero" aria-labelledby="page-title">
           <div className="hero-copy">
             <p className="eyebrow"><Icon name="ruler" />自主查圖工作台</p>
-            <h1 id="page-title">讓圖表，說得清楚</h1>
+            <h1 id="page-title" ref={title} tabIndex={-1}>讓圖表，說得清楚</h1>
             <p className="hero-intro">上傳兩條直線的座標圖，聽走勢、問交點，或查指定位置的數值。</p>
             <div className="hero-note" aria-label="使用原則"><Icon name="info" /><p>只用通過檢查的圖表資料回答，證據不足時會說明原因。</p></div>
             <div className="hero-actions">

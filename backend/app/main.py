@@ -15,6 +15,7 @@ from fastapi.responses import JSONResponse, Response
 from starlette.datastructures import Headers, MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from . import desktop_voice
 from .evaluation_summary import EvaluationSummary, load_summary
 from .examples import EXAMPLES, example_png, examples
 from .exploration import trace_points
@@ -51,6 +52,13 @@ if extra_origin := os.getenv("GRAPHVOICE_ALLOWED_ORIGIN"):
         ORIGINS.append(extra_origin)
 
 MESSAGES = {
+    "VOICE_DISABLED": "此操作只限桌面版。",
+    "VOICE_UNSUPPORTED": "此平台不支援自動安裝語音。",
+    "VOICE_CANCELLED": "已取消系統管理員授權，未安裝語音。",
+    "VOICE_NETWORK": "無法連線至 Windows Update，請檢查網路。",
+    "VOICE_FAILED": "系統操作失敗。請檢查網路與系統權限，或手動開啟系統設定。",
+    "VOICE_PENDING": "可能仍在安裝，本次執行不再啟動安裝。請檢查系統設定或重新開機後再試。",
+    "VOICE_TIMEOUT": "等候系統回應逾時，無法確認結果。請先檢查系統設定。",
     "INVALID_INPUT": "輸入格式不符。請核對欄位後再送出。",
     "IMAGE_TOO_LARGE": "圖片超過大小限制，請選擇較小的 PNG 或 JPEG。",
     "REQUEST_TOO_LARGE": "請求太大，請縮小圖片或縮短錄音。",
@@ -92,7 +100,7 @@ def _error(code: str, status: int, request_id: str) -> JSONResponse:
                 "code": code,
                 "message": MESSAGES.get(code, MESSAGES["INVALID_INPUT"]),
                 "request_id": request_id,
-                "retryable": status in {429, 503},
+                "retryable": status in {429, 503} and code != "VOICE_PENDING",
             }
         },
         status_code=status,
@@ -234,8 +242,27 @@ def health() -> dict[str, str]:
 @app.get("/v1/capabilities")
 def capabilities(request: Request) -> Capabilities:
     return providers.capabilities().model_copy(
-        update={"session_openai": _local_session_enabled(request.scope, request.headers)}
+        update={
+            "session_openai": _local_session_enabled(request.scope, request.headers),
+            "platform": desktop_voice.platform() if providers.desktop else None,
+        }
     )
+
+
+@app.post("/v1/desktop/voice/install")
+async def install_voice(request: Request) -> desktop_voice.VoiceResult:
+    if not providers.desktop:
+        raise HTTPException(404, "VOICE_DISABLED")
+    if (
+        not _local_session_enabled(request.scope, request.headers)
+        or request.headers.getlist("origin") != [f"http://{request.headers['host']}"]
+        or request.headers.get("sec-fetch-site") != "same-origin"
+        or request.headers.get("x-graphvoice-voice") != "1"
+    ):
+        raise HTTPException(403, "ORIGIN_FORBIDDEN")
+    if request.url.query or await request.body():
+        raise HTTPException(400, "INVALID_INPUT")
+    return await asyncio.to_thread(desktop_voice.install)
 
 
 @app.post("/v1/session/openai")
