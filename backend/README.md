@@ -30,7 +30,7 @@ shasum -a 256 "$HOME/Library/Caches/graphvoice-ai/models/ggml-base.bin"
 
 SHA-256 為 `60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe`。啟動時會核對雜湊。模型可另放其他路徑，透過 `GRAPHVOICE_WHISPER_MODEL` 指定完整位置。macOS 的 Meijia（zh-TW）經 `say` 配合 `ffmpeg` 轉成可播放 WAV。瀏覽器本機語音或螢幕閱讀器也可讀取答案。
 
-本機轉寫預設提供繁中數學上下文。可設 `GRAPHVOICE_WHISPER_MATH_PROMPT=false` 後重啟服務切回原設定。原始逐字稿會保留，介面會提示核對可能誤辨的數字、負號及詞彙。配對測試的素材、計分規則和殘留錯誤見 [研究評測](../docs/research-evaluation.md)。
+本機轉寫預設提供繁中數學上下文。可設 `GRAPHVOICE_WHISPER_MATH_PROMPT=false` 後重啟服務切回原設定。逐字稿只把常見簡體字形換成繁體（如「线」→「線」，見 `traditional_glyphs`），不改詞句，介面會提示核對可能誤辨的數字、負號及詞彙。配對測試的素材、計分規則和殘留錯誤見 [研究評測](../docs/research-evaluation.md)。
 
 ### 選用 OpenAI
 

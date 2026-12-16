@@ -221,6 +221,21 @@ def test_local_math_prompt_preserves_raw_text_and_adds_review_hints(monkeypatch,
     assert any("同一條線" in hint for hint in result.confirmation_hints)
 
 
+def test_simplified_transcript_glyphs_become_traditional_and_parse():
+    from app.intent import understand
+    from app.providers import traditional_glyphs
+    from app.schemas import Estimate
+    from tests.test_core import known_scene
+
+    text = traditional_glyphs("x等于1.5的时候，线A的y是多少？")
+    assert text == "x等於1.5的時候，線A的y是多少？"
+    assert traditional_glyphs("两条线的交点在哪里") == "兩條線的交點在哪裡"
+    assert traditional_glyphs("線 A 與 y 軸") == "線 A 與 y 軸"
+    scene = known_scene(Estimate(m=1, b=0), Estimate(m=-1, b=10))
+    intent = understand(text, scene, None)
+    assert intent.intent == "read_y" and intent.x == 1.5
+
+
 def test_asr_prompt_env_is_snapshot_and_plain_text_has_only_general_hint(monkeypatch):
     from app.providers import transcription_hints
 

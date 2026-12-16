@@ -40,6 +40,20 @@ WHISPER_MATH_PROMPT = (
 )
 
 
+# 語音模型偶爾輸出簡體字，問句解析與畫面都以繁體為準。只換字形、不改詞意，
+# 而且只收數學問句常用、一對一的字；結果仍會顯示在可編輯逐字稿讓使用者確認。
+TRADITIONAL_GLYPHS = str.maketrans(
+    "线时于条轴标点两负这么里个较与图说请问吗数为长过会们对应样从后边计帮读听"
+    "横纵离开间题话讲写输张绿红蓝黄颜认确实际让给现当该几还显减变动发范围处",
+    "線時於條軸標點兩負這麼裡個較與圖說請問嗎數為長過會們對應樣從後邊計幫讀聽"
+    "橫縱離開間題話講寫輸張綠紅藍黃顏認確實際讓給現當該幾還顯減變動發範圍處",
+)
+
+
+def traditional_glyphs(text: str) -> str:
+    return text.translate(TRADITIONAL_GLYPHS)
+
+
 def transcription_hints(text: str) -> list[str]:
     """Suggest review without rewriting raw ASR output or inventing confidence."""
     hints = ["請確認負號、小數與線名後再送出。"]
@@ -498,7 +512,8 @@ class Providers:
                 raise ProviderUnavailable("尚未設定語音辨識；請使用文字輸入。")
         if not isinstance(text, str) or not text.strip() or len(text) > 280:
             raise ProviderUnavailable("辨識文字為空或過長，請改用文字輸入。")
-        return Transcript(text=text.strip(), confirmation_hints=transcription_hints(text), source=source)
+        text = traditional_glyphs(text.strip())
+        return Transcript(text=text, confirmation_hints=transcription_hints(text), source=source)
 
     def speak(self, verified_text: str) -> bytes:
         if not verified_text.strip() or len(verified_text) > 1200:
