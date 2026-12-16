@@ -1,6 +1,6 @@
 # GraphVoice 網頁版部署
 
-**狀態（2026-12-17）**　已做本機容器與瀏覽器測試。尚未建立或連結 Vercel 專案，尚未驗證 Preview、正式網址、真實 OpenAI、現場收音及朗讀。以下建立、發布、變更環境與回復版本的步驟均須另行授權。
+**狀態（2026-12-17）**　已部署至 Vercel 專案 `graphvoice-ai`（CLI 部署，未連結 Git），正式網址 <https://graphvoice-ai.vercel.app>。Preview 與正式網址均以真實 OpenAI 實測，結果見下方「Vercel 實測」。尚未驗證：現場麥克風收音、螢幕閱讀器（VoiceOver／NVDA）、多人同時使用、回復版本。建立、發布、變更環境與回復版本均須另行授權。
 
 ## 一個專案、一個 HTTPS 網址
 
@@ -46,7 +46,7 @@ Next.js 頁面與 FastAPI 請求通過驗證且剩餘時間少於登入有效期
 
 **選用，尚未驗證**　可在 [Vercel Firewall 的 WAF Rate Limiting](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting) 為方法 POST 且路徑等於 `/api/unlock` 的請求建立規則，依來源 IP 計數。先確認班級同時登入的流量再設門檻。預設匹配請求也包含成功登入，平台分區計數。規則不套用到語音、讀圖或問答。
 
-## 建立與發布（尚未驗證）
+## 建立與發布
 
 1. 先確認專案已有完整的 `web/app/unlock/` 頁面、對應工作台和後端變更。檢查待部署的版本、檔案授權及白名單，排除個資、私有教材、金鑰和研究真值。
 2. 經授權後，按 [Vercel Git 匯入流程](https://vercel.com/docs/git)建立單一專案，Root Directory 選 repository 根目錄。依 [Services 設定指南](https://vercel.com/kb/guide/vercel-services)確認 Framework Preset 為 Services，維持各服務自行建置，不覆蓋成單一 Next.js 或 FastAPI 專案。確認 Node.js 24 及 pnpm 版本與 manifest 相符。
@@ -54,6 +54,17 @@ Next.js 頁面與 FastAPI 請求通過驗證且剩餘時間少於登入有效期
 4. 無 cookie 開首頁應導向 `/unlock`，直接取 `/api/v1/examples` 應為 401。錯誤密碼應為 403，正確密碼送至 `POST /api/unlock` 應解鎖回 204。確認容器收到的 [Host](https://vercel.com/docs/headers/request-headers#host) 等於瀏覽器公開網域（含非預設埠），Origin 等於 HTTPS 加該 Host。確認容器收到 [`x-vercel-forwarded-for`](https://vercel.com/docs/headers/request-headers#x-vercel-forwarded-for)，且不同來源可分別計數。只核對是否符合，不記錄 IP、密碼或 cookie。若 Host 不符，先停止發布並核對路由，現階段不採用 `x-forwarded-host`。若缺少來源標頭，連線端可能是共用代理，登入限制會波及其他使用者。
 5. 解鎖後上傳相交圖、查交點和指定 x，再問「另一條呢？」。核對教師模式、遮罩、走勢、清除與過期處理。檢查瀏覽器只連同源 API，頁面與回應均無秘密。
 6. 另獲授權後驗收真實轉寫、逐字稿確認、台灣口吻朗讀、停止及無語音時的鍵盤操作。保留匿名結果與版本，不保存原始敏感輸入。確認後才依 [Production 發布流程](https://vercel.com/docs/deployments/promoting-a-deployment)發布，重新走查正式 HTTPS 網址。
+
+## Vercel 實測（2026-12-17）
+
+由 Claude（AI）以 `vercel curl` 及 Playwright Chromium 測試，非人工驗收。
+
+- **建置**：Vercel 的 buildah 不支援在 `**` 之後逐檔放回深層路徑，第一次建置因此缺少 `research/evidence` 而失敗（未上線）。`backend/Dockerfile.vercel.dockerignore` 改為放回整個 `research/evidence` 目錄，實際上傳範圍仍由 `.vercelignore` 逐檔限定。
+- **部署保護**：專案的 Vercel Authentication 改為只保護 Preview。正式網址公開，只靠網站密碼保護；Preview 需 Vercel 帳號或 `vercel curl`。
+- **密碼與路由**（Preview 與正式網址）：未登入 `/` 307 至 `/unlock`，未登入 API 401，錯誤密碼 403，正確密碼 204 並設定 `__Host-graphvoice`。帶公開網域 Origin 的 POST 通過同源檢查，代表容器收到的 Host 等於公開網域。網址不含密碼。`x-vercel-forwarded-for` 未直接觀察，跨來源分別計數尚未驗證。
+- **真實 OpenAI**：讀圖約 3 秒；「兩條上升的直線」交點約 (0.85, 0.46)，「藍紫線與橘線」交點約 (1.77, −0.61)、x=1.5 時線 A 約 −0.44、追問「另一條呢？」線 B 約 −0.73，六個範例問題均有答案；「刻度不足」範例拒答並要求教師核對；無關問題回覆支援範圍。朗讀回 200 `audio/wav`（約 5.6 秒）。以 macOS 合成語音當模擬麥克風錄音，轉寫後帶入問題欄可正確回答。
+- **修正**：同一段錄音曾被轉成簡體（「线A」），問句解析只認繁體線名。轉寫結果改經 `traditional_glyphs` 換成繁體常用字形，部署後同段錄音連續 3 次均為繁體。
+- **已知限制**：線名以「線 A／線 B」辨識，說「橘線」「藍色那條線」會要求指定線名。按「換一張圖」清除時曾出現一次「無法確認分析服務是否也已刪除暫存」提示，之後重試 4 次未重現；頁面資料已清除，暫存會在有效期到期後失效。
 
 ## 回復版本（尚未驗證）
 

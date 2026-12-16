@@ -24,9 +24,9 @@
 - 舊版[教學包](docs/delivery/classroom.pdf)和[圖板](docs/delivery/tactile.pdf)保留供版本比對。[離線表單](docs/delivery/classroom.html)可用代號記錄實測。舊講義第 4、12 頁把單線查值的擾動組數誤寫成 256，請以新版第 8 頁為準，查值為 64 組，交點為 256 組。
 - [現場流程與匿名規則](docs/competition.md)及[12 月 15 日追加驗證](docs/research-evaluation.md#12-月-15-日決賽追加驗證)。海報與面板沿用 2.6.1 封存。密格線修正改善一張舊圖的兩個變體，另兩張新教材六題均需核對，請勿保證任意教材都能自動回答。
 
-## 網頁版（尚未部署）
+## 網頁版（已部署）
 
-同一個 Vercel 專案提供 Next.js 工作台與 FastAPI。先輸入展示密碼，通過後才能讀圖及提問。管理者只在 Vercel 伺服器端設定 `GRAPHVOICE_PASSWORD`、`GRAPHVOICE_SIGNING_KEY` 與 `OPENAI_API_KEY`。建置、驗收、限制和回復版本見[部署說明](docs/deployment.md)。
+正式網址：<https://graphvoice-ai.vercel.app>（需展示密碼）。同一個 Vercel 專案提供 Next.js 工作台與 FastAPI。先輸入展示密碼，通過後才能讀圖及提問。管理者只在 Vercel 伺服器端設定 `GRAPHVOICE_PASSWORD`、`GRAPHVOICE_SIGNING_KEY` 與 `OPENAI_API_KEY`。建置、驗收、限制和回復版本見[部署說明](docs/deployment.md)。
 
 登入預設有效 12 小時。通過驗證時若剩不到一半會自動續期，可用 `GRAPHVOICE_LOGIN_TTL_SECONDS` 調整。每張圖預設自上傳起保留 30 分鐘，登入續期不延長圖表期限。
 
