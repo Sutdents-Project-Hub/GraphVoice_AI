@@ -22,7 +22,7 @@
 - [學生講義](output/pdf/GraphVoice_AI-學生講義.pdf)共 14 頁，每人一份。先試問內建圖，再學刻度換算、聯立方程式與拒答判斷，最後換題並口頭解說一分鐘。
 - [重點圖卡](output/pdf/GraphVoice_AI-重點圖卡.pdf)共 8 頁，A4 單面印。第 1–6 頁裁成 12 張複習卡，推算後再發。第 7 頁整張做觸覺圖板，第 8 頁剪成一對找錯卡。開啟[同題練習](docs/delivery/graph-lab.html#tactile)取得上傳用 PNG。
 - 舊版[教學包](docs/delivery/classroom.pdf)和[圖板](docs/delivery/tactile.pdf)保留供版本比對。[離線表單](docs/delivery/classroom.html)可用代號記錄實測。舊講義第 4、12 頁把單線查值的擾動組數誤寫成 256，請以新版第 8 頁為準，查值為 64 組，交點為 256 組。
-- [現場流程與匿名規則](docs/competition.md)及[12 月 15 日追加驗證](docs/research-evaluation.md#12-月-15-日決賽追加驗證)。海報與面板沿用 2.6.1 封存。密格線修正改善一張舊圖的兩個變體，另兩張新教材六題均需核對，請勿保證任意教材都能自動回答。
+- [決賽攤位講稿](docs/finals-booth-script.md)（邊 Demo 邊講解，已在正式網址實測）、[現場流程與匿名規則](docs/competition.md)及[12 月 15 日追加驗證](docs/research-evaluation.md#12-月-15-日決賽追加驗證)。海報與面板沿用 2.6.1 封存。密格線修正改善一張舊圖的兩個變體，另兩張新教材六題均需核對，請勿保證任意教材都能自動回答。
 
 ## 網頁版（已部署）
 
