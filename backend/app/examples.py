@@ -12,6 +12,9 @@ EXAMPLES = {
     "ascending": "兩條上升的直線",
     "fractional": "藍紫線與橘線",
     "missing-ticks": "刻度不足的座標圖",
+    # Same graph as "crossing", but the middle x label is misprinted as 1 instead of 0.
+    # Both end labels still agree, so only the third-tick check can catch it.
+    "wrong-tick": "印錯一個刻度的座標圖",
 }
 
 
@@ -35,7 +38,8 @@ def example_png(id: str) -> bytes:
         draw.line((x, top, x, bottom), fill="#e1e7eb", width=1)
         if id != "missing-ticks" or i in (0, 6):
             draw.line((x, bottom, x, bottom + 6), fill="#151719", width=2)
-            draw.text((x, bottom + 23), str(label), font=font, fill="#151719", anchor="mm")
+            text = "1" if id == "wrong-tick" and label == 0 else str(label)
+            draw.text((x, bottom + 23), text, font=font, fill="#151719", anchor="mm")
 
     for i, label in enumerate(labels_y):
         y = round(bottom - (bottom - top) * i / 6)

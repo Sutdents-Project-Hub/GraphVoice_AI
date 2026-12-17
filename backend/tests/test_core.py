@@ -253,6 +253,12 @@ def test_invalid_upload_refusal_origin_and_limits():
         assert q.json()["status"] == "needs_review" and q.json()["values"]["x"] is None
 
 
+def test_wrong_tick_example_is_refused_by_third_tick_check():
+    scene = parse(normalize(example_png("wrong-tick")), "wrong-tick.png", uuid4()).scene
+    assert scene.quality.status == "needs_review"
+    assert "X_TICK_RESIDUAL" in scene.quality.reason_codes
+
+
 def test_new_jpeg_export_not_the_built_in_image():
     image = normalize(example_png("offset"))
     draw = ImageDraw.Draw(image)
