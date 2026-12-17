@@ -1073,6 +1073,7 @@ export default function Workbench() {
               <div className="example-list" aria-label="可用圖表範例">
                 {examples.length ? examples.map((item) => <button key={item.id} className="example-button" onClick={() => void chooseExample(item)} disabled={Boolean(busy)}>{item.title}<Icon name="right" /></button>) : <span className="microcopy">{backendReady === false ? "連線後會載入可用範例。" : "載入範例中…"}</span>}
               </div>
+              <p className="microcopy practice-link">想自己出題？<a href="/practice.html" target="_blank" rel="noopener">開啟出題頁（新分頁）</a>，選兩個截距並下載座標圖，再回到這裡上傳。</p>
             </div>
           </section>
         )}

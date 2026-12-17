@@ -110,12 +110,12 @@ def package(work: Path, web: Path, cli: Path) -> None:
 
     fonts = Path(matplotlib.get_data_path()) / "fonts/ttf"
     notices(work, fonts)
-    shutil.copyfile(REPO / "docs/delivery/graph-lab.html", work / "practice.html")
     if not (web / "index.html").is_file():
         raise RuntimeError("Build web/out with NEXT_PUBLIC_GRAPHVOICE_DESKTOP=1 first")
+    if not (web / "practice.html").is_file():  # 由 web/public/practice.html 隨靜態匯出產生
+        raise RuntimeError("web/out/practice.html is missing; rebuild web/out")
     data = [
         (web, "site"),
-        (work / "practice.html", "site"),
         (work / "notices.txt", "site"),
         (work / "eng.traineddata", "models"),
         (work / "ggml-base.bin", "models"),
