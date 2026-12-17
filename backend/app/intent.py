@@ -73,6 +73,54 @@ def clarify(message: str) -> Intent:
     return Intent(intent="clarify", needs_clarification=True, clarification_question=message)
 
 
+# 顏色說法對應的色相範圍（度）。範圍刻意重疊；只有剛好一條線落在範圍內才採用。
+COLOR_WORDS: tuple[tuple[str, tuple[tuple[float, float], ...]], ...] = (
+    ("藍紫", ((225, 290),)),
+    ("紫紅", ((300, 350),)),
+    ("桃紅", ((300, 350),)),
+    ("粉紅", ((300, 350),)),
+    ("紅", ((335, 360), (0, 25))),
+    ("橘", ((10, 45),)),
+    ("橙", ((10, 45),)),
+    ("黃", ((40, 70),)),
+    ("綠", ((70, 170),)),
+    ("藍", ((180, 265),)),
+    ("紫", ((240, 330),)),
+)
+
+
+def _hue(color_hex: str) -> float | None:
+    r, g, b = (int(color_hex[i : i + 2], 16) / 255 for i in (1, 3, 5))
+    high, low = max(r, g, b), min(r, g, b)
+    if high < 0.2 or high - low < 0.25 * high:
+        return None  # 黑、灰或過暗，顏色說法不可靠。
+    span = high - low
+    if high == r:
+        hue = 60 * ((g - b) / span)
+    elif high == g:
+        hue = 60 * ((b - r) / span) + 120
+    else:
+        hue = 60 * ((r - g) / span) + 240
+    return hue % 360
+
+
+def _color_series(text: str, scene: Scene) -> list[SeriesID]:
+    hues = [_hue(series.color_hex) for series in scene.series]
+    ids: list[SeriesID] = []
+    for word, ranges in COLOR_WORDS:
+        if word not in text:
+            continue
+        text = text.replace(word, " ")
+        hits = [
+            series.id
+            for series, hue in zip(scene.series, hues, strict=True)
+            if hue is not None and any(start <= hue < end for start, end in ranges)
+        ]
+        if len(hits) == 1 and hits[0] not in ids:
+            ids.append(hits[0])
+    return ids
+
+
 def _series(text: str, scene: Scene) -> list[SeriesID]:
     # 圖例優先，其次是暫用名稱。只有圖中沒用到的 A/B 才能當位置別名。
     labels = []
@@ -99,7 +147,8 @@ def _series(text: str, scene: Scene) -> list[SeriesID]:
             if re.search(separator + re.escape(name) + right, text):
                 ids.append(series.id)
                 break
-    return ids
+    colored = set(_color_series(text, scene))
+    return [series.id for series in scene.series if series.id in ids or series.id in colored]
 
 
 def _read_x(text: str) -> float | None:

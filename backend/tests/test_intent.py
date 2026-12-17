@@ -204,3 +204,51 @@ def test_ordinal_is_ambiguous_even_with_a_letter(text):
     result = query(scene_with_lines(), text)
     assert result.status == "needs_clarification" and "線名" in result.speech_text
     assert result.values.x is result.values.y is None
+
+
+def colored(a: str, b: str):
+    scene = scene_with_lines()
+    first, second = scene.series
+    return scene.model_copy(
+        update={"series": [first.model_copy(update={"color_hex": a}), second.model_copy(update={"color_hex": b})]}
+    )
+
+
+@pytest.mark.parametrize(
+    ("a", "b", "text", "series"),
+    [
+        # 範例「藍紫線與橘線」偵測到的顏色
+        ("#ef731d", "#513ac7", "x 等於 2 時，橘線的 y 是多少？", "series_a"),
+        ("#ef731d", "#513ac7", "藍紫線在 x=2 時？", "series_b"),
+        ("#ef731d", "#513ac7", "藍色那條線在 x=2 的 y", "series_b"),
+        ("#ef731d", "#513ac7", "橙色的線 x=2 時", "series_a"),
+        ("#e4572e", "#1769aa", "紅線在 x=2 時？", "series_a"),
+        ("#b82560", "#1956cd", "x=2 時桃紅色那條線的 y", "series_a"),
+        ("#2443b8", "#2f9e44", "綠線 x=2 時 y 是多少", "series_b"),
+    ],
+)
+def test_color_words_pick_the_only_matching_line(a, b, text, series):
+    result = query(colored(a, b), text)
+    assert result.status == "answered"
+    assert result.values.series_id == series
+
+
+@pytest.mark.parametrize(
+    ("a", "b", "text"),
+    [
+        ("#1769aa", "#1956cd", "藍線在 x=2 時？"),  # 兩條都是藍色
+        ("#ef731d", "#513ac7", "綠線在 x=2 時？"),  # 沒有綠線
+        ("#333333", "#666666", "黑線在 x=2 時？"),  # 灰黑不做顏色比對
+    ],
+)
+def test_ambiguous_or_absent_colors_still_ask(a, b, text):
+    result = query(colored(a, b), text)
+    assert result.status == "needs_clarification"
+    assert result.values.x is result.values.y is None
+
+
+def test_both_colors_for_intersection_and_other_line():
+    scene = colored("#ef731d", "#513ac7")
+    assert query(scene, "藍紫線與橘線在哪裡相交？").intent.intent == "intersection"
+    assert query(scene, "x=2 時橘線和藍線哪條比較高").intent.intent == "compare_at_x"
+    assert query(scene, "橘線和藍線在 x=2 時").status == "needs_clarification"
