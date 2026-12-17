@@ -920,7 +920,8 @@ export default function Workbench() {
         await deleteScene(id, AbortSignal.any([controller.signal, timeout]));
       } catch (reason) {
         if (redirectIfLocked(reason)) return;
-        setError("本頁的圖表、問答與語音已清除。無法確認分析服務是否也已刪除暫存，暫存可能會在保存時間到期後自動清除。");
+        // 網頁版伺服器不保存圖表，資料只在本分頁的簽章內，清除本頁即已完成。
+        if (!hosted) setError("本頁的圖表、問答與語音已清除。無法確認分析服務是否也已刪除暫存，暫存可能會在保存時間到期後自動清除。");
       } finally {
         if (controllers.current.get("delete") === controller) controllers.current.delete("delete");
       }
