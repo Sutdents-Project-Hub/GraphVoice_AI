@@ -1,6 +1,6 @@
 # GraphVoice 網頁版部署
 
-**狀態（2026-12-17）**　已部署至 Vercel 專案 `graphvoice-ai`（CLI 部署，未連結 Git），正式網址 <https://graphvoice-ai.vercel.app>。Preview 與正式網址均以真實 OpenAI 實測，結果見下方「Vercel 實測」。尚未驗證：現場麥克風收音、螢幕閱讀器（VoiceOver／NVDA）、多人同時使用、回復版本。建立、發布、變更環境與回復版本均須另行授權。
+**狀態（2026-12-17）**　已部署至 Vercel 專案 `graphvoice-ai`，已連結 GitHub `Sutdents-Project-Hub/GraphVoice_AI`，push 到 `main` 自動發布正式網址，其他分支產生 Preview。正式網址 <https://graphvoice-ai.vercel.app>。Preview 與正式網址均以真實 OpenAI 實測，結果見下方「Vercel 實測」。尚未驗證：現場麥克風收音、螢幕閱讀器（VoiceOver／NVDA）、多人同時使用、回復版本。建立、發布、變更環境與回復版本均須另行授權。
 
 ## 一個專案、一個 HTTPS 網址
 
@@ -60,6 +60,7 @@ Next.js 頁面與 FastAPI 請求通過驗證且剩餘時間少於登入有效期
 由 Claude（AI）以 `vercel curl` 及 Playwright Chromium 測試，非人工驗收。
 
 - **建置**：Vercel 的 buildah 不支援在 `**` 之後逐檔放回深層路徑，第一次建置因此缺少 `research/evidence` 而失敗（未上線）。`backend/Dockerfile.vercel.dockerignore` 改為放回整個 `research/evidence` 目錄，實際上傳範圍仍由 `.vercelignore` 逐檔限定。
+- **上傳白名單**：Vercel 逐層判斷資料夾時不帶結尾斜線，`evidence/**` 會直接略過整個子資料夾，例外規則不會生效，正式網址的評測面板因此空白。`.vercelignore` 改為逐層放回各評測資料夾，只上傳 23 個摘要與清單檔；以 `ignore` 套件模擬逐層走訪核對。
 - **部署保護**：專案的 Vercel Authentication 改為只保護 Preview。正式網址公開，只靠網站密碼保護；Preview 需 Vercel 帳號或 `vercel curl`。
 - **密碼與路由**（Preview 與正式網址）：未登入 `/` 307 至 `/unlock`，未登入 API 401，錯誤密碼 403，正確密碼 204 並設定 `__Host-graphvoice`。帶公開網域 Origin 的 POST 通過同源檢查，代表容器收到的 Host 等於公開網域。網址不含密碼。`x-vercel-forwarded-for` 未直接觀察，跨來源分別計數尚未驗證。
 - **真實 OpenAI**：讀圖約 3 秒；「兩條上升的直線」交點約 (0.85, 0.46)，「藍紫線與橘線」交點約 (1.77, −0.61)、x=1.5 時線 A 約 −0.44、追問「另一條呢？」線 B 約 −0.73，六個範例問題均有答案；「刻度不足」範例拒答並要求教師核對；無關問題回覆支援範圍。朗讀回 200 `audio/wav`（約 5.6 秒）。以 macOS 合成語音當模擬麥克風錄音，轉寫後帶入問題欄可正確回答。
