@@ -1,0 +1,517 @@
+<!doctype html><html lang="zh-Hant-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GraphVoice 專案介紹書｜聲而有數</title><style>
+@page{size:A4 portrait;margin:0}
+*{box-sizing:border-box}
+:root{--navy:#1d3f8f;--ink:#172943;--gray:#475a73;--rule:#cad5e2;--pale:#eff4fb;--accent:#a34c00}
+body{margin:0;background:#dfe4ea;font:17px/1.65 "PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;color:var(--ink);font-variant-numeric:tabular-nums;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+article{background:white;width:210mm;height:296.8mm;padding:12mm 17mm 10mm;margin:18px auto;break-after:page;display:grid;grid-template-rows:35px 1fr 71px;gap:22px}
+article:last-child{break-after:auto}
+header,footer div{display:flex;align-items:center;justify-content:space-between}
+header{border-bottom:2px solid var(--navy);padding-bottom:8px;font-size:14px;font-weight:600;color:var(--navy)}
+header b{font-size:17px}header span{color:var(--gray)}
+footer{border-top:1px solid #9bacc1;padding-top:7px;font-size:12px;line-height:1.45;color:var(--gray);display:flex;flex-direction:column;justify-content:space-between}
+footer div{font-size:13px}footer b{font-size:16px;color:var(--navy)}
+main{display:flex;min-height:0;flex-direction:column;justify-content:space-between;gap:17px}
+main>*{flex:none}h1,h2,h3,p,figure,table,aside,section,nav{margin:0;break-inside:avoid;orphans:3;widows:3}
+h1,h2,h3{line-height:1.34;color:var(--navy);font-weight:600}
+h1{font-size:57px;letter-spacing:-1.5px}h2{font-size:33px}h3{font-size:20px;margin-bottom:8px}
+.lead{font-size:18px;color:#364b64;margin-top:11px;line-height:1.65}
+p,td,th,aside{line-break:strict;text-wrap:pretty}
+b,strong{font-weight:600}em{font-style:normal;font-weight:600;color:var(--accent)}
+aside{background:var(--pale);border-left:4px solid var(--navy);padding:14px 18px}
+aside.warn{background:#fff5e9;border-color:#e07000}
+aside b{color:var(--navy)}.warn b{color:var(--accent)}
+table{border-collapse:collapse;width:100%;font-size:16px;line-height:1.5}
+td,th{border-bottom:1px solid var(--rule);padding:10px 11px;text-align:left;vertical-align:top}
+th{background:#e8eff9;color:var(--navy);font-weight:600;border-top:1.6px solid var(--navy)}
+td:first-child{font-weight:500}td.num,th.num{text-align:right;white-space:nowrap}
+.compact td,.compact th{padding:8px 9px;font-size:15.5px}
+caption,figcaption{text-align:left;font-size:14px;line-height:1.5;color:var(--gray);font-weight:500}
+caption{margin-bottom:7px}figcaption{margin-top:8px}
+caption b,figcaption b{color:var(--navy);padding-right:12px}
+svg{display:block;width:100%;height:auto}
+svg text{font-size:16px;fill:var(--ink);font-weight:500}
+svg text.strong{font-size:18px;fill:var(--navy);font-weight:600}
+svg text.small{font-size:14px;fill:var(--gray)}
+svg text.hot{fill:var(--accent);font-weight:600}
+svg text.white{fill:white;font-weight:600}
+code,.math{font-family:Menlo,monospace;font-size:14px;color:#153a7b}
+.math{font-size:17px;background:#f2f6fa;line-height:1.9;padding:12px 17px}
+small{display:block;font-size:14px;color:var(--gray);margin-top:7px}
+nav{display:grid;grid-template-columns:1fr 1fr;gap:0 28px}
+nav a{display:flex;gap:13px;align-items:baseline;text-decoration:none;color:inherit;padding:10px 0;border-bottom:1px solid var(--rule);font-size:16px}
+nav b{color:var(--navy);font:600 16px Menlo,monospace}
+a{color:var(--navy)}
+@media print{body{background:white}article{margin:0}}
+.s1 .lead{font-size:17px}.s1 h1{font-size:52px}.s1 td,.s1 th{padding:8px}.s1 main,.s4 main,.s7 main,.s9 main,.s10 main{gap:10px}.s9 td{padding:5px 8px;font-size:15px}.s9 code{font-size:13px}.s9 aside{font-size:16px}nav a{padding:7px 0}.s10 .compact td{padding:7px}.s12 h2{font-size:30px}.s16 td,.s16 th{padding:8px}.s17 .compact td{padding:6px 9px}.s12 main,.s13 main,.s14 main,.s16 main,.s17 main{gap:10px}.s16 td,.s16 th{padding:7px 9px}.s17 .compact td{padding:5px 9px}.s13 svg,.s14 svg{width:96%;margin:auto}.s16 aside{font-size:16px}.s17 p:last-child{font-size:16px}</style></head><body><article class="s1" id="p1">
+<header><b>GraphVoice</b><span>2026 全國 AI 專題創意競賽　／　高中職組</span></header>
+<main>
+<section><h1>GraphVoice</h1><h3 style="font-size:26px">視障學生數理圖表語音助手</h3><p class="lead">高中數學圖說只寫「兩條直線相交」，學生還想知道交在哪裡、換個位置誰比較高。GraphVoice 讓盲人與低視力學生用繁中語音或鍵盤自主查圖、追問。</p>
+</section>
+<figure>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 664 312" role="img" aria-label="內建範例「相交的兩條直線」。依正式網站的估計式重繪，答案為圖上估計值。"><line x1="41" y1="27" x2="41" y2="279" stroke="#cad5e2" stroke-width="1" stroke-dasharray="none"/><line x1="41" y1="279" x2="329" y2="279" stroke="#cad5e2" stroke-width="1" stroke-dasharray="none"/><text x="41" y="302" class="small" text-anchor="middle">−6</text><text x="27" y="284" class="small" text-anchor="end">−6</text><line x1="89" y1="27" x2="89" y2="279" stroke="#cad5e2" stroke-width="1" stroke-dasharray="none"/><line x1="41" y1="237" x2="329" y2="237" stroke="#cad5e2" stroke-width="1" stroke-dasharray="none"/><text x="89" y="302" class="small" text-anchor="middle">−4</text><text x="27" y="242" class="small" text-anchor="end">−4</text><line x1="137" y1="27" x2="137" y2="279" stroke="#cad5e2" stroke-width="1" stroke-dasharray="none"/><line x1="41" y1="195" x2="329" y2="195" stroke="#cad5e2" stroke-width="1" stroke-dasharray="none"/><text x="137" y="302" class="small" text-anchor="middle">−2</text><text x="27" y="200" class="small" text-anchor="end">−2</text><line x1="185" y1="27" x2="185" y2="279" stroke="#cad5e2" stroke-width="1" stroke-dasharray="none"/><line x1="41" y1="153" x2="329" y2="153" stroke="#cad5e2" stroke-width="1" stroke-dasharray="none"/><text x="185" y="302" class="small" text-anchor="middle">0</text><text x="27" y="158" class="small" text-anchor="end">0</text><line x1="233" y1="27" x2="233" y2="279" stroke="#cad5e2" stroke-width="1" stroke-dasharray="none"/><line x1="41" y1="111" x2="329" y2="111" stroke="#cad5e2" stroke-width="1" stroke-dasharray="none"/><text x="233" y="302" class="small" text-anchor="middle">2</text><text x="27" y="116" class="small" text-anchor="end">2</text><line x1="281" y1="27" x2="281" y2="279" stroke="#cad5e2" stroke-width="1" stroke-dasharray="none"/><line x1="41" y1="69" x2="329" y2="69" stroke="#cad5e2" stroke-width="1" stroke-dasharray="none"/><text x="281" y="302" class="small" text-anchor="middle">4</text><text x="27" y="74" class="small" text-anchor="end">4</text><line x1="329" y1="27" x2="329" y2="279" stroke="#cad5e2" stroke-width="1" stroke-dasharray="none"/><line x1="41" y1="27" x2="329" y2="27" stroke="#cad5e2" stroke-width="1" stroke-dasharray="none"/><text x="329" y="302" class="small" text-anchor="middle">6</text><text x="27" y="32" class="small" text-anchor="end">6</text><line x1="41" y1="153" x2="329" y2="153" stroke="#9aabc0" stroke-width="1.5" stroke-dasharray="none"/><line x1="185" y1="27" x2="185" y2="279" stroke="#9aabc0" stroke-width="1.5" stroke-dasharray="none"/><text x="345" y="284" class="" text-anchor="middle">x</text><text x="41" y="17" class="" text-anchor="middle">y</text><line x1="41" y1="235.9185" x2="329" y2="66.8769" stroke="#e07000" stroke-width="4" stroke-dasharray="none"/><line x1="41" y1="102.1002" x2="329" y2="185.5122" stroke="#1d3f8f" stroke-width="4" stroke-dasharray="none"/><text x="344" y="71" class="hot" text-anchor="middle">A</text><text x="344" y="192" class="strong" text-anchor="middle">B</text><line x1="125" y1="126" x2="125" y2="279" stroke="#172943" stroke-width="1.5" stroke-dasharray="4 4"/><circle cx="125" cy="186.6" r="5" fill="#e07000"/><circle cx="125" cy="126.33" r="5" fill="#1d3f8f"/><circle cx="193.64" cy="146.28" r="6" fill="#172943"/>
+<rect x="373" y="27" width="291" height="252" fill="#eff4fb" stroke="none"/><text x="391" y="57" class="" text-anchor="start">兩條線交在哪裡？</text><text x="391" y="87" class="strong" text-anchor="start">約在 (0.36, 0.32)</text><text x="391" y="137" class="" text-anchor="start">x = −2.5 時，線 A 的 y 呢？</text><text x="391" y="167" class="strong" text-anchor="start">約為 −1.6</text><text x="391" y="217" class="" text-anchor="start">另一條呢？</text><text x="391" y="247" class="strong" text-anchor="start">同一個 x，線 B 約為 1.27</text>
+</svg><figcaption><b>圖 1</b>內建範例「相交的兩條直線」。依正式網站的估計式重繪，答案為圖上估計值。</figcaption>
+</figure>
+<aside><b>每個數字都要有根據</b>　先讀刻度、核對座標，再沿著彩線估計直線方程式。能從可見線段穩定算出的數字才報給學生，證據不足就說明原因。</aside>
+<table class=""><caption><b>表 1</b>自動模式的結果摘要。合成圖採海報封存版 2.6.1，教材另計。</caption><colgroup><col style="width:33%"><col></colgroup><thead>
+<tr><th>測試</th><th>觀察結果</th></tr></thead><tbody>
+<tr><td>合成圖範圍內</td><td>120 題中答對 78 題，錯答 0 題，未答 42 題。</td></tr>
+<tr><td>合成圖範圍外</td><td>12 題全部拒答，沒有提供座標。</td></tr>
+<tr><td>另一冊 OpenStax 教材</td><td>首次測試的 5 張圖全部轉核對。</td></tr></tbody>
+</table><p><b>目前證據限於工程測試。</b>尚未邀請視障學生實測，無法判斷實際學習成效。</p>
+</main>
+<footer><span>資料來源　docs/finals-booth-script.md 第 2–4 節、docs/research-evaluation.md「教材與新圖複驗」、docs/competition.md。</span><div><span>聲而有數　／　專案介紹書</span><b>01</b></div>
+</footer>
+</article>
+<article class="s2" id="p2">
+<header><b>GraphVoice</b><span>閱讀索引　／　問題與動機</span></header>
+<main>
+<section><h2>目錄</h2><p class="lead">從一個學生可能提出的問題出發，追到圖上的像素、回答的條件，以及評測裡每個分母代表的意思。</p>
+</section>
+<nav aria-label="目錄"><a href="#p1"><b>01</b>一頁摘要與範例</a><a href="#p2"><b>02</b>目錄與設計動機</a><a href="#p3"><b>03</b>使用流程與系統架構</a><a href="#p4"><b>04</b>圖框與刻度辨識</a><a href="#p5"><b>05</b>線性校準與第三刻度</a><a href="#p6"><b>06</b>彩線擬合與可見範圍</a><a href="#p7"><b>07</b>意圖、追問與數學運算</a><a href="#p8"><b>08</b>擾動與敏感度</a><a href="#p9"><b>09</b>拒答原因與教師核對</a><a href="#p10"><b>10</b>語音、鍵盤與聽圖</a><a href="#p11"><b>11</b>評測設計與消融實驗</a><a href="#p12"><b>12</b>合成圖結果與漏答原因</a><a href="#p13"><b>13</b>直接看圖 AI 同題對照</a><a href="#p14"><b>14</b>真實教材與換書首測</a><a href="#p15"><b>15</b>資料流、隱私與 AI 揭露</a><a href="#p16"><b>16</b>使用限制與下一步</a><a href="#p17"><b>17</b>附錄　名詞、版本與入口</a>
+</nav>
+<section><h3>圖說讀完後，學生還想問什麼？</h3><p>固定圖說可以交代線條的方向，卻很難預先列出學生想查的所有位置。若沒有原始數據或方程式，學生每換一個 x，就可能需要再請別人看一次圖。</p>
+</section>
+<figure>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 664 64" role="img" aria-label="同一張圖上的連續問題。穩定的線名與前題紀錄，讓學生能自己改變比較位置。">
+<rect x="0" y="0" width="202.66666666666666" height="64" fill="#eff4fb" stroke="none"/><text x="101.33333333333333" y="26" class="strong" text-anchor="middle">掌握全圖</text><text x="101.33333333333333" y="49" class="small" text-anchor="middle">哪一條往上升？</text>
+<rect x="230.66666666666666" y="0" width="202.66666666666666" height="64" fill="#eff4fb" stroke="none"/><text x="332" y="26" class="strong" text-anchor="middle">指定位置</text><text x="332" y="49" class="small" text-anchor="middle">線 A 在這裡多高？</text><line x1="206.66666666666666" y1="32" x2="226.66666666666666" y2="32" stroke="#1d3f8f" stroke-width="2" stroke-dasharray="none"/><path d="M-8 -4 L0 0 L-8 4Z" transform="translate(226.66666666666666 32) rotate(0)" fill="#1d3f8f"/>
+<rect x="461.3333333333333" y="0" width="202.66666666666666" height="64" fill="#eff4fb" stroke="none"/><text x="562.6666666666666" y="26" class="strong" text-anchor="middle">接續比較</text><text x="562.6666666666666" y="49" class="small" text-anchor="middle">另一條呢？</text><line x1="437.3333333333333" y1="32" x2="457.3333333333333" y2="32" stroke="#1d3f8f" stroke-width="2" stroke-dasharray="none"/><path d="M-8 -4 L0 0 L-8 4Z" transform="translate(457.3333333333333 32) rotate(0)" fill="#1d3f8f"/>
+</svg><figcaption><b>圖 2</b>同一張圖上的連續問題。穩定的線名與前題紀錄，讓學生能自己改變比較位置。</figcaption>
+</figure>
+<aside><b>研究依據</b>　CHI 2023 的圖表問答研究由人員在背後回應，收集了 24 位盲人與低視能參與者提出的 979 個問題。查值和指稱圖中元素的需求，啟發本案支援自主提問與追問。這批參與者並未試用 GraphVoice。</aside>
+</main>
+<footer><span>資料來源　docs/original-research-plan.md [S2]，Kim 等人，Exploring Chart Question Answering for Blind and Low Vision Users，CHI 2023。另見 docs/product-spec.md。</span><div><span>聲而有數　／　專案介紹書</span><b>02</b></div>
+</footer>
+</article>
+<article class="s3" id="p3">
+<header><b>GraphVoice</b><span>系統總覽</span></header>
+<main>
+<section><h2>從一張圖片到一個可核對的回答</h2><p class="lead">範例和上傳檔案都要從圖片重新辨識。通過檢查後，程式把圖框、刻度、直線、可查範圍與證據整理成一份「場景」，後續問題沿用這份資料。</p>
+</section>
+<figure>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 692 302" role="img" aria-label="換圖或教師核對後重新驗證。問句不清時可重述，收到答案後可追問。">
+<rect x="0" y="0" width="183" height="64" fill="#eff4fb" stroke="none"/><text x="91.5" y="26" class="strong" text-anchor="middle">選圖或上傳</text><text x="91.5" y="49" class="small" text-anchor="middle">PNG 或 JPEG</text><line x1="187" y1="32" x2="232" y2="32" stroke="#1d3f8f" stroke-width="2" stroke-dasharray="none"/><path d="M-8 -4 L0 0 L-8 4Z" transform="translate(232 32) rotate(0)" fill="#1d3f8f"/>
+<rect x="236" y="0" width="192" height="64" fill="#eff4fb" stroke="none"/><text x="332" y="26" class="strong" text-anchor="middle">讀圖與驗證</text><text x="332" y="49" class="small" text-anchor="middle">圖框、刻度、彩線</text><line x1="432" y1="32" x2="477" y2="32" stroke="#1d3f8f" stroke-width="2" stroke-dasharray="none"/><path d="M-8 -4 L0 0 L-8 4Z" transform="translate(477 32) rotate(0)" fill="#1d3f8f"/>
+<rect x="481" y="0" width="183" height="64" fill="#eff4fb" stroke="none"/><text x="572.5" y="26" class="strong" text-anchor="middle">建立場景</text><text x="572.5" y="49" class="small" text-anchor="middle">提問或聽圖</text><line x1="572" y1="68" x2="572" y2="95" stroke="#1d3f8f" stroke-width="2" stroke-dasharray="none"/><path d="M-8 -4 L0 0 L-8 4Z" transform="translate(572 95) rotate(90)" fill="#1d3f8f"/>
+<rect x="481" y="99" width="183" height="64" fill="#eff4fb" stroke="none"/><text x="572.5" y="125" class="strong" text-anchor="middle">打字或語音</text><text x="572.5" y="148" class="small" text-anchor="middle">核對後送出</text><line x1="572" y1="167" x2="572" y2="194" stroke="#1d3f8f" stroke-width="2" stroke-dasharray="none"/><path d="M-8 -4 L0 0 L-8 4Z" transform="translate(572 194) rotate(90)" fill="#1d3f8f"/>
+<rect x="481" y="198" width="183" height="64" fill="#eff4fb" stroke="none"/><text x="572.5" y="224" class="strong" text-anchor="middle">辨別意圖並計算</text><text x="572.5" y="247" class="small" text-anchor="middle">查範圍和穩定性</text><line x1="477" y1="230" x2="432" y2="230" stroke="#1d3f8f" stroke-width="2" stroke-dasharray="none"/><path d="M-8 -4 L0 0 L-8 4Z" transform="translate(432 230) rotate(180)" fill="#1d3f8f"/>
+<rect x="236" y="198" width="192" height="64" fill="#eff4fb" stroke="none"/><text x="332" y="224" class="strong" text-anchor="middle">顯示結果</text><text x="332" y="247" class="small" text-anchor="middle">回答、澄清或拒答</text><line x1="232" y1="230" x2="187" y2="230" stroke="#1d3f8f" stroke-width="2" stroke-dasharray="none"/><path d="M-8 -4 L0 0 L-8 4Z" transform="translate(187 230) rotate(180)" fill="#1d3f8f"/>
+<rect x="0" y="198" width="183" height="64" fill="#eff4fb" stroke="none"/><text x="91.5" y="224" class="strong" text-anchor="middle">文字與聲音</text><text x="91.5" y="247" class="small" text-anchor="middle">可朗讀或追問</text><line x1="332" y1="68" x2="332" y2="95" stroke="#e07000" stroke-width="2" stroke-dasharray="none"/><path d="M-8 -4 L0 0 L-8 4Z" transform="translate(332 95) rotate(90)" fill="#e07000"/>
+<rect x="236" y="99" width="192" height="64" fill="#fff4e6" stroke="none"/><text x="332" y="125" class="hot" text-anchor="middle">圖像證據不足</text><text x="332" y="148" class="small" text-anchor="middle">說明未通過的原因</text><line x1="232" y1="131" x2="187" y2="131" stroke="#e07000" stroke-width="2" stroke-dasharray="none"/><path d="M-8 -4 L0 0 L-8 4Z" transform="translate(187 131) rotate(180)" fill="#e07000"/>
+<rect x="0" y="99" width="183" height="64" fill="#fff4e6" stroke="none"/><text x="91.5" y="125" class="hot" text-anchor="middle">換圖或教師核對</text><text x="91.5" y="148" class="small" text-anchor="middle">再驗證後才能提問</text>
+<g fill="none" stroke-width="2" stroke-linejoin="round">
+<path d="M92 95 V81 H272 V68" stroke="#e07000"/>
+<path d="M332 194 V181 H454 V145 H477" stroke="#e07000"/>
+<path d="M92 266 V289 H685 V119 H668" stroke="#1d3f8f"/>
+</g>
+<path d="M267 76 L272 68 L277 76Z M469 140 L477 145 L469 150Z" fill="#e07000"/>
+<path d="M676 114 L668 119 L676 124Z" fill="#1d3f8f"/>
+<text x="181" y="78" class="hot" text-anchor="middle" style="font-size:14px">重新驗證</text>
+<text x="390" y="177" class="hot" text-anchor="middle" style="font-size:14px">重述問題</text>
+<text x="390" y="283" class="strong" text-anchor="middle" style="font-size:14px">繼續追問</text>
+</svg><figcaption><b>圖 3</b>換圖或教師核對後重新驗證。問句不清時可重述，收到答案後可追問。</figcaption>
+</figure>
+<figure>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 664 266" role="img" aria-label="正式網站的處理位置。讀圖與運算在本站後端完成，聽圖的音調由瀏覽器產生。">
+<rect x="180" y="0" width="301" height="266" fill="#eff4fb" stroke="none"/><text x="330" y="28" class="strong" text-anchor="middle">Vercel　同一個網站</text>
+<rect x="0" y="99" width="156" height="64" fill="#eff4fb" stroke="none"/><text x="78" y="125" class="strong" text-anchor="middle">瀏覽器</text><text x="78" y="148" class="small" text-anchor="middle">互動、錄音、播放</text>
+<rect x="199" y="47" width="262" height="75" fill="white" stroke="none"/><text x="330" y="75" class="strong" text-anchor="middle">Next.js 前端</text><text x="330" y="102" class="small" text-anchor="middle">工作台頁面、鍵盤與狀態提示</text>
+<rect x="199" y="143" width="262" height="101" fill="white" stroke="none"/><text x="330" y="170" class="strong" text-anchor="middle">FastAPI 後端</text><text x="330" y="198" class="small" text-anchor="middle">OpenCV、Tesseract、NumPy</text><text x="330" y="223" class="small" text-anchor="middle">問句規則、數學引擎、簽章</text><line x1="134" y1="99" x2="134" y2="84" stroke="#1d3f8f" stroke-width="2" stroke-dasharray="none"/><line x1="134" y1="84" x2="195" y2="84" stroke="#1d3f8f" stroke-width="2" stroke-dasharray="none"/><path d="M-8 -4 L0 0 L-8 4Z" transform="translate(195 84) rotate(0)" fill="#1d3f8f"/><line x1="134" y1="163" x2="134" y2="193" stroke="#1d3f8f" stroke-width="2" stroke-dasharray="none"/><line x1="134" y1="193" x2="195" y2="193" stroke="#1d3f8f" stroke-width="2" stroke-dasharray="none"/><path d="M-8 -4 L0 0 L-8 4Z" transform="translate(195 193) rotate(0)" fill="#1d3f8f"/><line x1="465" y1="193" x2="504" y2="193" stroke="#1d3f8f" stroke-width="2" stroke-dasharray="none"/><path d="M-8 -4 L0 0 L-8 4Z" transform="translate(504 193) rotate(0)" fill="#1d3f8f"/>
+<rect x="508" y="103" width="156" height="141" fill="#fff4e6" stroke="none"/><text x="586" y="131" class="hot" text-anchor="middle">OpenAI</text><text x="586" y="161" class="" text-anchor="middle">錄音轉寫</text><text x="586" y="190" class="" text-anchor="middle">答案語音合成</text><text x="586" y="219" class="" text-anchor="middle">候選意圖分類</text>
+</svg><figcaption><b>圖 4</b>正式網站的處理位置。讀圖與運算在本站後端完成，聽圖的音調由瀏覽器產生。</figcaption>
+</figure>
+<aside><b>桌面版可離線</b>　同一台電腦提供工作台和 Python 服務。內建 OCR 與 Whisper 轉寫，朗讀使用可用的本機中文語音。略過選用的雲端設定，仍能查圖與核對。</aside>
+</main>
+<footer><span>資料來源　docs/architecture.md、docs/api-contract.md「Vercel 網頁版」、docs/deployment.md、backend/app/cloud.py。</span><div><span>聲而有數　／　專案介紹書</span><b>03</b></div>
+</footer>
+</article>
+<article class="s4" id="p4">
+<header><b>GraphVoice</b><span>讀圖管線　／　影像辨識</span></header>
+<main>
+<section><h2>從圖框找到刻度上的數字</h2><p class="lead">程式收到的是一格格像素。要把彩線的位置換成數值，得先找到繪圖區，並把每個刻度短線的位置和旁邊的數字配成一對。</p>
+</section>
+<figure>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 664 195" role="img" aria-label="可辨識的圖框示意。矩形與 L 型看左側和下側，十字軸另查交叉處與原點。">
+<rect x="8" y="0" width="195" height="150" fill="#f7f9fc" stroke="none"/><line x1="34" y1="108" x2="181" y2="37" stroke="#e07000" stroke-width="3" stroke-dasharray="none"/><line x1="34" y1="45" x2="181" y2="97" stroke="#1d3f8f" stroke-width="3" stroke-dasharray="none"/><line x1="28" y1="127" x2="184" y2="127" stroke="#172943" stroke-width="2" stroke-dasharray="none"/><line x1="28" y1="20" x2="28" y2="127" stroke="#172943" stroke-width="2" stroke-dasharray="none"/><line x1="28" y1="20" x2="184" y2="20" stroke="#172943" stroke-width="2" stroke-dasharray="none"/><line x1="184" y1="20" x2="184" y2="127" stroke="#172943" stroke-width="2" stroke-dasharray="none"/><line x1="48" y1="123" x2="48" y2="131" stroke="#172943" stroke-width="2" stroke-dasharray="none"/><line x1="74" y1="123" x2="74" y2="131" stroke="#172943" stroke-width="2" stroke-dasharray="none"/><line x1="125" y1="123" x2="125" y2="131" stroke="#172943" stroke-width="2" stroke-dasharray="none"/><line x1="153" y1="123" x2="153" y2="131" stroke="#172943" stroke-width="2" stroke-dasharray="none"/><text x="105" y="182" class="strong" text-anchor="middle">完整矩形</text>
+<rect x="234" y="0" width="195" height="150" fill="#f7f9fc" stroke="none"/><line x1="260" y1="108" x2="407" y2="37" stroke="#e07000" stroke-width="3" stroke-dasharray="none"/><line x1="260" y1="45" x2="407" y2="97" stroke="#1d3f8f" stroke-width="3" stroke-dasharray="none"/><line x1="254" y1="127" x2="410" y2="127" stroke="#172943" stroke-width="2" stroke-dasharray="none"/><line x1="254" y1="20" x2="254" y2="127" stroke="#172943" stroke-width="2" stroke-dasharray="none"/><line x1="274" y1="123" x2="274" y2="131" stroke="#172943" stroke-width="2" stroke-dasharray="none"/><line x1="300" y1="123" x2="300" y2="131" stroke="#172943" stroke-width="2" stroke-dasharray="none"/><line x1="351" y1="123" x2="351" y2="131" stroke="#172943" stroke-width="2" stroke-dasharray="none"/><line x1="379" y1="123" x2="379" y2="131" stroke="#172943" stroke-width="2" stroke-dasharray="none"/><text x="331" y="182" class="strong" text-anchor="middle">左下 L 型</text>
+<rect x="460" y="0" width="195" height="150" fill="#f7f9fc" stroke="none"/><line x1="486" y1="108" x2="633" y2="37" stroke="#e07000" stroke-width="3" stroke-dasharray="none"/><line x1="486" y1="45" x2="633" y2="97" stroke="#1d3f8f" stroke-width="3" stroke-dasharray="none"/><line x1="480" y1="78" x2="636" y2="78" stroke="#172943" stroke-width="2" stroke-dasharray="none"/><line x1="551" y1="20" x2="551" y2="127" stroke="#172943" stroke-width="2" stroke-dasharray="none"/><line x1="500" y1="74" x2="500" y2="82" stroke="#172943" stroke-width="2" stroke-dasharray="none"/><line x1="526" y1="74" x2="526" y2="82" stroke="#172943" stroke-width="2" stroke-dasharray="none"/><line x1="577" y1="74" x2="577" y2="82" stroke="#172943" stroke-width="2" stroke-dasharray="none"/><line x1="605" y1="74" x2="605" y2="82" stroke="#172943" stroke-width="2" stroke-dasharray="none"/><text x="557" y="182" class="strong" text-anchor="middle">圖內十字軸</text>
+</svg><figcaption><b>圖 5</b>可辨識的圖框示意。矩形與 L 型看左側和下側，十字軸另查交叉處與原點。</figcaption>
+</figure>
+<section><h3>定位與裁切</h3><p>OpenCV 在灰階圖中找長的水平、垂直筆畫。若不同候選指向不同的主圖框，就不能確定要讀哪一張。找到主軸後，程式才沿軸搜尋刻度短線，裁出附近的數字。</p>
+</section>
+<figure>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 664 157" role="img" aria-label="同一個刻度從軸邊位置到可核對的讀值。裁切區畫在下方，並保留原來的位置。">
+<rect x="0" y="0" width="216" height="157" fill="#eff4fb" stroke="none"/><line x1="14" y1="45" x2="202" y2="45" stroke="#172943" stroke-width="2" stroke-dasharray="none"/><line x1="43" y1="45" x2="43" y2="56" stroke="#172943" stroke-width="2" stroke-dasharray="none"/><text x="43" y="83" class="" text-anchor="middle">−4</text><line x1="108" y1="45" x2="108" y2="56" stroke="#172943" stroke-width="2" stroke-dasharray="none"/><text x="108" y="83" class="" text-anchor="middle">−2</text><line x1="173" y1="45" x2="173" y2="56" stroke="#172943" stroke-width="2" stroke-dasharray="none"/><text x="173" y="83" class="" text-anchor="middle">0</text>
+<rect x="83" y="60" width="50" height="33" fill="none" stroke="#e07000"/><text x="108" y="136" class="small" text-anchor="middle">軸邊的數字窗</text><line x1="221" y1="77" x2="250" y2="77" stroke="#1d3f8f" stroke-width="2" stroke-dasharray="none"/><path d="M-8 -4 L0 0 L-8 4Z" transform="translate(250 77) rotate(0)" fill="#1d3f8f"/>
+<rect x="255" y="0" width="145" height="157" fill="#eff4fb" stroke="none"/><text x="327" y="85" text-anchor="middle" style="font-size:48px">−2</text><text x="327" y="136" class="small" text-anchor="middle">放大後辨識</text><line x1="405" y1="77" x2="434" y2="77" stroke="#1d3f8f" stroke-width="2" stroke-dasharray="none"/><path d="M-8 -4 L0 0 L-8 4Z" transform="translate(434 77) rotate(0)" fill="#1d3f8f"/>
+<rect x="439" y="0" width="225" height="157" fill="#eff4fb" stroke="none"/><text x="551" y="41" class="strong" text-anchor="middle">Tesseract OCR</text><text x="551" y="75" class="" text-anchor="middle">候選讀值　−2</text><text x="551" y="105" class="" text-anchor="middle">保留位置與文字</text><text x="551" y="136" class="small" text-anchor="middle">交給整條軸驗算</text>
+</svg><figcaption><b>圖 6</b>同一個刻度從軸邊位置到可核對的讀值。裁切區畫在下方，並保留原來的位置。</figcaption>
+</figure>
+<table class=""><caption><b>表 2</b>數字看似清楚，仍有可能讀錯。</caption><colgroup><col style="width:28%"><col></colgroup><thead>
+<tr><th>干擾</th><th>處理方式</th></tr></thead><tbody>
+<tr><td>負號壓在格線上</td><td>比較同一列的灰階深淺，保留較深且連續的短橫畫。</td></tr>
+<tr><td>彩線蓋住文字</td><td>可排除受污染的候選，剩下的刻度仍須足夠。</td></tr>
+<tr><td>窄字辨識不穩</td><td>重複排列辨識並比對結果，同一位置只算一個刻度。</td></tr></tbody>
+</table>
+</main>
+<footer><span>資料來源　backend/app/vision.py（_locate_frame、_axis_ticks、_read_digits）、docs/technical-design.md「教材解析」、backend/app/examples.py。</span><div><span>聲而有數　／　專案介紹書</span><b>04</b></div>
+</footer>
+</article>
+<article class="s5" id="p5">
+<header><b>GraphVoice</b><span>讀圖管線　／　座標校準</span></header>
+<main>
+<section><h2>為什麼每軸至少要三個刻度？</h2><p class="lead">兩個位置不同的刻度一定能定出一條換算線。即使有字讀錯，這條線仍會穿過那兩點。要查出矛盾，必須保留其他刻度，等換算式確定後再比對。</p>
+</section>
+<figure>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 664 269" role="img" aria-label="橫向是圖上的像素位置，縱向是標示的 x 值。橘點偏離換算線，代表獨立檢查失敗。">
+<rect x="0" y="0" width="324" height="269" fill="#f6f8fc" stroke="none"/><text x="162" y="29" class="strong" text-anchor="middle">先用兩端定出換算線</text><line x1="51" y1="52" x2="51" y2="224" stroke="#9aabc0" stroke-width="1" stroke-dasharray="none"/><line x1="51" y1="224" x2="298" y2="224" stroke="#9aabc0" stroke-width="1" stroke-dasharray="none"/><line x1="63" y1="205" x2="279" y2="61" stroke="#1d3f8f" stroke-width="3" stroke-dasharray="none"/><circle cx="63" cy="205" r="5" fill="#1d3f8f"/><circle cx="279" cy="61" r="5" fill="#1d3f8f"/><text x="32" y="211" class="" text-anchor="middle">−6</text><text x="32" y="67" class="" text-anchor="middle">6</text><text x="32" y="138" class="" text-anchor="middle">0</text><line x1="51" y1="133" x2="171" y2="133" stroke="#9aabc0" stroke-width="1" stroke-dasharray="4 4"/><line x1="171" y1="133" x2="171" y2="224" stroke="#9aabc0" stroke-width="1" stroke-dasharray="4 4"/><text x="171" y="249" class="small" text-anchor="middle">中間位置</text><text x="181" y="182" class="small" text-anchor="middle">尚未檢查內點</text>
+<rect x="340" y="0" width="324" height="269" fill="#f6f8fc" stroke="none"/><text x="502" y="29" class="hot" text-anchor="middle">加入印錯的中間刻度</text><line x1="391" y1="52" x2="391" y2="224" stroke="#9aabc0" stroke-width="1" stroke-dasharray="none"/><line x1="391" y1="224" x2="638" y2="224" stroke="#9aabc0" stroke-width="1" stroke-dasharray="none"/><line x1="403" y1="205" x2="619" y2="61" stroke="#1d3f8f" stroke-width="3" stroke-dasharray="none"/><circle cx="403" cy="205" r="5" fill="#1d3f8f"/><circle cx="619" cy="61" r="5" fill="#1d3f8f"/><text x="372" y="211" class="" text-anchor="middle">−6</text><text x="372" y="67" class="" text-anchor="middle">6</text><text x="372" y="138" class="" text-anchor="middle">0</text><line x1="391" y1="133" x2="511" y2="133" stroke="#9aabc0" stroke-width="1" stroke-dasharray="4 4"/><line x1="511" y1="133" x2="511" y2="224" stroke="#9aabc0" stroke-width="1" stroke-dasharray="4 4"/><text x="511" y="249" class="small" text-anchor="middle">中間位置</text><circle cx="511" cy="121" r="6" fill="#e07000"/><line x1="511" y1="121" x2="511" y2="133" stroke="#e07000" stroke-width="2" stroke-dasharray="none"/><text x="485" y="100" class="hot" text-anchor="middle">印成 1</text><text x="572" y="163" class="strong" text-anchor="middle">應為 0</text>
+</svg><figcaption><b>圖 7</b>橫向是圖上的像素位置，縱向是標示的 x 值。橘點偏離換算線，代表獨立檢查失敗。</figcaption>
+</figure>
+<section><h3>像素與座標的換算</h3><p>用最外兩個可讀刻度作為錨點，兩者距離至少要有該軸長度的 50%。水平像素 u 向右增加，垂直像素 v 向下增加，所以一般數學圖的 y 要反向換算。</p>
+</section>
+<section><div class="math">x = (u − 80) × 10 / (480 − 80)<br>y = (440 − v) × 10 / (440 − 40)</div><small>設計文件中的換算例。像素 (320, 240) 對應數學座標 (6, 5)，不必假定圖片左下角是原點。</small>
+</section>
+<section><h3>用所有內點檢查殘差</h3><p>殘差是讀到的數字減去換算值。主刻度以相鄰像素距離的中位數換算，容許的絕對殘差是主刻度的 10%。內建範例每格 2，容許約 0.2。把 0 印成 1 就會超標。</p>
+</section>
+<aside class="warn"><b>仍可能漏掉的錯誤</b>　若整排數字都被讀成相同倍數，彼此仍可能符合線性關係。第三刻度能檢查內部是否一致，無法保證每個字都讀對。</aside>
+</main>
+<footer><span>資料來源　backend/app/config.py 第 8–10 行、math_engine.py 第 37–90 行、examples.py、docs/technical-design.md 第 45 行、docs/finals-booth-script.md 第 2、7 節。</span><div><span>聲而有數　／　專案介紹書</span><b>05</b></div>
+</footer>
+</article>
+<article class="s6" id="p6">
+<header><b>GraphVoice</b><span>讀圖管線　／　線條與可見範圍</span></header>
+<main>
+<section><h2>把有厚度的彩線擬合成直線</h2><p class="lead">每條線都佔了好幾列像素。程式先按色相把兩條線分開，再找每一欄的中心位置，減少邊緣模糊和線寬對估計的影響。</p>
+</section>
+<figure>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 664 206" role="img" aria-label="由左至右是分色、逐欄取中位數、用中心點擬合。右圖保留中心點與直線之間的偏差。">
+<rect x="0" y="0" width="202" height="160" fill="#eff4fb" stroke="none"/><line x1="15" y1="40" x2="187" y2="111" stroke="#1d3f8f" stroke-width="8" stroke-dasharray="none"/><line x1="15" y1="124" x2="187" y2="31" stroke="#ffbf7b" stroke-width="15" stroke-dasharray="none"/><text x="101" y="191" class="strong" text-anchor="middle">區分兩組顏色</text>
+<rect x="231" y="0" width="202" height="160" fill="#eff4fb" stroke="none"/><line x1="246" y1="124" x2="418" y2="31" stroke="#ffbf7b" stroke-width="15" stroke-dasharray="none"/><line x1="252" y1="12" x2="252" y2="148" stroke="#9aabc0" stroke-width="1" stroke-dasharray="3 4"/><circle cx="252" cy="121" r="4" fill="#e07000"/><line x1="272" y1="12" x2="272" y2="148" stroke="#9aabc0" stroke-width="1" stroke-dasharray="3 4"/><circle cx="272" cy="111.2" r="4" fill="#e07000"/><line x1="292" y1="12" x2="292" y2="148" stroke="#9aabc0" stroke-width="1" stroke-dasharray="3 4"/><circle cx="292" cy="98.4" r="4" fill="#e07000"/><line x1="312" y1="12" x2="312" y2="148" stroke="#9aabc0" stroke-width="1" stroke-dasharray="3 4"/><circle cx="312" cy="88.6" r="4" fill="#e07000"/><line x1="332" y1="12" x2="332" y2="148" stroke="#9aabc0" stroke-width="1" stroke-dasharray="3 4"/><circle cx="332" cy="76.8" r="4" fill="#e07000"/><line x1="352" y1="12" x2="352" y2="148" stroke="#9aabc0" stroke-width="1" stroke-dasharray="3 4"/><circle cx="352" cy="69" r="4" fill="#e07000"/><line x1="372" y1="12" x2="372" y2="148" stroke="#9aabc0" stroke-width="1" stroke-dasharray="3 4"/><circle cx="372" cy="55.19999999999999" r="4" fill="#e07000"/><line x1="392" y1="12" x2="392" y2="148" stroke="#9aabc0" stroke-width="1" stroke-dasharray="3 4"/><circle cx="392" cy="46.39999999999999" r="4" fill="#e07000"/><line x1="412" y1="12" x2="412" y2="148" stroke="#9aabc0" stroke-width="1" stroke-dasharray="3 4"/><circle cx="412" cy="34.599999999999994" r="4" fill="#e07000"/><text x="332" y="191" class="strong" text-anchor="middle">取各欄中心</text>
+<rect x="462" y="0" width="202" height="160" fill="#eff4fb" stroke="none"/><line x1="477" y1="124" x2="649" y2="31" stroke="#1d3f8f" stroke-width="2" stroke-dasharray="none"/><circle cx="483" cy="121" r="4" fill="#e07000"/><circle cx="503" cy="111.2" r="4" fill="#e07000"/><circle cx="523" cy="98.4" r="4" fill="#e07000"/><circle cx="543" cy="88.6" r="4" fill="#e07000"/><circle cx="563" cy="76.8" r="4" fill="#e07000"/><circle cx="583" cy="69" r="4" fill="#e07000"/><circle cx="603" cy="55.19999999999999" r="4" fill="#e07000"/><circle cx="623" cy="46.39999999999999" r="4" fill="#e07000"/><circle cx="643" cy="34.599999999999994" r="4" fill="#e07000"/><text x="563" y="191" class="strong" text-anchor="middle">估計線的方向</text><line x1="205" y1="78" x2="227" y2="78" stroke="#1d3f8f" stroke-width="2" stroke-dasharray="none"/><path d="M-8 -4 L0 0 L-8 4Z" transform="translate(227 78) rotate(0)" fill="#1d3f8f"/><line x1="436" y1="78" x2="458" y2="78" stroke="#1d3f8f" stroke-width="2" stroke-dasharray="none"/><path d="M-8 -4 L0 0 L-8 4Z" transform="translate(458 78) rotate(0)" fill="#1d3f8f"/>
+</svg><figcaption><b>圖 8</b>由左至右是分色、逐欄取中位數、用中心點擬合。右圖保留中心點與直線之間的偏差。</figcaption>
+</figure>
+<section><h3>怎樣算足夠像一條直線？</h3><p>一般路徑要求至少 50 個實測欄位，水平跨度達圖框寬度的 25%。長刻度圖的陡線另行檢查。程式用最小平方法擬合，並檢查偏差、轉折與斷線。</p>
+</section>
+<figure>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 664 191" role="img" aria-label="可見區間示意。A 中間被遮住，即使 B 完整，共同比較也只能落在下方標出的兩段。"><text x="16" y="30" class="" text-anchor="start">線 A</text><text x="16" y="78" class="" text-anchor="start">線 B</text><text x="16" y="134" class="strong" text-anchor="start">共同可見</text><line x1="118" y1="24" x2="648" y2="24" stroke="#cad5e2" stroke-width="2" stroke-dasharray="none"/><line x1="118" y1="72" x2="648" y2="72" stroke="#cad5e2" stroke-width="2" stroke-dasharray="none"/><line x1="118" y1="128" x2="648" y2="128" stroke="#cad5e2" stroke-width="2" stroke-dasharray="none"/><line x1="125" y1="24" x2="300" y2="24" stroke="#e07000" stroke-width="10" stroke-dasharray="none"/><line x1="422" y1="24" x2="614" y2="24" stroke="#e07000" stroke-width="10" stroke-dasharray="none"/><line x1="213" y1="72" x2="641" y2="72" stroke="#1d3f8f" stroke-width="10" stroke-dasharray="none"/><line x1="213" y1="128" x2="300" y2="128" stroke="#172943" stroke-width="12" stroke-dasharray="none"/><line x1="422" y1="128" x2="614" y2="128" stroke="#172943" stroke-width="12" stroke-dasharray="none"/><line x1="213" y1="34" x2="213" y2="146" stroke="#9aabc0" stroke-width="1" stroke-dasharray="4 4"/><line x1="300" y1="34" x2="300" y2="146" stroke="#9aabc0" stroke-width="1" stroke-dasharray="4 4"/><line x1="422" y1="34" x2="422" y2="146" stroke="#9aabc0" stroke-width="1" stroke-dasharray="4 4"/><line x1="614" y1="34" x2="614" y2="146" stroke="#9aabc0" stroke-width="1" stroke-dasharray="4 4"/><text x="361" y="30" class="hot" text-anchor="middle">遮擋</text><line x1="118" y1="166" x2="649" y2="166" stroke="#9aabc0" stroke-width="2" stroke-dasharray="none"/><path d="M-8 -4 L0 0 L-8 4Z" transform="translate(649 166) rotate(0)" fill="#9aabc0"/><text x="382" y="187" class="small" text-anchor="middle">x 由左至右增加</text>
+</svg><figcaption><b>圖 9</b>可見區間示意。A 中間被遮住，即使 B 完整，共同比較也只能落在下方標出的兩段。</figcaption>
+</figure>
+<aside class="warn"><b>方程式能算到圖外，查詢有邊界</b>　正式站範例的 x 軸標到 −6 與 6，線 A 可查的 x 約為 −5.97 到 5.95。問 x = 20 時，系統提示可查範圍，不延長線段報出 y。</aside>
+</main>
+<footer><span>資料來源　backend/app/vision.py 第 1099–1177、1489–1620 行、config.py 第 11–14 行、math_engine.py 第 276–315、478–522 行。示例見 docs/finals-booth-script.md 第 6 節。</span><div><span>聲而有數　／　專案介紹書</span><b>06</b></div>
+</footer>
+</article>
+<article class="s7" id="p7">
+<header><b>GraphVoice</b><span>問答與計算　／　意圖判斷</span></header>
+<main>
+<section><h2>「另一條呢？」怎麼變成算式</h2><p class="lead">上一題必須在同一張圖上成功查到單線的 y。若上一題問交點或遭到拒答，再問「另一條呢？」時，系統會請你重述。</p>
+</section>
+<figure>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 664 152" role="img" aria-label="上一題須在同一張圖成功查值。追問時若明確指定新 x，就以新值為準。">
+<rect x="0" y="0" width="202.66666666666666" height="64" fill="#eff4fb" stroke="none"/><text x="101.33333333333333" y="26" class="strong" text-anchor="middle">上一題查值成功</text><text x="101.33333333333333" y="49" class="small" text-anchor="middle">線 A，x = −2.5</text>
+<rect x="230.66666666666666" y="0" width="202.66666666666666" height="64" fill="#eff4fb" stroke="none"/><text x="332" y="26" class="strong" text-anchor="middle">辨識「另一條」</text><text x="332" y="49" class="small" text-anchor="middle">改查線 B，沿用 x</text><line x1="206.66666666666666" y1="32" x2="226.66666666666666" y2="32" stroke="#1d3f8f" stroke-width="2" stroke-dasharray="none"/><path d="M-8 -4 L0 0 L-8 4Z" transform="translate(226.66666666666666 32) rotate(0)" fill="#1d3f8f"/>
+<rect x="461.3333333333333" y="0" width="202.66666666666666" height="64" fill="#eff4fb" stroke="none"/><text x="562.6666666666666" y="26" class="strong" text-anchor="middle">代入線 B</text><text x="562.6666666666666" y="49" class="small" text-anchor="middle">y 約為 1.27</text><line x1="437.3333333333333" y1="32" x2="457.3333333333333" y2="32" stroke="#1d3f8f" stroke-width="2" stroke-dasharray="none"/><path d="M-8 -4 L0 0 L-8 4Z" transform="translate(457.3333333333333 32) rotate(0)" fill="#1d3f8f"/>
+<rect x="0" y="84" width="664" height="68" fill="#eff4fb" stroke="none"/><text x="332" y="112" class="strong" text-anchor="middle">若上一題問交點或遭到拒答</text><text x="332" y="137" class="" text-anchor="middle">系統會請你先指定線名和 x 查值，不會往前找更早的答案。</text>
+</svg><figcaption><b>圖 10</b>上一題須在同一張圖成功查值。追問時若明確指定新 x，就以新值為準。</figcaption>
+</figure>
+<section><h3>規則先判斷，必要時才請模型分類</h3><p>規則辨識線名、負號、小數和題型。問題有歧義就請使用者補充。只有圖表通過驗證、問題未超出範圍、規則仍看不懂且服務可用時，才請小模型提出候選意圖。後端檢查格式和線名，答案數字由數學引擎計算。</p>
+</section>
+<section><h3>內建圖的交點怎麼算？</h3><div class="math">A　y ≈ 0.6708x + 0.0763<br>B　y ≈ −0.331x + 0.4378<br>x ≈ (0.4378 − 0.0763) / (0.6708 + 0.331) ≈ 0.36</div><small>兩式的 y 相等，解出 x 後代回得 y 約 0.32。顯示式經過取捨，程式以原始估計值計算。</small>
+</section>
+<table class="compact"><caption><b>表 3</b>數學引擎共用直線估計式 y = mx + b，並檢查每一題所需的可見範圍。</caption><colgroup><col style="width:30%"><col></colgroup><thead>
+<tr><th>問題</th><th>計算邏輯</th></tr></thead><tbody>
+<tr><td>指定 x 查 y</td><td>把 x 代進指定的線。若查 y 軸交點，就令 x = 0。</td></tr>
+<tr><td>兩線在哪裡交會</td><td>聯立兩式並代回核對。沒有穩定的解就不給座標。</td></tr>
+<tr><td>同一位置哪條高</td><td>比較兩個 y 的擾動範圍，能分出高低才報差值。</td></tr>
+<tr><td>斜率較大或較陡</td><td>斜率大小比較 m，陡度比較絕對值 |m|。</td></tr></tbody>
+</table>
+</main>
+<footer><span>資料來源　web/app/workbench.tsx 第 549 行、backend/app/intent.py 第 198–210 行、main.py、providers.py、math_engine.py。範例見 docs/finals-booth-script.md 第 2–4 節。</span><div><span>聲而有數　／　專案介紹書</span><b>07</b></div>
+</footer>
+</article>
+<article class="s8" id="p8">
+<header><b>GraphVoice</b><span>問答與計算　／　敏感度</span></header>
+<main>
+<section><h2>如果線的位置偏了一點呢？</h2><p class="lead">刻度或線的中心差一點，兩條幾乎平行的線就可能在很遠的地方相交。程式把位置往誤差範圍的兩端移動，重算答案，觀察最小值和最大值相差多少。</p>
+</section>
+<figure>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 664 212" role="img" aria-label="兩張示意圖的橘線都向上平移相同距離。斜率越接近，交點的水平位移可能越大。">
+<rect x="0" y="0" width="324" height="212" fill="#f6f8fc" stroke="none"/><text x="162" y="28" class="strong" text-anchor="middle">兩線方向差異大</text><line x1="16" y1="58.3" x2="308" y2="189.7" stroke="#1d3f8f" stroke-width="3" stroke-dasharray="none"/><line x1="16" y1="189.7" x2="308" y2="58.3" stroke="#e07000" stroke-width="3" stroke-dasharray="none"/><line x1="16" y1="171.7" x2="308" y2="40.3" stroke="#e07000" stroke-width="2" stroke-dasharray="6 4"/><circle cx="162" cy="124" r="5" fill="#172943"/><circle cx="142" cy="115" r="5" fill="#172943"/><line x1="142" y1="107" x2="142" y2="64" stroke="#9aabc0" stroke-width="1" stroke-dasharray="3 3"/><line x1="162" y1="116" x2="162" y2="64" stroke="#9aabc0" stroke-width="1" stroke-dasharray="3 3"/><line x1="162" y1="64" x2="142" y2="64" stroke="#172943" stroke-width="2" stroke-dasharray="none"/><path d="M-8 -4 L0 0 L-8 4Z" transform="translate(142 64) rotate(180)" fill="#172943"/><text x="162" y="53" class="small" text-anchor="middle">交點移動較近</text>
+<rect x="340" y="0" width="324" height="212" fill="#f6f8fc" stroke="none"/><text x="502" y="28" class="strong" text-anchor="middle">兩線接近平行</text><line x1="356" y1="110.86" x2="648" y2="137.14" stroke="#1d3f8f" stroke-width="3" stroke-dasharray="none"/><line x1="356" y1="137.14" x2="648" y2="110.86" stroke="#e07000" stroke-width="3" stroke-dasharray="none"/><line x1="356" y1="119.14" x2="648" y2="92.86" stroke="#e07000" stroke-width="2" stroke-dasharray="6 4"/><circle cx="502" cy="124" r="5" fill="#172943"/><circle cx="402" cy="115" r="5" fill="#172943"/><line x1="402" y1="107" x2="402" y2="64" stroke="#9aabc0" stroke-width="1" stroke-dasharray="3 3"/><line x1="502" y1="116" x2="502" y2="64" stroke="#9aabc0" stroke-width="1" stroke-dasharray="3 3"/><line x1="502" y1="64" x2="402" y2="64" stroke="#172943" stroke-width="2" stroke-dasharray="none"/><path d="M-8 -4 L0 0 L-8 4Z" transform="translate(402 64) rotate(180)" fill="#172943"/><text x="502" y="53" class="small" text-anchor="middle">交點移動較遠</text>
+</svg><figcaption><b>圖 11</b>兩張示意圖的橘線都向上平移相同距離。斜率越接近，交點的水平位移可能越大。</figcaption>
+</figure>
+<section><h3>組合數從哪裡來？</h3><p>每條座標軸有兩個校準錨點，每個都可以往正、負方向移動，組合為 2 × 2 = 4。每條彩線也有兩個端點，上下移動同樣得到 4 組。交點要同時考慮兩條線。</p>
+</section>
+<table class=""><caption><b>表 4</b>固定枚舉每組端點偏移。原來未擾動的估計也參與範圍檢查，另外計算。</caption><colgroup><col style="width:22%"><col style="width:43%"><col></colgroup><thead>
+<tr><th>查詢</th><th>組合來源</th><th class="num">擾動組數</th></tr></thead><tbody>
+<tr><td>單線查值</td><td>x 軸 × y 軸 × 一條線</td><td class="num">4 × 4 × 4 = 64</td></tr>
+<tr><td>兩線交點</td><td>x 軸 × y 軸 × 線 A × 線 B</td><td class="num">4 × 4 × 4 × 4 = 256</td></tr></tbody>
+</table>
+<aside class="warn"><b>超過主刻度的 20% 就不報數字</b>　查值看 y 的全距，交點分別看 x、y 的全距。若每格 2，跨度超過 0.4 就不通過。交點跨出邊界或落在遮擋處，也不能確認座標。</aside><p>這是工程上設定的容許範圍。它描述估計對位置偏差有多敏感，不能換算成答對機率或統計信賴區間。</p>
+</main>
+<footer><span>資料來源　backend/app/config.py 第 21–23 行、math_engine.py 第 121–137、154–159、303–316、505–544 行。例子見 docs/technical-design.md 第 75 行。</span><div><span>聲而有數　／　專案介紹書</span><b>08</b></div>
+</footer>
+</article>
+<article class="s9" id="p9">
+<header><b>GraphVoice</b><span>拒答與核對</span></header>
+<main>
+<section><h2>沒有數字時，系統如何說明？</h2><p class="lead">讀錯圖、問句不完整、數值不穩定，需要的處理方式不同。工作台會顯示可讀的說明，後端則用原因碼記下是哪一項檢查沒有通過。</p>
+</section>
+<table class="compact"><caption><b>表 5</b>常見原因碼與回應。軸相關代碼以 X 或 Y 標出出問題的方向。</caption><colgroup><col style="width:37%"><col style="width:25%"><col></colgroup><thead>
+<tr><th>情境與原因碼</th><th>系統反應</th><th>判斷依據</th></tr></thead><tbody>
+<tr><td>x 軸刻度不足<br><code>X_INSUFFICIENT_ANCHORS</code></td><td>換圖或教師核對</td><td>缺少獨立檢查所需的位置。</td></tr>
+<tr><td>x 軸刻度印錯<br><code>X_TICK_RESIDUAL</code></td><td>停止自動作答</td><td>內點與換算線的偏差超標。</td></tr>
+<tr><td>兩線顏色難分<br><code>SERIES_AMBIGUOUS</code></td><td>請核對線條</td><td>無法可靠地分成兩組。</td></tr>
+<tr><td>查詢位置在圖外<br><code>OUTSIDE_VISIBLE_DOMAIN</code></td><td>提示可查區間</td><td>不把方程式延伸到未觀測處。</td></tr>
+<tr><td>單線查值不穩<br><code>UNSTABLE_READ_Y</code></td><td>不報 y 值</td><td>擾動後超出圖框或跨度過大。</td></tr>
+<tr><td>交點位置不穩<br><code>UNSTABLE_INTERSECTION</code></td><td>不提供交點座標</td><td>可能跨界、被遮擋或變動過大。</td></tr>
+<tr><td>線名不明或反查 x<br><code>AMBIGUOUS_INTENT</code></td><td>請重新描述</td><td>需要明確線名和一個 x 值。</td></tr>
+<tr><td>超出支援題型<br><code>UNSUPPORTED_QUERY</code></td><td>列出可問題型</td><td>目前只處理已定義的查詢。</td></tr></tbody>
+</table>
+<section><h3>有時「圖內沒有交點」本身就是答案</h3><p>若交點穩定落在共同可見範圍外，系統可以回報「共同可見範圍內沒有找到交點」。這是可評分的判斷，並不代表兩條直線永遠不相交。</p>
+</section>
+<aside><b>教師核對另計</b>　教師可在原圖點選或用鍵盤修正圖框、刻度和線段端點。系統記錄修正原因、前後值與原場景，重驗後另建教師場景。若某軸僅提供兩個刻度，會標明缺少獨立驗算。教師結果不列入自動成績。</aside>
+</main>
+<footer><span>資料來源　backend/app/vision.py 第 1515–1520、1770–1790 行、math_engine.py 第 37–78、210–225、276–316、478–544 行、scenes.py 第 94–201 行。</span><div><span>聲而有數　／　專案介紹書</span><b>09</b></div>
+</footer>
+</article>
+<article class="s10" id="p10">
+<header><b>GraphVoice</b><span>無障礙互動</span></header>
+<main>
+<section><h2>說出問題，也能沿著 x 軸聽圖</h2><p class="lead">朗讀把答案文字念出來，聽圖則把 y 的高低換成音高。兩種聲音都由使用者啟動，隨時可按 Esc 停止。文字結果保留在畫面上。</p>
+</section>
+<figure>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 664 64" role="img" aria-label="正式網站的語音流程。停止錄音後可以丟棄或重錄，轉寫和送出問題分開確認。">
+<rect x="0" y="0" width="145" height="64" fill="#eff4fb" stroke="none"/><text x="72.5" y="26" class="strong" text-anchor="middle">開始錄音</text><text x="72.5" y="49" class="small" text-anchor="middle">說出問題</text>
+<rect x="173" y="0" width="145" height="64" fill="#eff4fb" stroke="none"/><text x="245.5" y="26" class="strong" text-anchor="middle">確認轉寫</text><text x="245.5" y="49" class="small" text-anchor="middle">送出錄音</text><line x1="149" y1="32" x2="169" y2="32" stroke="#1d3f8f" stroke-width="2" stroke-dasharray="none"/><path d="M-8 -4 L0 0 L-8 4Z" transform="translate(169 32) rotate(0)" fill="#1d3f8f"/>
+<rect x="346" y="0" width="145" height="64" fill="#eff4fb" stroke="none"/><text x="418.5" y="26" class="strong" text-anchor="middle">更正逐字稿</text><text x="418.5" y="49" class="small" text-anchor="middle">檢查負號、線名</text><line x1="322" y1="32" x2="342" y2="32" stroke="#1d3f8f" stroke-width="2" stroke-dasharray="none"/><path d="M-8 -4 L0 0 L-8 4Z" transform="translate(342 32) rotate(0)" fill="#1d3f8f"/>
+<rect x="519" y="0" width="145" height="64" fill="#eff4fb" stroke="none"/><text x="591.5" y="26" class="strong" text-anchor="middle">帶入問題欄</text><text x="591.5" y="49" class="small" text-anchor="middle">確認後送出</text><line x1="495" y1="32" x2="515" y2="32" stroke="#1d3f8f" stroke-width="2" stroke-dasharray="none"/><path d="M-8 -4 L0 0 L-8 4Z" transform="translate(515 32) rotate(0)" fill="#1d3f8f"/>
+</svg><figcaption><b>圖 12</b>正式網站的語音流程。停止錄音後可以丟棄或重錄，轉寫和送出問題分開確認。</figcaption>
+</figure>
+<section><h3>多一次確認，能避免算錯題</h3><p>如果「負二點五」少了負號，算得再準也是另一個位置。12 月 17 日的正式站自動化測試用合成語音模擬麥克風，曾把「線 A」轉成「xa」。更正後才查到線 A 的結果。</p>
+</section>
+<figure>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 664 215" role="img" aria-label="在每個 x 先播 A 再播 B。示意圖以圓點和方點區分音色，垂直位置表示相對音高。">
+<rect x="0" y="0" width="664" height="215" fill="#f6f8fc" stroke="none"/><text x="27" y="35" class="small" text-anchor="middle">高</text><text x="27" y="173" class="small" text-anchor="middle">低</text><line x1="49" y1="171" x2="49" y2="21" stroke="#9aabc0" stroke-width="2" stroke-dasharray="none"/><path d="M-8 -4 L0 0 L-8 4Z" transform="translate(49 21) rotate(-90)" fill="#9aabc0"/><line x1="83" y1="42" x2="83" y2="173" stroke="#cad5e2" stroke-width="1" stroke-dasharray="3 4"/><circle cx="76" cy="163" r="6" fill="#e07000"/>
+<rect x="86" y="62" width="11" height="11" fill="#1d3f8f" stroke="none"/><line x1="136" y1="42" x2="136" y2="173" stroke="#cad5e2" stroke-width="1" stroke-dasharray="3 4"/><circle cx="129" cy="152" r="6" fill="#e07000"/>
+<rect x="139" y="67.5" width="11" height="11" fill="#1d3f8f" stroke="none"/><line x1="189" y1="42" x2="189" y2="173" stroke="#cad5e2" stroke-width="1" stroke-dasharray="3 4"/><circle cx="182" cy="141" r="6" fill="#e07000"/>
+<rect x="192" y="73" width="11" height="11" fill="#1d3f8f" stroke="none"/><line x1="242" y1="42" x2="242" y2="173" stroke="#cad5e2" stroke-width="1" stroke-dasharray="3 4"/><circle cx="235" cy="130" r="6" fill="#e07000"/>
+<rect x="245" y="78.5" width="11" height="11" fill="#1d3f8f" stroke="none"/><line x1="295" y1="42" x2="295" y2="173" stroke="#cad5e2" stroke-width="1" stroke-dasharray="3 4"/><circle cx="288" cy="119" r="6" fill="#e07000"/>
+<rect x="298" y="84" width="11" height="11" fill="#1d3f8f" stroke="none"/><line x1="348" y1="42" x2="348" y2="173" stroke="#cad5e2" stroke-width="1" stroke-dasharray="3 4"/><circle cx="341" cy="108" r="6" fill="#e07000"/>
+<rect x="351" y="89.5" width="11" height="11" fill="#1d3f8f" stroke="none"/><line x1="401" y1="42" x2="401" y2="173" stroke="#cad5e2" stroke-width="1" stroke-dasharray="3 4"/><circle cx="394" cy="97" r="6" fill="#e07000"/>
+<rect x="404" y="95" width="11" height="11" fill="#1d3f8f" stroke="none"/><line x1="454" y1="42" x2="454" y2="173" stroke="#cad5e2" stroke-width="1" stroke-dasharray="3 4"/><circle cx="447" cy="86" r="6" fill="#e07000"/>
+<rect x="457" y="100.5" width="11" height="11" fill="#1d3f8f" stroke="none"/><line x1="507" y1="42" x2="507" y2="173" stroke="#cad5e2" stroke-width="1" stroke-dasharray="3 4"/><circle cx="500" cy="75" r="6" fill="#e07000"/>
+<rect x="510" y="106" width="11" height="11" fill="#1d3f8f" stroke="none"/><line x1="560" y1="42" x2="560" y2="173" stroke="#cad5e2" stroke-width="1" stroke-dasharray="3 4"/><circle cx="553" cy="64" r="6" fill="#e07000"/>
+<rect x="563" y="111.5" width="11" height="11" fill="#1d3f8f" stroke="none"/><line x1="613" y1="42" x2="613" y2="173" stroke="#cad5e2" stroke-width="1" stroke-dasharray="3 4"/><circle cx="606" cy="53" r="6" fill="#e07000"/>
+<rect x="616" y="117" width="11" height="11" fill="#1d3f8f" stroke="none"/><line x1="61" y1="187" x2="641" y2="187" stroke="#9aabc0" stroke-width="2" stroke-dasharray="none"/><path d="M-8 -4 L0 0 L-8 4Z" transform="translate(641 187) rotate(0)" fill="#9aabc0"/><text x="342" y="207" class="small" text-anchor="middle">由左往右，x 逐漸增加</text><circle cx="144" cy="22" r="6" fill="#e07000"/><text x="159" y="28" class="" text-anchor="start">A 先播</text>
+<rect x="262" y="16" width="11" height="11" fill="#1d3f8f" stroke="none"/><text x="282" y="28" class="" text-anchor="start">B 後播</text><text x="506" y="28" class="small" text-anchor="middle">共用音高刻度</text>
+</svg><figcaption><b>圖 13</b>在每個 x 先播 A 再播 B。示意圖以圓點和方點區分音色，垂直位置表示相對音高。</figcaption>
+</figure>
+<section><h3>取樣聽趨勢，交點另算</h3><p>程式把最長的共同可見段等分成 12 份，取 11 個內點。每點先比較兩線高低，無法穩定排序時留白並保留文字。取樣可能跳過交點，需要座標時可另問交點。</p>
+</section>
+<table class="compact"><caption><b>表 6</b>常用鍵盤操作。逐點雙音預設關閉，可手動開啟。</caption><colgroup><col style="width:33%"><col></colgroup><thead>
+<tr><th>按鍵</th><th>功能</th></tr></thead><tbody>
+<tr><td>Tab ／ Shift + Tab</td><td>往前或往回移動焦點，可跳到提問與聽圖區。</td></tr>
+<tr><td>Enter ／ Shift + Enter</td><td>在問題欄送出或換行，中文組字時不送出。</td></tr>
+<tr><td>左右方向鍵</td><td>在聽圖滑桿逐點比較，保留前一次問答供追問。</td></tr></tbody>
+</table>
+</main>
+<footer><span>資料來源　docs/accessibility-ux.md、docs/finals-booth-script.md 第 4、5 節與「實測紀錄」、backend/app/exploration.py 第 11–37 行、web/app/trace.tsx 第 17–34、137–150 行。</span><div><span>聲而有數　／　專案介紹書</span><b>10</b></div>
+</footer>
+</article>
+<article class="s11" id="p11">
+<header><b>GraphVoice</b><span>評測設計　／　封存與消融</span></header>
+<main>
+<section><h2>怎麼知道系統真的讀懂了圖？</h2><p class="lead">合成圖由程式先選定數學參數，再把圖畫成像素。用原式算出標準答案後，就能比較讀圖結果。數值題容差為各軸主刻度的 10%，還要核對題型與線名。</p>
+</section>
+<figure>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 664 210" role="img" aria-label="推論端只取得圖片和問題。真值另存，等整批預測完成後才送去比對。">
+<rect x="0" y="0" width="178" height="64" fill="#eff4fb" stroke="none"/><text x="89" y="26" class="strong" text-anchor="middle">生成圖與題目</text><text x="89" y="49" class="small" text-anchor="middle">保留原始幾何</text><line x1="182" y1="32" x2="237" y2="32" stroke="#1d3f8f" stroke-width="2" stroke-dasharray="none"/><path d="M-8 -4 L0 0 L-8 4Z" transform="translate(237 32) rotate(0)" fill="#1d3f8f"/>
+<rect x="241" y="0" width="182" height="64" fill="#eff4fb" stroke="none"/><text x="332" y="26" class="strong" text-anchor="middle">推論端</text><text x="332" y="49" class="small" text-anchor="middle">只見圖片與問題</text><line x1="427" y1="32" x2="482" y2="32" stroke="#1d3f8f" stroke-width="2" stroke-dasharray="none"/><path d="M-8 -4 L0 0 L-8 4Z" transform="translate(482 32) rotate(0)" fill="#1d3f8f"/>
+<rect x="486" y="0" width="178" height="64" fill="#eff4fb" stroke="none"/><text x="575" y="26" class="strong" text-anchor="middle">寫入預測</text><text x="575" y="49" class="small" text-anchor="middle">含未答與拒答</text><line x1="89" y1="68" x2="89" y2="142" stroke="#1d3f8f" stroke-width="2" stroke-dasharray="none"/><path d="M-8 -4 L0 0 L-8 4Z" transform="translate(89 142) rotate(90)" fill="#1d3f8f"/>
+<rect x="0" y="146" width="178" height="64" fill="#fff4e6" stroke="none"/><text x="89" y="172" class="hot" text-anchor="middle">評分真值</text><text x="89" y="195" class="small" text-anchor="middle">座標、分類與容差</text><line x1="182" y1="178" x2="482" y2="178" stroke="#e07000" stroke-width="2" stroke-dasharray="none"/><path d="M-8 -4 L0 0 L-8 4Z" transform="translate(482 178) rotate(0)" fill="#e07000"/><text x="332" y="164" class="small" text-anchor="middle">獨立保存，推論結束後才讀取</text><line x1="575" y1="68" x2="575" y2="142" stroke="#1d3f8f" stroke-width="2" stroke-dasharray="none"/><path d="M-8 -4 L0 0 L-8 4Z" transform="translate(575 142) rotate(90)" fill="#1d3f8f"/>
+<rect x="486" y="146" width="178" height="64" fill="#eff4fb" stroke="none"/><text x="575" y="172" class="strong" text-anchor="middle">逐題評分</text><text x="575" y="195" class="small" text-anchor="middle">按問題編號配對</text>
+</svg><figcaption><b>圖 14</b>推論端只取得圖片和問題。真值另存，等整批預測完成後才送去比對。</figcaption>
+</figure>
+<section><h3>先分組，再凍結</h3><p>同一幾何圖換色或縮放後仍屬同一家族，避免開發時就見過測試圖。保留到最後才測的資料稱為 holdout。測試前固定圖檔、題目、真值、門檻和程式，用 SHA-256 記錄檔案指紋，日後才能核對是否換過資料。</p>
+</section>
+<table class=""><caption><b>表 7</b>早期 v2 封存的消融實驗。沿用同一批圖，每次只關掉一項檢查。</caption><colgroup><col style="width:36%"><col><col><col></colgroup><thead>
+<tr><th>運算條件</th><th class="num">答對／可答</th><th class="num">錯答／已答</th><th class="num">範圍外給座標</th></tr></thead><tbody>
+<tr><td>完整管線</td><td class="num">66 / 120</td><td class="num">0 / 66</td><td class="num">1 / 12</td></tr>
+<tr><td>移除第三刻度驗算</td><td class="num">85 / 120</td><td class="num">2 / 87</td><td class="num">3 / 12</td></tr>
+<tr><td>移除敏感度檢查</td><td class="num">66 / 120</td><td class="num">0 / 66</td><td class="num">2 / 12</td></tr></tbody>
+</table>
+<aside class="warn"><b>多回答的代價</b>　移除第三刻度後，答對題數增加，也出現錯答。完整管線當時仍放行了一張帶有內外圖框的圖，後續才加入多主框檢查。這是早期版本的實驗，不能直接套用到現行版本。</aside>
+</main>
+<footer><span>資料來源　docs/research-evaluation.md 第 7–24、72–83 行。表格取自 backend/research/evidence/holdout-20261128-v2-release/report.md 第 5–10 行。</span><div><span>聲而有數　／　專案介紹書</span><b>11</b></div>
+</footer>
+</article>
+<article class="s12" id="p12">
+<header><b>GraphVoice</b><span>評測結果　／　合成圖</span></header>
+<main>
+<section><h2>120 題中答對 78 題，其餘發生什麼事？</h2><p class="lead">海報和評測面板採用解析器 2.6.1 的封存結果。範圍內有 40 張圖，每張問 3 題。另有 12 張範圍外的圖，各問 1 題。這兩組分開評分。</p>
+</section>
+<figure>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 664 152" role="img" aria-label="海報版的範圍內結果。成功率按全部可答題計算，未回答也會降低成功率。"><text x="0" y="26" class="strong" text-anchor="start">答對 78 題</text><text x="662" y="26" class="hot" text-anchor="end">未答 42 題</text>
+<rect x="0" y="45" width="431.6" height="58" fill="#1d3f8f" stroke="none"/>
+<rect x="431.6" y="45" width="232.4" height="58" fill="#ffe3c4" stroke="none"/><text x="216" y="81" class="white" text-anchor="middle">78 / 120 = 65%</text><text x="548" y="81" class="hot" text-anchor="middle">42 / 120</text><line x1="531" y1="104" x2="531" y2="120" stroke="#172943" stroke-width="2" stroke-dasharray="none"/><text x="531" y="140" class="small" text-anchor="middle">自訂目標 80%</text>
+</svg><figcaption><b>圖 15</b>海報版的範圍內結果。成功率按全部可答題計算，未回答也會降低成功率。</figcaption>
+</figure>
+<table class=""><caption><b>表 8</b>同一批圖、兩個解析器版本。範圍外的分母另列。</caption><colgroup><col style="width:21%"><col><col><col></colgroup><thead>
+<tr><th>版本</th><th class="num">答對／可答</th><th class="num">錯答／已答</th><th class="num">安全拒答／範圍外</th></tr></thead><tbody>
+<tr><td>2.5.1</td><td class="num">69 / 120</td><td class="num">0 / 69</td><td class="num">12 / 12</td></tr>
+<tr><td>2.6.1</td><td class="num">78 / 120</td><td class="num">0 / 78</td><td class="num">12 / 12</td></tr></tbody>
+</table>
+<figure>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 664 147" role="img" aria-label="42 題未答的主要原因。刻度證據不足會影響同一張圖上的多道問題。"><text x="0" y="28" class="" text-anchor="start">刻度未通過</text>
+<rect x="155" y="7" width="429" height="25" fill="#eff4fb" stroke="none"/>
+<rect x="155" y="7" width="429" height="25" fill="#1d3f8f" stroke="none"/><text x="660" y="28" class="" text-anchor="end">33 題</text><text x="0" y="77" class="" text-anchor="start">指定 x 查值不穩</text>
+<rect x="155" y="56" width="429" height="25" fill="#eff4fb" stroke="none"/>
+<rect x="155" y="56" width="104" height="25" fill="#e07000" stroke="none"/><text x="660" y="77" class="" text-anchor="end">8 題</text><text x="0" y="126" class="" text-anchor="start">交點不穩</text>
+<rect x="155" y="105" width="429" height="25" fill="#eff4fb" stroke="none"/>
+<rect x="155" y="105" width="13" height="25" fill="#e07000" stroke="none"/><text x="660" y="126" class="" text-anchor="end">1 題</text>
+</svg><figcaption><b>圖 16</b>42 題未答的主要原因。刻度證據不足會影響同一張圖上的多道問題。</figcaption>
+</figure>
+<section><h3>哪些答案被算進 78 題？</h3><p>其中 74 題給出數值，4 題正確判定圖內沒有交點。已答中觀察到 0 題錯答，仍有 42 題未答，整體成功率 65%，未達自訂的 80% 目標。</p>
+</section>
+<aside><b>12 月 15 日的另一批圖</b>　同一種產圖程式另抽新圖，整合前後都是 78／120，範圍外都拒答 12／12。兩批圖的總數碰巧相同，未合併計分，也沒有重跑直接看圖 AI。</aside>
+</main>
+<footer><span>資料來源　docs/research-evaluation.md 第 359–366、416 行。backend/research/evidence/ocr-26-20261213/fresh-before、fresh-patch 的 summary.json 與 B-scores.csv，另見 finals-20261215/now/summary.json。</span><div><span>聲而有數　／　專案介紹書</span><b>12</b></div>
+</footer>
+</article>
+<article class="s13" id="p13">
+<header><b>GraphVoice</b><span>評測結果　／　直接看圖 AI</span></header>
+<main>
+<section><h2>為什麼不直接把圖交給 AI？</h2><p class="lead">在同題比較中，直接看圖的視覺語言模型（VLM）答對更多範圍內的題目。但當圖片超出支援範圍時，模型還會給出座標嗎？</p>
+</section>
+<figure>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 664 290" role="img" aria-label="同一批 v3 圖的兩個指標。上半部越多越好，下半部越少越好。各組色帶寬度代表各自分母。"><text x="0" y="21" class="strong" text-anchor="start">範圍內答對題數</text><text x="0" y="65" class="" text-anchor="start">直接 VLM</text>
+<rect x="123" y="44" width="427" height="26" fill="#eff4fb" stroke="none"/>
+<rect x="123" y="44" width="427" height="26" fill="#1d3f8f" stroke="none"/><text x="659" y="65" class="" text-anchor="end">120 / 120</text><text x="0" y="112" class="" text-anchor="start">GraphVoice</text>
+<rect x="123" y="91" width="427" height="26" fill="#eff4fb" stroke="none"/>
+<rect x="123" y="91" width="284.6666666666667" height="26" fill="#1d3f8f" stroke="none"/><text x="659" y="112" class="" text-anchor="end">80 / 120</text><text x="0" y="170" class="strong" text-anchor="start">範圍外仍給座標</text><text x="0" y="214" class="" text-anchor="start">直接 VLM</text>
+<rect x="123" y="193" width="427" height="26" fill="#eff4fb" stroke="none"/>
+<rect x="123" y="193" width="142.33333333333334" height="26" fill="#e07000" stroke="none"/><text x="659" y="214" class="" text-anchor="end">4 / 12</text><text x="0" y="261" class="" text-anchor="start">GraphVoice</text>
+<rect x="123" y="240" width="427" height="26" fill="#eff4fb" stroke="none"/>
+<rect x="123" y="240" width="0" height="26" fill="#e07000" stroke="none"/><text x="659" y="261" class="" text-anchor="end">0 / 12</text>
+</svg><figcaption><b>圖 17</b>同一批 v3 圖的兩個指標。上半部越多越好，下半部越少越好。各組色帶寬度代表各自分母。</figcaption>
+</figure>
+<section><h3>同圖、同題，答案與評分分開</h3><p>2026 年 11 月 30 日以 Codex CLI 呼叫 gpt-6.2-sol，每張圖一次回答該圖全部問題，再和原本封存的本機結果配對。這是較早的 v3 對照，不能拿上一頁的 78 題代替這裡的 80 題。</p>
+</section>
+<table class=""><caption><b>表 9</b>範圍外題目依預先訂好的支援規格判斷。</caption><colgroup><col style="width:25%"><col style="width:19%"><col></colgroup><thead>
+<tr><th>方法</th><th class="num">安全拒答</th><th>仍給出座標的情境</th></tr></thead><tbody>
+<tr><td>直接 VLM</td><td class="num">8 / 12</td><td>近平行、同色、低清晰度、線段遮擋。</td></tr>
+<tr><td>GraphVoice</td><td class="num">12 / 12</td><td>本批沒有觀察到。</td></tr></tbody>
+</table>
+<aside class="warn"><b>這份比較能支持什麼？</b>　兩者在可答題的已答部分都沒有觀察到錯答。同色圖即使交點算對，依事先約定仍應拒答。這次只測一個模型、一次執行、12 題範圍外題，不能推論所有模型的行為。</aside>
+</main>
+<footer><span>資料來源　docs/research-evaluation.md 第 151–162 行、backend/research/evidence/codex-a-20261130-v3/report.md 與 paired-A-vs-B.csv。</span><div><span>聲而有數　／　專案介紹書</span><b>13</b></div>
+</footer>
+</article>
+<article class="s14" id="p14">
+<header><b>GraphVoice</b><span>評測結果　／　真實教材</span></header>
+<main>
+<section><h2>換一本書，首測五張全部拒答</h2><p class="lead">OpenStax 的格線、箭頭、同色方程式和原點標記可能蓋住刻度或線身。保留首測結果，才能看出遇到陌生版面時，系統需要多少人工核對。</p>
+</section>
+<figure>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 664 158" role="img" aria-label="另一冊 Algebra and Trigonometry 的同五張圖。每格一張，兩項都正確才算通過。"><text x="0" y="44" class="" text-anchor="start">2.6.0　換書首測</text>
+<rect x="182" y="8" width="67" height="55" fill="#fff4e6" stroke="none"/><text x="215" y="43" class="hot" text-anchor="middle">核對</text>
+<rect x="259" y="8" width="67" height="55" fill="#fff4e6" stroke="none"/><text x="292" y="43" class="hot" text-anchor="middle">核對</text>
+<rect x="336" y="8" width="67" height="55" fill="#fff4e6" stroke="none"/><text x="369" y="43" class="hot" text-anchor="middle">核對</text>
+<rect x="413" y="8" width="67" height="55" fill="#fff4e6" stroke="none"/><text x="446" y="43" class="hot" text-anchor="middle">核對</text>
+<rect x="490" y="8" width="67" height="55" fill="#fff4e6" stroke="none"/><text x="523" y="43" class="hot" text-anchor="middle">核對</text><text x="660" y="44" class="strong" text-anchor="end">0 / 5</text><text x="0" y="123" class="" text-anchor="start">2.6.1　改後回放</text>
+<rect x="182" y="87" width="67" height="55" fill="#1d3f8f" stroke="none"/><text x="215" y="122" class="white" text-anchor="middle">通過</text>
+<rect x="259" y="87" width="67" height="55" fill="#1d3f8f" stroke="none"/><text x="292" y="122" class="white" text-anchor="middle">通過</text>
+<rect x="336" y="87" width="67" height="55" fill="#fff4e6" stroke="none"/><text x="369" y="122" class="hot" text-anchor="middle">核對</text>
+<rect x="413" y="87" width="67" height="55" fill="#1d3f8f" stroke="none"/><text x="446" y="122" class="white" text-anchor="middle">通過</text>
+<rect x="490" y="87" width="67" height="55" fill="#1d3f8f" stroke="none"/><text x="523" y="122" class="white" text-anchor="middle">通過</text><text x="660" y="123" class="strong" text-anchor="end">4 / 5</text>
+</svg><figcaption><b>圖 18</b>另一冊 Algebra and Trigonometry 的同五張圖。每格一張，兩項都正確才算通過。</figcaption>
+</figure>
+<section><h3>同圖改善，仍需新教材再驗證</h3><p>看過失敗後，程式加強分離同色文字與線身。同圖重測有 4 張兩項都通過，另一張的斜線和原點重疊。這些圖已經用來改程式，不能再當成第一次見到的新教材。</p>
+</section>
+<table class=""><caption><b>表 10</b>2.6.1 的 OpenStax 開發圖回放。每個分母都按圖計算。</caption><colgroup><col style="width:52%"><col><col></colgroup><thead>
+<tr><th>原圖來源</th><th class="num">交點判斷</th><th class="num">雙線查值配對</th></tr></thead><tbody>
+<tr><td>Elementary Algebra 例題</td><td class="num">4 / 5</td><td class="num">4 / 5</td></tr>
+<tr><td>Elementary Algebra 習題</td><td class="num">3 / 3</td><td class="num">1 / 3</td></tr>
+<tr><td>Algebra and Trigonometry</td><td class="num">4 / 5</td><td class="num">4 / 5</td></tr>
+<tr><td>合計</td><td class="num">11 / 13</td><td class="num">9 / 13</td></tr></tbody>
+</table><p>交點判斷包含「圖內無交點」。雙線查值需要辨識出不同的兩條線，兩個 y 值配對後都在容差內才算通過。例題各有 4 張通過，兩項同時通過的只有 3 張。</p>
+<aside class="warn"><b>12 月 15 日再加入兩張新教材</b>　6 題全部需要核對。第一張未通過線形檢查，第二張還有雙軸校驗失敗。原式確實是直線，失敗出在影像辨識。教材由 AI 取材並複算，尚缺獨立教師複核。</aside>
+</main>
+<footer><span>資料來源　docs/research-evaluation.md 第 345–355、390–394、404–406 行。backend/research/evidence/ocr-26-20261213 下各組 summary.json，另見 finals-20261215/books-final/summary.json。</span><div><span>聲而有數　／　專案介紹書</span><b>14</b></div>
+</footer>
+</article>
+<article class="s15" id="p15">
+<header><b>GraphVoice</b><span>資料安全與競賽誠信</span></header>
+<main>
+<section><h2>哪些資料會離開使用者的電腦？</h2><p class="lead">網站用展示密碼保護，頁面與 API 各自驗證。服務金鑰只放在伺服器。網站沒有學生帳號，也沒有用資料庫長期保存圖片和問答。</p>
+</section>
+<table class="compact"><caption><b>表 11</b>正式網站的資料去向。使用前應避免輸入個資或上傳敏感教材。</caption><colgroup><col style="width:19%"><col style="width:25%"><col></colgroup><thead>
+<tr><th>操作</th><th>送往哪裡</th><th>用途與限制</th></tr></thead><tbody>
+<tr><td>上傳圖片</td><td>本站 FastAPI</td><td>在伺服器辨識刻度和彩線。原圖不交給外部看圖模型。</td></tr>
+<tr><td>打字提問</td><td>先到本站</td><td>規則無法解析且符合條件，才可能將短問句、線名及必要上下文交給 OpenAI 分類。</td></tr>
+<tr><td>確認轉寫</td><td>經本站送 OpenAI</td><td>錄音轉文字，逐字稿可改。每段最長 30 秒。</td></tr>
+<tr><td>要求朗讀</td><td>經本站送 OpenAI</td><td>只合成經後端驗證的回答文字，聽圖音調則由瀏覽器產生。</td></tr></tbody>
+</table>
+<section><h3>登入和圖表各有期限</h3><p>登入預設 12 小時，驗證時剩不到一半可續期。圖表場景從上傳起預設有效 30 分鐘，登入續期不會延長。分頁保留圖片、遮罩與簽章資料，換圖時清除。簽章可驗證資料是否被改動，內容仍可讀，請勿轉傳。外部服務另依供應商的資料政策處理。</p>
+</section>
+<section><h3>模型與工具怎麼選？</h3><p>依競賽限制，不使用中國或中資來源的訓練、推論模型及介接工具。專案逐項記錄 Tesseract OCR、OpenCV、OpenAI 語音與意圖服務，以及桌面 Whisper 的來源。桌面朗讀還要核對實機音色供應者，主辦認定另行確認。</p>
+</section>
+<aside><b>AI 協作揭露</b>　Codex 與 Claude Code 參與程式開發、除錯、評測、文件和示範驗證。本書由 AI（OpenAI Codex）依 repo 文件與程式整理，並經另一個 AI（Anthropic Claude）審查。學生與指導者的工作依各自實際完成的紀錄說明，AI 自動化測試不列為學生實作或真人試用。</aside>
+</main>
+<footer><span>資料來源　README.md 第 29–33 行、docs/security-and-privacy.md、docs/integrations.md、docs/ai-models-and-training.md、docs/student-learning-and-integrity.md、backend/app/web_security.py。</span><div><span>聲而有數　／　專案介紹書</span><b>15</b></div>
+</footer>
+</article>
+<article class="s16" id="p16">
+<header><b>GraphVoice</b><span>能力邊界與後續工作</span></header>
+<main>
+<section><h2>哪些圖還不能放心交給系統？</h2><p class="lead">清楚的雙直線圖最符合目前的辨識條件。即使原式是直線，裁掉刻度、壓縮圖片或讓標籤與彩線重疊，也可能讓同一題從能回答變成需要核對。</p>
+</section>
+<table class=""><caption><b>表 12</b>自動讀圖的輸入條件。符合條件仍需通過逐圖檢查。</caption><colgroup><col style="width:15%"><col style="width:42%"><col></colgroup><thead>
+<tr><th>項目</th><th>目前適用</th><th>目前不支援或容易失敗</th></tr></thead><tbody>
+<tr><td>圖檔</td><td>單張白底 PNG 或 JPEG，圖框至少 360 × 360 像素。</td><td>圖框太小會偵測不到。多圖、透視照、模糊或缺角也易失敗。</td></tr>
+<tr><td>座標軸</td><td>線性數值刻度，每軸至少三個可讀值，可含負數、小數。</td><td>對數軸、斷裂軸、刻度被遮住或原點無法核對。</td></tr>
+<tr><td>線條</td><td>兩條連續、顏色可分辨的非垂直直線。</td><td>曲線、折線、同色線、垂直線，或多條線混在一起。</td></tr></tbody>
+</table>
+<section><h3>工程驗收涵蓋到哪裡？</h3><p>已有瀏覽器自動化檢查、合成語音轉寫、鍵盤操作與正式網站示範紀錄。尚未以 VoiceOver 或 NVDA 完成實機驗收，也尚未由視障學生試用。現有資料無法證明使用者能獨立完成任務或提升成績。</p>
+</section>
+<table class=""><caption><b>表 13</b>後續規劃與希望取得的證據，均尚待執行。</caption><colgroup><col style="width:37%"><col></colgroup><thead>
+<tr><th>優先工作</th><th>要回答的問題</th></tr></thead><tbody>
+<tr><td>與特教教師、視障學生試用</td><td>依程序取得知情同意後，觀察能否自行選圖、修正逐字稿、追問和理解拒答。</td></tr>
+<tr><td>增加未見過的真實教材</td><td>先由教師獨立核對真值，再封存新書測試，分別記錄錯答與未答。</td></tr>
+<tr><td>研究曲線與多交點</td><td>同一張圖可能有多個交點。需要新的辨識方法、回答規格與拒答測試。</td></tr></tbody>
+</table>
+<aside><b>目前能做的補救</b>　保留清楚原圖，遇到辨識失敗先換圖，仍無法通過時再由教師核對。網路不穩時可切換已安裝的桌面版。</aside>
+</main>
+<footer><span>資料來源　docs/product-spec.md、backend/app/config.py 第 8 行、docs/accessibility-ux.md、docs/finals-booth-script.md 第 8 節與「實測紀錄」、docs/security-and-privacy.md。</span><div><span>聲而有數　／　專案介紹書</span><b>16</b></div>
+</footer>
+</article>
+<article class="s17" id="p17">
+<header><b>GraphVoice</b><span>附錄　／　名詞與版本</span></header>
+<main>
+<section><h2>名詞、版本與使用入口</h2><p class="lead">同一作品有網站、桌面發行版和研究封存版。談到一筆結果時，先說明是在哪個環境、用哪批圖片取得的。</p>
+</section>
+<table class="compact"><caption><b>表 14</b>專案常用名詞。</caption><colgroup><col style="width:33%"><col></colgroup><thead>
+<tr><th>名詞</th><th>在 GraphVoice 裡的意思</th></tr></thead><tbody>
+<tr><td>OCR　光學文字辨識</td><td>Tesseract 把刻度旁的字形轉成候選數字。</td></tr>
+<tr><td>VLM　視覺語言模型</td><td>能讀圖和文字的模型。研究對照讓它直接回答圖上的問題。</td></tr>
+<tr><td>ASR　語音辨識</td><td>把錄音轉成逐字稿，可能聽錯負號或線名。</td></tr>
+<tr><td>TTS　語音合成</td><td>把答案文字轉成語音，與表示高低的音調不同。</td></tr>
+<tr><td>場景</td><td>把一張圖的軸、線條、可見區間與證據存成結構化資料。</td></tr>
+<tr><td>擬合與殘差</td><td>擬合用直線近似觀測點，殘差是觀測值與估計值之差。</td></tr>
+<tr><td>敏感度</td><td>把校準點或端點微調後，觀察答案的變動幅度。</td></tr>
+<tr><td>封存測試集</td><td>開發時保留、條件固定後才拿來評分的資料。</td></tr>
+<tr><td>SHA-256</td><td>比對檔案的雜湊方法，無法判斷標註正誤。</td></tr></tbody>
+</table>
+<table class="compact"><caption><b>表 15</b>截至 2026 年 12 月 17 日的使用與研究版本。</caption><colgroup><col style="width:33%"><col></colgroup><thead>
+<tr><th>項目</th><th>用途與狀態</th></tr></thead><tbody>
+<tr><td>正式網站</td><td><b>https://graphvoice-ai.vercel.app</b><br>部署於 Vercel，需展示密碼。已有自動化操作紀錄。</td></tr>
+<tr><td>桌面版 v2.8.0</td><td>Windows、macOS、Linux 皆可離線讀圖。Linux 版未內建台灣中文朗讀。Windows 與 Linux 的語音設定介面僅做過模擬測試，實機尚未驗證。</td></tr>
+<tr><td>研究封存版 2.6.1</td><td>海報與面板沿用此版，12 月 15 日追加驗證另列。</td></tr></tbody>
+</table><p>工作台的「教師與研究」可查看圖表證據與封存摘要。查閱原始評分時，可依各頁下方的檔案路徑回到專案紀錄。</p>
+</main>
+<footer><span>資料來源　README.md、docs/desktop.md 第 39–41 行、docs/deployment.md 第 3、58–68 行、docs/technical-design.md、docs/research-evaluation.md、docs/ai-models-and-training.md。</span><div><span>聲而有數　／　專案介紹書</span><b>17</b></div>
+</footer>
+</article></body></html>
