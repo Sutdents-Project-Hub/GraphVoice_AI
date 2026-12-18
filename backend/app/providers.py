@@ -222,6 +222,7 @@ class Providers:
         self.tts_model = os.getenv("GRAPHVOICE_TTS_MODEL") or "gpt-4o-mini-tts"
         if web:
             self.model = self.model or "gpt-5.4-mini"
+            self.effort = self.effort or "low"  # 不推理時，同音錯字與追問的判讀不穩定。
             self.tts_mode = self.asr_mode = "openai"
         self.whisper_model = Path(os.getenv("GRAPHVOICE_WHISPER_MODEL", str(DEFAULT_WHISPER_MODEL)))
         self._lock = threading.Lock()

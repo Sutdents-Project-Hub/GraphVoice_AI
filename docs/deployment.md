@@ -32,7 +32,7 @@ Services、Container Runtime 官方均列全方案 Beta。這兩項功能本身�
 | `GRAPHVOICE_SESSION_TTL_SECONDS` | 場景有效期，預設 1800 秒，限制在 1–1800 秒。自第一次讀圖開始，登入續期與教師核對均不延長。 |
 | `GRAPHVOICE_ASR_MODEL` | 選用，預設 [gpt-transcribe](https://developers.openai.com/api/docs/guides/speech-to-text)，錄音使用 `languages[]=zh-tw`。 |
 | `GRAPHVOICE_TTS_MODEL` | 選用，預設 [gpt-4o-mini-tts](https://developers.openai.com/api/docs/guides/text-to-speech)，使用 coral、台灣國語指示與 WAV。 |
-| `GRAPHVOICE_OPENAI_MODEL`、`GRAPHVOICE_OPENAI_REASONING_EFFORT` | 選用，預設 gpt-5.4-mini，不指定推理強度。只透過 [Responses 結構化輸出](https://developers.openai.com/api/docs/guides/structured-outputs)解析候選意圖。 |
+| `GRAPHVOICE_OPENAI_MODEL`、`GRAPHVOICE_OPENAI_REASONING_EFFORT` | 選用，預設 gpt-5.4-mini、推理強度 low。只透過 [Responses 結構化輸出](https://developers.openai.com/api/docs/guides/structured-outputs)解析候選意圖。 |
 
 [OpenAI 停用公告](https://developers.openai.com/api/docs/deprecations)列出既有朗讀模型預定於 2027-01-06 停用。若跨期使用，須先驗證替代模型及音訊協定。Realtime API 需另行調整介接。
 

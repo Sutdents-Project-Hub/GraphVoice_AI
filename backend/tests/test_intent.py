@@ -326,10 +326,21 @@ def test_possible_lost_minus_sign_is_confirmed(x):
     assert result.status == "needs_clarification" and "負 2.5" in result.speech_text
 
 
+@pytest.mark.parametrize("text", ["那線B呢？", "線 B 的 y 是多少", "請問線B呢"])
+def test_named_line_follow_up_keeps_previous_x(text):
+    scene = scene_with_lines()
+    first = query(scene, "x=0.5 時，線 A 的 y")
+    intent = understand(text, scene, first)
+    assert (intent.intent, intent.series_ids, intent.x) == ("read_y", ["series_b"], 0.5)
+    crossing = query(scene, "兩線交點")
+    for previous in (None, crossing):
+        assert understand(text, scene, previous).intent == "clarify"
+
+
 def test_ai_follow_up_reuses_only_the_previous_question():
     scene = scene_with_lines()
     first = query(scene, "x=0.5 時，線 A 的 y")
-    result, _, reader = ask_ai("那線B呢？", scene, first, **read_a(0.5, "線B", "series_b"))
+    result, _, reader = ask_ai("那麻煩換線B", scene, first, **read_a(0.5, "線B", "series_b"))
     assert result.status == "answered" and result.values.series_id == "series_b"
     assert reader.calls[0]["previous_query"] == {"intent": "read_y", "series_ids": ["series_a"], "x": 0.5}
     assert ask_ai("那線B呢？", **read_a(0.5, "線B", "series_b"))[0].status == "needs_clarification"

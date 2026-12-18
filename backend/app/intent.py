@@ -330,6 +330,16 @@ def understand(text: str, scene: Scene, previous: Result | None) -> Intent:
         return Intent(intent="overview")
     if re.search(r"系列|哪[兩幾]條|有哪些線|線條清單|列出.*線", normalized):
         return Intent(intent="list_series")
+    if (
+        len(ids) == 1
+        and previous
+        and previous.scene_id == scene.scene_id
+        and previous.status == "answered"
+        and previous.intent.intent == "read_y"
+        and re.fullmatch(r"(?:那|請問|然後|換)*[^?。!,]{1,42}?(?:的?y)?(?:呢|是多少)[?。!]?", "".join(normalized.split()))
+        and not re.search(TOKEN, operands)
+    ):
+        return Intent(intent="read_y", series_ids=ids, x=previous.intent.x)  # 「那線 B 呢？」
     if ids or re.search(rf"{Y}|查值", normalized):
         return clarify(READ_HINT)
     return Intent(intent="unsupported")
