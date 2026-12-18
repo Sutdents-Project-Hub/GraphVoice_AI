@@ -271,6 +271,7 @@ def test_openai_wire_contract_and_signed_speech(client, monkeypatch):
         if request.url.path == "/v1/audio/transcriptions":
             assert b"gpt-transcribe" in content and b"languages[]" in content and b"zh-tw" in content
             assert wav(1) in content
+            assert content.count(b'name="keywords[]"') == 4 and "甲線".encode() in content
             return httpx.Response(200, json={"text": "兩線交點"})
         if request.url.path == "/v1/audio/speech":
             body = json.loads(content)
@@ -298,7 +299,9 @@ def test_openai_wire_contract_and_signed_speech(client, monkeypatch):
     assert not calls
     for seconds in [31, 1, 1]:
         response = client.post(
-            "/api/v1/transcriptions", files={"audio": ("a.wav", wav(seconds), "audio/wav")}
+            "/api/v1/transcriptions",
+            files={"audio": ("a.wav", wav(seconds), "audio/wav")},
+            data={"line_names": ["甲線", "乙線"]},
         )
         if seconds > 30:
             assert response.status_code == 400

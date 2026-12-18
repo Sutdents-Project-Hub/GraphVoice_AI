@@ -763,7 +763,7 @@ export default function Workbench() {
     const controller = beginRequest("transcription");
     const currentEpoch = epoch.current;
     try {
-      const transcriptResponse = record(await transcribe(audioDraft, `question.${audioDraft.type.includes("mp4") ? "mp4" : "webm"}`, controller.signal));
+      const transcriptResponse = record(await transcribe(audioDraft, `question.${audioDraft.type.includes("mp4") ? "mp4" : "webm"}`, controller.signal, array(scene?.series).map((line) => text(line.display_name)).filter(Boolean)));
       if (controller.signal.aborted || currentEpoch !== epoch.current || controllers.current.get("transcription") !== controller) return;
       setTranscript(text(transcriptResponse.text));
       setTranscriptHints(asArray(transcriptResponse.confirmation_hints).filter((hint): hint is string => typeof hint === "string"));

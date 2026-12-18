@@ -309,6 +309,11 @@ export interface components {
         Body_transcribe_v1_transcriptions_post: {
             /** Audio */
             audio: string;
+            /**
+             * Line Names
+             * @default []
+             */
+            line_names: string[];
         };
         /** Box */
         Box: {

@@ -295,3 +295,12 @@ def test_asr_evaluator_exact_values_and_equivalent_followups():
     assert not all(score("x等於負1.5，線A的買是多少", checks).values())
     assert all(score("另一條線呢", PHRASES[11][1]).values())
     assert "input_x" not in PHRASES[17][1]  # y-component follow-up does not utter x.
+
+
+def test_transcription_context_uses_current_line_names():
+    from app.providers import transcription_context
+
+    context = transcription_context(["甲\n<b>", "y1", "多餘"])
+    assert context["keywords[]"][:2] == ["甲 b", "y1"] and "多餘" not in str(context)
+    assert "「甲 b」和「y1」" in context["prompt"] and "\n" not in str(context["keywords[]"])
+    assert transcription_context([])["keywords[]"][:2] == ["線 A", "線 B"]

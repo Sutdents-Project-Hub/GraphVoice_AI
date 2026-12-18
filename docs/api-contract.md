@@ -45,6 +45,7 @@ reason codes 至少 UNSUPPORTED_GRAPH, UNREADABLE_TICKS, INSUFFICIENT_ANCHORS, N
 - 自動模式的 `plot_box` 證據以 `metadata.frame_type` 標示 `rectangle`、`l_axis` 或 `cross`（十字軸）。已確認的圖例以 `legend` 證據記錄，配對來自短色段的像素色相及鄰接文字 OCR。
 - 教師校正接收 `TeacherInput`，包含圖框、各軸 2–12 個刻度、每線兩個像素點、修正原因與確認。以新的場景識別碼和 `parent_scene_id` 回傳，沿用原圖的到期時間。刪除任何衍生場景會刪除同一圖族的場景、圖像和問題結果。
 - 問答由前端帶上一個結果 ID，後端只取同場景、同 session 的已保存結果。TTS 接收 `scene_id` 和 `result_id`，讀該筆驗證過的文字並回 WAV。ASR 的 multipart 欄位為 `audio`。
+- 轉寫收 multipart `audio`，可另附最多兩個 `line_names`（目前圖表的線名），只用來提示 OpenAI 轉寫，不改寫結果。
 - 轉寫回傳 `text` 原文、`source` 和 `confirmation_hints`。本機語音提示可能請使用者核對同音詞、負號與數字，使用者可自行更正後才作為問題送出。
 - 可選雲端候選和意圖僅在工作台明確同意且後端已設定時啟動，使用 `X-GraphVoice-Use-Provider: true`。雲端候選與本機刻度、ROI 分別留痕，接受自動模式的判斷仍使用本機量測。
 

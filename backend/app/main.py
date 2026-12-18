@@ -7,11 +7,12 @@ from typing import Annotated
 from urllib.parse import urlsplit
 from uuid import UUID, uuid4
 
-from fastapi import FastAPI, File, Header, HTTPException, Request, UploadFile
+from fastapi import FastAPI, File, Form, Header, HTTPException, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse, Response
+from pydantic import Field
 from starlette.datastructures import Headers, MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
@@ -85,6 +86,7 @@ MESSAGES = {
 }
 
 session_header = Annotated[UUID, Header(alias="X-GraphVoice-Session")]
+line_names_form = Annotated[list[Annotated[str, Field(max_length=200)]], Form(max_length=2)]
 model_header = Annotated[bool, Header(alias="X-GraphVoice-Use-Provider")]
 config_header = Annotated[UUID | None, Header(alias="X-GraphVoice-OpenAI-Config")]
 ALLOW_SESSION_OPENAI = os.getenv("GRAPHVOICE_ALLOW_SESSION_OPENAI", "").lower() == "true"
@@ -495,18 +497,20 @@ def delete_scene(scene_id: UUID, x_graphvoice_session: session_header) -> Respon
 
 
 @app.post("/v1/transcriptions")
-def transcribe(x_graphvoice_session: session_header, audio: Annotated[UploadFile, File()]) -> Transcript:
-    return transcribe_clip(audio, providers)
+def transcribe(
+    x_graphvoice_session: session_header, audio: Annotated[UploadFile, File()], line_names: line_names_form = ()
+) -> Transcript:
+    return transcribe_clip(audio, providers, line_names)
 
 
-def transcribe_clip(audio: UploadFile, provider: Providers) -> Transcript:
+def transcribe_clip(audio: UploadFile, provider: Providers, line_names: list[str]) -> Transcript:
     if not voice_slots.acquire(blocking=False):
         raise HTTPException(429, "CAPACITY")
     try:
         clip = audio.file.read(MAX_AUDIO_BYTES + 1)
         if len(clip) > MAX_AUDIO_BYTES:
             raise HTTPException(413, "REQUEST_TOO_LARGE")
-        return provider.transcribe(clip, audio.content_type or "")
+        return provider.transcribe(clip, audio.content_type or "", line_names)
     except ValueError:
         raise HTTPException(400, "AUDIO_INVALID") from None
     except ProviderUnavailable:

@@ -18,6 +18,7 @@ import tempfile
 import threading
 import time
 import wave
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any, Literal
 
@@ -52,6 +53,26 @@ TRADITIONAL_GLYPHS = str.maketrans(
 
 def traditional_glyphs(text: str) -> str:
     return text.translate(TRADITIONAL_GLYPHS)
+
+
+def transcription_context(line_names: Sequence[str]) -> dict[str, Any]:
+    """依目前圖表的線名組出轉寫提示。線名來自圖例，只取一行內的短字串。"""
+    names = []
+    for name in line_names[:2]:
+        name = " ".join(re.sub(r"[<>\x00-\x1f\x7f]", " ", name).split())[:40]
+        if name and name not in names:
+            names.append(name)
+    names = names or ["線 A", "線 B"]
+    first, last = names[0], names[-1]
+    return {
+        "prompt": (
+            "臺灣學生用中文詢問一張有兩條直線的座標圖，以繁體中文轉錄，數字、小數與負號照念。"
+            f"兩條線的名稱是「{'」和「'.join(names)}」，字母依英文字母讀音念出。"
+            f"常見問句：「{first} 在 x 等於負 2.5 時，y 是多少？」「x 等於 3 的時候，{last} 的 y 是多少？」"
+            "「兩條線的交點在哪裡？」"
+        ),
+        "keywords[]": [*names, "x 等於", "交點"],
+    }
 
 
 def transcription_hints(text: str) -> list[str]:
@@ -466,7 +487,7 @@ class Providers:
             raise ValueError("錄音必須為 30 秒以內。")
         return target
 
-    def transcribe(self, audio: bytes, content_type: str) -> Transcript:
+    def transcribe(self, audio: bytes, content_type: str, line_names: Sequence[str] = ()) -> Transcript:
         with tempfile.TemporaryDirectory(prefix="graphvoice-audio-") as tmp:
             directory = Path(tmp)
             wav = self._wav(audio, content_type, directory)
@@ -497,13 +518,16 @@ class Providers:
                     text = out.with_suffix(".txt").read_text().strip()
                 source = "whisper.cpp/base-multilingual"
             elif mode == "openai":
+                context = transcription_context(line_names)
+                if self.asr_model != "gpt-transcribe":
+                    del context["keywords[]"]
                 response = self._request(
                     "audio/transcriptions",
                     model=self.asr_model,
                     data={
                         "model": self.asr_model,
                         **({"languages[]": "zh-tw"} if self.asr_model == "gpt-transcribe" else {"language": "zh"}),
-                        "prompt": "以臺灣繁體中文轉錄數學問句，保留負號、小數、交點及線 A 或 B。",
+                        **context,
                     },
                     files={"file": ("audio.wav", wav.read_bytes(), "audio/wav")},
                 )

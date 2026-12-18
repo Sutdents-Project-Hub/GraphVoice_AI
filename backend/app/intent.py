@@ -89,7 +89,7 @@ def check_ai_intent(
         if named:
             if candidate.series_ids != named:
                 return None
-        elif re.search(OTHER, spoken):
+        elif "另" in spoken or "換一條" in spoken:
             if not (
                 earlier and earlier.intent == "read_y" and candidate.series_ids != earlier.series_ids
             ):

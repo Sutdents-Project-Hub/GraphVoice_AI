@@ -181,8 +181,12 @@ def delete_scene(
 
 
 @app.post("/api/v1/transcriptions")
-def transcribe(x_graphvoice_session: session_header, audio: Annotated[UploadFile, File()]) -> Transcript:
-    return main.transcribe_clip(audio, providers)
+def transcribe(
+    x_graphvoice_session: session_header,
+    audio: Annotated[UploadFile, File()],
+    line_names: main.line_names_form = (),
+) -> Transcript:
+    return main.transcribe_clip(audio, providers, line_names)
 
 
 @app.post("/api/v1/speech", response_class=Response)

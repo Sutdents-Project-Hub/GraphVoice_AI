@@ -278,7 +278,7 @@ export async function correctScene(id: string, payload: TeacherInput, signal?: A
   return next;
 }
 
-export async function transcribe(blob: Blob, filename: string, signal?: AbortSignal): Promise<components["schemas"]["Transcript"]> {
+export async function transcribe(blob: Blob, filename: string, signal?: AbortSignal, lineNames: string[] = []): Promise<components["schemas"]["Transcript"]> {
   if (desktop || hosted) {
     try {
       blob = await desktopWav(blob);
@@ -289,6 +289,7 @@ export async function transcribe(blob: Blob, filename: string, signal?: AbortSig
   }
   const form = new FormData();
   form.append("audio", blob, filename);
+  for (const name of lineNames.slice(0, 2)) form.append("line_names", name.slice(0, 200));
   const response = await request<Response>("/v1/transcriptions", { method: "POST", body: form, signal });
   return response.json();
 }
