@@ -94,6 +94,10 @@ def check_ai_intent(
                 earlier and earlier.intent == "read_y" and candidate.series_ids != earlier.series_ids
             ):
                 return None
+        elif not line_words and earlier and earlier.intent == candidate.intent == "read_y":
+            # 「那 0.2 呢？」沒提到線，只能沿用上一題的線。
+            if candidate.series_ids != earlier.series_ids or re.search("線|條", spoken):
+                return None
         else:
             # AI 必須引用問句中指線的原文；「線」「y」這類字眼不算指明哪一條。
             quote = "".join(_spoken(line_words or "").split())
@@ -304,7 +308,7 @@ def understand(text: str, scene: Scene, previous: Result | None) -> Intent:
             return clarify("需要兩條可區分的線才能比較斜率。")
         increase = bool(re.search(r"斜率.{0,10}(?:大|高)|上升.{0,8}快|增加.{0,8}快", normalized))
         return Intent(intent="compare_slope", series_ids=all_ids, slope_mode="increase" if increase else "steepness")
-    if re.search(r"哪.{0,8}(?:高|低)|比較高|比較低|高低|差多少|相差多少", normalized):
+    if re.search(r"哪.{0,8}(?:高(?!度)|低)|比較高|比較低|高低|差多少|相差多少", normalized):
         if len(all_ids) != 2 or x is None:
             return clarify("請指定一個 x，才能比較兩條線的高低。")
         return Intent(intent="compare_at_x", series_ids=all_ids, x=x)

@@ -335,6 +335,21 @@ def test_ai_follow_up_reuses_only_the_previous_question():
     assert ask_ai("那線B呢？", **read_a(0.5, "線B", "series_b"))[0].status == "needs_clarification"
 
 
+def test_ai_follow_up_with_new_x_keeps_previous_line():
+    scene = scene_with_lines()
+    first = query(scene, "x=0.5 時，線 A 的 y")
+    result = ask_ai("那如果是1呢", scene, first, **read_a(1, None))[0]
+    assert (result.status, result.intent.x, result.values.series_id) == ("answered", 1, "series_a")
+    for text, reading in [("那如果是1呢", read_a(1, None, "series_b")), ("那條線1呢", read_a(1, None))]:
+        assert ask_ai(text, scene, first, **reading)[0].status != "answered"
+    assert ask_ai("那如果是1呢", scene, None, **read_a(1, None))[0].status != "answered"
+
+
+def test_height_question_about_one_line_is_not_a_comparison():
+    intent = understand("如果x是0.5時線 A 會在哪個高度", scene_with_lines(), None)
+    assert (intent.intent, intent.series_ids, intent.x) == ("read_y", ["series_a"], 0.5)
+
+
 def test_explicit_refusals_never_reach_ai():
     for text in ("線 A 在 y=3 呢？", "第二個交點？", "線A在x為1/2時", "x=2² 時線A", "第一條線在 x=1"):
         assert not ai_may_help(text)
