@@ -25,7 +25,7 @@ import httpx
 from PIL import Image
 from pydantic import Field, FiniteFloat
 
-from .schemas import Box, Capabilities, Intent, Model, Scene, Transcript
+from .schemas import Box, Capabilities, IntentReading, Model, Scene, Transcript
 
 PROMPTS = Path(__file__).resolve().parents[1] / "prompts"
 MAX_AUDIO_BYTES = 8 * 1024 * 1024
@@ -349,7 +349,7 @@ class Providers:
                 raise ProviderUnavailable("候選刻度缺少原文或超出影像範圍。")
         return result.model_dump()
 
-    def parse_intent(self, question: str, scene: Scene, context: dict | None = None) -> Intent:
+    def parse_intent(self, question: str, scene: Scene, context: dict | None = None) -> IntentReading:
         if not 1 <= len(question) <= 280 or scene.quality.status != "ready":
             raise ProviderUnavailable("只可對已校驗圖形解析短問題。")
         ids = [s.id for s in scene.series]
@@ -359,20 +359,24 @@ class Providers:
             confirmed = {
                 "scene_id": str(scene.scene_id),
                 "has_previous_result": context.get("has_previous_result") is True,
+                "previous_query": context.get("previous_query"),
             }
         value = self._json(
             "intent",
             {
                 "question": question,
                 "scene": {
-                    "series": [{"id": s.id, "display_name": s.display_name} for s in scene.series],
+                    "series": [
+                        {"id": s.id, "display_name": s.display_name, "color_hex": s.color_hex}
+                        for s in scene.series
+                    ],
                     "supported_queries": scene.supported_queries,
                 },
                 "confirmed_context": confirmed,
             },
-            Intent,
+            IntentReading,
         )
-        intent = Intent.model_validate(value)
+        intent = IntentReading.model_validate(value)
         if any(s not in ids for s in intent.series_ids):
             raise ProviderUnavailable("模型引用未確認的系列。")
         if intent.intent == "last_result_component" and not (confirmed and confirmed["has_previous_result"]):

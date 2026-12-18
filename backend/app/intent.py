@@ -32,6 +32,83 @@ def beyond_scope(text: str) -> bool:
     return bool(OUTSIDE_P0.search(re.sub(r"\s+", "", unicodedata.normalize("NFKC", text))))
 
 
+SIGN = r"(?:[負负付副富復减減−-]|附(?!近))"
+# 這些問法要由使用者自己改清楚，不交給 AI 猜。
+KEEP_LOCAL = re.compile(
+    rf"{Y}{ASSIGN}{TOKEN}|第\s*[一二兩12]\s*條|[上下]面那條|較[高低]那條|"
+    r"分之|[/⁄÷×*%^±~√]|根號|[0-9]\s*又|[0-9]e[0-9]|[0-9],[0-9]"
+)
+
+
+def _spoken(text: str) -> str:
+    text = unicodedata.normalize("NFKC", text).casefold().replace("−", "-").strip()
+    return GROUPED_NUMBER.sub(lambda match: match[0].replace(",", ""), text)
+
+
+def ai_may_help(text: str) -> bool:
+    """規則看不懂時，是否可以請 AI 判讀問句。"""
+    if beyond_scope(text) or any(ch.isdigit() and not ch.isdecimal() for ch in text):
+        return False
+    return not KEEP_LOCAL.search(_spoken(text))
+
+
+def _spoken_numbers(text: str) -> set[float]:
+    text = re.sub(r"[一兩二]\s*條|兩線|另外?一|一[下個樣]", " ", text)
+    arabic = re.findall(r"[負负+-]?\s*(?:[0-9]+(?:[.點点][0-9]+)?|\.[0-9]+)", text)
+    # 有阿拉伯數字時，零星的國字多半是同音誤聽（例如「0.5 十線 A」）。
+    values = [_number(token) for token in arabic or re.findall(TOKEN, text)]
+    return {value for value in values if value is not None}
+
+
+def check_ai_intent(
+    candidate: Intent, line_words: str | None, text: str, scene: Scene, previous: Result | None
+) -> Intent | None:
+    """只接受問句本身撐得住的 AI 判讀。回傳 None 表示改用規則原本的回覆。"""
+    spoken = _spoken(text)
+    numbers = _spoken_numbers(spoken)
+    earlier = (
+        previous.intent
+        if previous and previous.scene_id == scene.scene_id and previous.status == "answered"
+        else None
+    )
+    if candidate.intent in {"read_y", "compare_at_x"}:
+        x = candidate.x
+        if numbers:
+            if len(numbers) != 1:
+                return None
+            if x is None or abs(x) != abs(next(iter(numbers))):
+                return None
+            if numbers != {x} or (x > 0 and re.search(SIGN, spoken)):
+                return clarify(
+                    f"請確認 x 是正 {abs(x):g} 還是負 {abs(x):g}，把問題裡的數字改清楚後再送出。"
+                )
+        elif not (earlier and earlier.intent in {"read_y", "compare_at_x"} and earlier.x == x):
+            return None  # 問句沒講數字，AI 不能自己補。
+    if candidate.intent in {"read_y", "axis_intercept"}:
+        named = _series(spoken, scene)
+        if named:
+            if candidate.series_ids != named:
+                return None
+        elif re.search(OTHER, spoken):
+            if not (
+                earlier and earlier.intent == "read_y" and candidate.series_ids != earlier.series_ids
+            ):
+                return None
+        else:
+            # AI 必須引用問句中指線的原文；「線」「y」這類字眼不算指明哪一條。
+            quote = "".join(_spoken(line_words or "").split())
+            if quote not in "".join(spoken.split()) or not re.sub(
+                rf"[線條的那這哪個是在時xy,。?!、0-9.]|{TOKEN}|座標|等於|多少", "", quote
+            ):
+                return None
+    return candidate
+
+
+def _missing_line(scene: Scene, x: float) -> str:
+    names = "或".join(f"「{line.display_name}」" for line in scene.series)
+    return f"已知 x 等於 {x:g}，但還不知道要查哪一條線。請加上{names}再問一次。"[:160]
+
+
 def _number(text: str) -> float | None:
     value = "".join(text.split()).replace("負", "-").replace("负", "-").replace("點", ".").replace("点", ".")
     if not re.fullmatch(r"[+-]?(?:\d+(?:\.\d+)?|\.\d+)", value):
@@ -240,8 +317,10 @@ def understand(text: str, scene: Scene, previous: Result | None) -> Intent:
             if re.search(r"分之|[/⁄÷]", operands):
                 return clarify("目前無法讀取分數。請把 x 換成一個整數或小數，再試一次。")
             return clarify("請把 x 寫成一個整數或小數，每次只問一個值。")
-        if x is None or not ids:
+        if x is None:
             return clarify(READ_HINT)
+        if not ids:
+            return clarify(_missing_line(scene, x))
         return Intent(intent="read_y", series_ids=ids, x=x)
     if re.search(r"概述|介紹|這張圖|圖形摘要|軸範圍|座標範圍", normalized):
         return Intent(intent="overview")

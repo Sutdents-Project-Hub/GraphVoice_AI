@@ -71,7 +71,7 @@ const REASON_LABELS: Record<string, string> = {
   UNSTABLE_AXIS_INTERCEPT: "與座標軸的交點對像素誤差過於敏感",
   UNSTABLE_READ_Y: "線條或刻度稍微偏移，讀到的 y 就差太多。請換一張較清晰的圖。",
   UNSTABLE_INTERSECTION: "交點對像素誤差過於敏感",
-  AMBIGUOUS_INTENT: "問題意思不明確",
+  AMBIGUOUS_INTENT: "問題還缺資訊或有字聽錯，請照提示補充後再送出",
   UNSUPPORTED_QUERY: "問題不在目前支援的圖內問答範圍",
   MISSING_CONTEXT: "尚無可供追問的已確認答案",
   NEEDS_REVIEW: "需要教師核對圖表資料",
@@ -1141,7 +1141,7 @@ export default function Workbench() {
                   </form>
 
                   {hosted && (speechCapability === "openai" || transcriptionCapability === "openai") &&
-                    <p className="voice-notice">錄音會送到 OpenAI 轉成文字，朗讀時也會將答案送到 OpenAI 合成語音。</p>}
+                    <p className="voice-notice">錄音會送到 OpenAI 轉成文字，較口語或有錯字的問題會請 OpenAI 判讀意思，朗讀時也會將答案送到 OpenAI 合成語音。</p>}
                   <AudioTools recording={recording} recordSeconds={recordSeconds} audioDraft={audioDraft} transcript={transcript} transcriptHints={transcriptHints} transcriptConfirmed={transcriptConfirmed} audioMessage={audioMessage} audioBusy={audioBusy} transcriptionCapability={transcriptionCapability} onStart={() => void startRecording()} onStop={() => stopRecorder(false)} onCancel={cancelRecording} onConfirm={(checked) => setTranscriptConfirmed(checked)} onSend={() => void sendRecording()} onTranscript={setTranscript} onUseTranscript={useTranscript} />
 
                   <h3 className="example-label">範例問題 · 選取後可修改</h3>

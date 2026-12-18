@@ -189,6 +189,12 @@ class Intent(Model):
         return self
 
 
+class IntentReading(Intent):
+    """AI 判讀結果。line_words 是問句中指明線條的原文，供程式核對。"""
+
+    line_words: str | None = Field(default=None, max_length=40)
+
+
 Status = Literal[
     "answered",
     "no_visible_intersection",

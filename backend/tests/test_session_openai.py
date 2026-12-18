@@ -199,7 +199,7 @@ def test_offline_responses_still_use_local_math_and_validated_intent(calls, monk
             "y_ticks": [], "legend": [],
         }),
         reply({"intent": "intersection", "series_ids": ["series_a", "series_b"]}),
-        reply({"intent": "read_y", "series_ids": ["series_a"], "x": 99999}),
+        reply({"intent": "read_y", "series_ids": ["series_a"], "x": 99999, "line_words": "線誒"}),
         reply({"intent": "read_y", "series_ids": ["unknown"], "x": 2}),
         reply({"intent": "overview", "clarification_question": KEY}),
         {"usage": None},
@@ -226,7 +226,8 @@ def test_offline_responses_still_use_local_math_and_validated_intent(calls, monk
         assisted = api.post(questions, json=unclear, headers=consent)
         assert assisted.headers[OUTCOME] == "completed"
         assert assisted.json()["values"] == local["values"]
-        outside = api.post(questions, json=unclear, headers=consent)
+        far = {"text": "X等於99999時，線誒的Y是多少？"}
+        outside = api.post(questions, json=far, headers=consent)
         assert outside.json()["status"] == "out_of_domain"
         for _ in range(3):
             rejected = api.post(questions, json=unclear, headers=consent)

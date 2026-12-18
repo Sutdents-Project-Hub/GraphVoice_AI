@@ -19,13 +19,14 @@ from . import desktop_voice
 from .evaluation_summary import EvaluationSummary, load_summary
 from .examples import EXAMPLES, example_png, examples
 from .exploration import trace_points
-from .intent import beyond_scope, clarify, understand
+from .intent import ai_may_help, check_ai_intent, clarify, understand
 from .math_engine import QualityError, answer
 from .providers import MAX_AUDIO_BYTES, Providers, ProviderUnavailable
 from .scenes import SceneStore, correct
 from .schemas import (
     Capabilities,
     ExampleInfo,
+    Intent,
     OpenAISettings,
     OpenAIStatus,
     Question,
@@ -457,8 +458,8 @@ def resolve_question(
     outcome = "local"
     if (
         selected
-        and intent.intent == "unsupported"
-        and not beyond_scope(data.text)
+        and intent.intent in {"unsupported", "clarify"}
+        and ai_may_help(data.text)
         and scene.quality.status == "ready"
         and selected.capabilities().intent_provider
     ):
@@ -469,22 +470,19 @@ def resolve_question(
                 {
                     "scene_id": str(scene.scene_id),
                     "has_previous_result": previous is not None,
+                    # 只帶上一題問了什麼，不帶答案數值。
+                    "previous_query": previous.intent.model_dump(include={"intent", "series_ids", "x"})
+                    if previous and previous.status == "answered"
+                    else None,
                 },
             )
             outcome = "completed"
             if candidate.intent == "clarify" or candidate.needs_clarification:
-                intent = clarify("請說明要查哪一條線和哪個 x。")
-            elif candidate.intent in {
-                "overview",
-                "list_series",
-                "intersection",
-                "last_result_component",
-                "read_y",
-                "compare_at_x",
-                "compare_slope",
-                "axis_intercept",
-            }:
-                intent = candidate
+                if intent.intent == "unsupported":
+                    intent = clarify("請說明要查哪一條線和哪個 x。")
+            elif candidate.intent != "unsupported":
+                read = Intent.model_validate(candidate.model_dump(exclude={"line_words"}))
+                intent = check_ai_intent(read, candidate.line_words, data.text, scene, previous) or intent
         except ProviderUnavailable:
             outcome = "failed"
     return answer(scene, intent, previous), outcome

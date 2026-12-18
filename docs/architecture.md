@@ -54,4 +54,4 @@
 
 `backend/app/cloud.py` 與本機 API 共用校準、圖像分析、教師核對、數學與語音介接。雲端資料只在請求內處理，瀏覽器分頁攜回簽章場景和回答，跨程序可以還原同圖追問。原圖與遮罩由分頁保管。僅密碼防猜與當下工作併發保護使用程序內狀態。沒有新增資料庫或外部檔案儲存。
 
-OpenAI 金鑰由後端讀取。錄音與朗讀僅走 OpenAI，讀圖保留容器內 Tesseract、OpenCV 和數學引擎。問句先套用規則，符合條件才向 OpenAI 要候選意圖；模型不能直接提供答案。詳見[網頁 API](api-contract.md#vercel-網頁版)及[安全邊界](security-and-privacy.md#網頁版信任邊界)。
+OpenAI 金鑰由後端讀取。錄音與朗讀僅走 OpenAI，讀圖保留容器內 Tesseract、OpenCV 和數學引擎。問句先套用規則；規則看不懂或認為缺資訊時，才向 OpenAI 要候選意圖，並由 `check_ai_intent` 對照問句核對 x、負號與線名。模型不能直接提供答案。詳見[網頁 API](api-contract.md#vercel-網頁版)及[安全邊界](security-and-privacy.md#網頁版信任邊界)。

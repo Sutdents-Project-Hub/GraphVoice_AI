@@ -1,8 +1,10 @@
 import pytest
 from test_math_p1 import query, scene_with_lines
 
-from app.intent import beyond_scope, understand
+from app.intent import ai_may_help, beyond_scope, understand
+from app.main import resolve_question
 from app.math_engine import answer
+from app.schemas import IntentReading, Question
 
 
 @pytest.mark.parametrize(
@@ -252,3 +254,93 @@ def test_both_colors_for_intersection_and_other_line():
     assert query(scene, "藍紫線與橘線在哪裡相交？").intent.intent == "intersection"
     assert query(scene, "x=2 時橘線和藍線哪條比較高").intent.intent == "compare_at_x"
     assert query(scene, "橘線和藍線在 x=2 時").status == "needs_clarification"
+
+
+class FakeReader:
+    """固定回覆的假 AI，只用來驗證程式會不會擋下站不住腳的判讀。"""
+
+    def __init__(self, **reading):
+        self.reading, self.calls = reading, []
+
+    def capabilities(self):
+        return type("Ready", (), {"intent_provider": True})
+
+    def parse_intent(self, question, scene, context=None):
+        self.calls.append(context)
+        return IntentReading(**self.reading)
+
+
+def ask_ai(text, scene=None, previous=None, **reading):
+    reader = FakeReader(**reading)
+    result, outcome = resolve_question(scene or scene_with_lines(), Question(text=text), previous, reader)
+    return result, outcome, reader
+
+
+def read_a(x, words, series="series_a"):
+    return {"intent": "read_y", "series_ids": [series], "x": x, "line_words": words}
+
+
+@pytest.mark.parametrize(
+    ("text", "reading"),
+    [
+        ("xA在X等於負2.5時，Y是多少？", read_a(-2.5, "xA")),
+        ("X等於0.5實線A的Y是多少？", read_a(0.5, "線A")),
+        ("X等於0.5十線A的Y是多少？", read_a(0.5, "線A")),
+        ("艾克斯等於零點五的時候先誒的歪是多少", read_a(0.5, "先誒")),
+        ("X等於0.5時，線必的Y是多少？", read_a(0.5, "線必", "series_b")),
+        ("幫我看一下0.5那邊線A大概多高", read_a(0.5, "線A")),
+        ("線A的Y是多少？X等於0.5，X等於0.5", read_a(0.5, "線A")),
+    ],
+)
+def test_ai_reads_free_wording_and_engine_answers(text, reading):
+    result, outcome, reader = ask_ai(text, **reading)
+    assert outcome == "completed" and len(reader.calls) == 1
+    assert (result.status, result.intent.x) == ("answered", reading["x"])
+    assert result.values.series_id == reading["series_ids"][0]
+    direct = query(scene_with_lines(), f"x={reading['x']} 時，線 {result.values.series_id[-1]} 的 y")
+    assert result.values == direct.values
+
+
+@pytest.mark.parametrize(
+    ("text", "reading"),
+    [
+        ("X等於0.5實線A的Y是多少？", read_a(5, "線A")),  # 改了數字
+        ("X等於1和2實線A的Y是多少？", read_a(1, "線A")),  # 兩個數字任選一個
+        ("線A的Y是多少？", read_a(0, "線A")),  # 沒講 x
+        ("X等於0.5時，Y是多少？", read_a(0.5, "Y")),  # 沒講哪條線
+        ("X等於0.5時，Y是多少？", read_a(0.5, None)),
+        ("X等於0.5時，Y是多少？", read_a(0.5, "線A")),  # 引用問句沒有的字
+        ("X等於0.5實線A的Y是多少？", read_a(0.5, "線A", "series_b")),  # 換了線
+        ("哪條比較高啊X等於", {"intent": "compare_at_x", "series_ids": ["series_a", "series_b"], "x": 1}),
+    ],
+)
+def test_ai_guesses_are_rejected(text, reading):
+    result, _, reader = ask_ai(text, **reading)
+    assert len(reader.calls) == 1
+    assert result.status == "needs_clarification" and result.values.y is None and result.comparison is None
+
+
+@pytest.mark.parametrize("x", [2.5, -2.5])
+def test_possible_lost_minus_sign_is_confirmed(x):
+    result, _, _ = ask_ai("X等於付2.5時，線A的Y是多少？", **read_a(x, "線A"))
+    assert result.status == "needs_clarification" and "負 2.5" in result.speech_text
+
+
+def test_ai_follow_up_reuses_only_the_previous_question():
+    scene = scene_with_lines()
+    first = query(scene, "x=0.5 時，線 A 的 y")
+    result, _, reader = ask_ai("那線B呢？", scene, first, **read_a(0.5, "線B", "series_b"))
+    assert result.status == "answered" and result.values.series_id == "series_b"
+    assert reader.calls[0]["previous_query"] == {"intent": "read_y", "series_ids": ["series_a"], "x": 0.5}
+    assert ask_ai("那線B呢？", **read_a(0.5, "線B", "series_b"))[0].status == "needs_clarification"
+
+
+def test_explicit_refusals_never_reach_ai():
+    for text in ("線 A 在 y=3 呢？", "第二個交點？", "線A在x為1/2時", "x=2² 時線A", "第一條線在 x=1"):
+        assert not ai_may_help(text)
+
+
+def test_missing_line_names_what_is_missing():
+    reply = query(scene_with_lines(), "當X等於0.5時，Y是多少？")
+    assert reply.status == "needs_clarification" and reply.values.y is None
+    assert "x 等於 0.5" in reply.speech_text and "哪一條線" in reply.speech_text
