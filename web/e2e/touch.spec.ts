@@ -255,6 +255,21 @@ test("鏡頭畫面停住時重開一次，還是不行就改用觸控", async ({
   expect(await cameras(page)).toEqual(["ended", "ended"]);
 });
 
+test("鏡頭處理太慢時改用觸控，不讓學生按了確認卻一直無法判斷", async ({ page }) => {
+  await fakeCamera(page);
+  await page.reload();
+  await page.getByRole("button", { name: "開始練習" }).click();
+  await expect(page.getByText("請把整張圖放進畫面")).toBeVisible({ timeout: 20_000 });
+  // About one new picture a second.
+  await page.evaluate(() => {
+    Object.assign(window, { frozen: true });
+    setInterval(() => { Object.assign(window, { frozen: false }); setTimeout(() => Object.assign(window, { frozen: true }), 55); }, 1000);
+  });
+  await expect(page.getByRole("application")).toHaveAttribute("data-active", "true", { timeout: 20_000 });
+  expect((await spoken(page)).at(-1)).toContain("這台裝置處理鏡頭太慢，改用觸控");
+  expect(await cameras(page)).toEqual(["ended"]);
+});
+
 test("停止練習或離開頁面就關掉鏡頭", async ({ page }) => {
   await fakeCamera(page);
   await page.reload();

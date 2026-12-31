@@ -19,7 +19,7 @@ B = ((10, 34), (200, 110))
 
 def photo(
     a=A, b=B, *, hidden=(), blur=0.0, darkness=1.0, curve=False,
-    move_marker=False, perspective=False, occlude=False, finger=None, mirror=False,
+    move_marker=False, perspective=False, occlude=False, finger=None, glare=False, mirror=False,
 ):
     """Independent fixture, laid out from literal dimensions and measured endpoints."""
     p = 3
@@ -49,7 +49,8 @@ def photo(
         way = (end - start) / np.linalg.norm(end - start)
         shift = aside * np.array([-way[1], way[0]]) + [42, 28]
         tip, knuckle = ((q + shift) * p for q in (end - 2 * way, end + reach * way))
-        cv2.line(rgb, tuple(np.rint(tip).astype(int)), tuple(np.rint(knuckle).astype(int)), skin, thick * p, cv2.LINE_AA)
+        for color, width in ((skin, thick), ((230, 200, 190), 1))[:1 + glare]:
+            cv2.line(rgb, tuple(np.rint(tip).astype(int)), tuple(np.rint(knuckle).astype(int)), color, width * p, cv2.LINE_AA)
     if mirror:
         rgb = rgb[:, ::-1].copy()
     if perspective:
@@ -118,6 +119,8 @@ def test_photo_to_lesson_with_projective_warp_and_four_markers():
     *(({"a": ((10, 110), (95, 76)), "finger": (skin, reach, thick, aside)}, "INTERSECTION_OUTSIDE")
       for skin in ((190, 140, 110), (205, 150, 120), (150, 95, 70)) for reach in (30, 60)
       for thick in (9, 14) for aside in (-5, 0, 5)),
+    *(({"a": ((10, 110), (95, 76)), "finger": ((190, 140, 110), 30, thick, 0), "glare": True}, "INTERSECTION_OUTSIDE")
+      for thick in (9, 14)),
     ({"mirror": True}, "IMAGE_MIRRORED"),
     ({"darkness": 0.17}, "IMAGE_DARK"),
     ({"blur": 2.8}, "IMAGE_BLURRY"),

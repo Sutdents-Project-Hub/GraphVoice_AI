@@ -35,6 +35,7 @@ const TRACKER_TEXT: Record<TrackerStatus, string> = {
   tracking: "看得到手指。",
   finger_lost: "看不到手指。把食指放回剛才的地方。",
   moved: "圖被移動了，正在重新對準。",
+  slow: "這台裝置處理鏡頭太慢，改用觸控。",
   error: "鏡頭無法使用，改用觸控。",
 };
 // Setup steps a learner has to hear. A finger that briefly vanishes is announced by the coach.
@@ -218,20 +219,20 @@ export default function Practice() {
   }, [speak]);
 
   async function openCamera(token: number, item: Lesson, retry = true) {
-    setTracker("loading");
     told.current.clear();
+    follow("loading");
     // The coach must not score a position from before the interruption.
     const lose = () => {
       halt();
       at.current = null;
-      coach.current?.step({ t: performance.now(), at: null });
+      if (coach.current?.step({ t: performance.now(), at: null }).some(event => event.choices)) ask(null);
     };
     // Whatever goes wrong with the camera, the lesson goes on by touch.
-    const fall = () => {
+    const fall = (reason = TRACKER_TEXT.error) => {
       if (token !== run.current) return;
       lose();
       setSource("pointer");
-      speak(`鏡頭無法使用，改用觸控。${byTouch(item)}`);
+      speak(reason + byTouch(item));
       watch(item);
     };
     // A camera that worked and then froze or was unplugged gets one more chance.
@@ -260,7 +261,11 @@ export default function Practice() {
       if (token !== run.current) return;
       const opened = await create({
         video: video.current, onReading: read, onFrame: frame => live.current?.draw(frame),
-        onStatus: status => { if (status === "error") (hand.current ? again : fall)(); else if (token === run.current) follow(status); },
+        onStatus: status => {
+          if (status === "error") (hand.current ? again : fall)();
+          else if (status === "slow") fall(TRACKER_TEXT.slow);
+          else if (token === run.current) follow(status);
+        },
       });
       if (token !== run.current) return opened.dispose();
       hand.current = opened;

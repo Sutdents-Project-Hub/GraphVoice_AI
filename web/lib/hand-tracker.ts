@@ -9,6 +9,7 @@ export type TrackerStatus =
   | "tracking"
   | "finger_lost"
   | "moved"
+  | "slow"
   | "error";
 export type TrackerFrame = {
   /** Fingertip in video pixels. */
@@ -59,10 +60,12 @@ export const hold = 6000;
 const slow = 1000;
 /** After a gap, a hand must stay this long before its position is used again. */
 export const settle = 300;
-/** With no marker in view for this long, nothing shows that the sheet has not been moved. */
+/** Without markers on both sides for this long, nothing shows that the sheet has not been moved. */
 export const blind = 2000;
 /** A visible page that gets no new frame for this long has a frozen camera. */
 const frozen = 4000;
+/** Average time per frame beyond which the coach cannot count on three readings within 800 ms. */
+const crawl = 350;
 
 // The same hand comes back pointing much the same way and just as large. A helper reaching in
 // from the side does not.
@@ -81,7 +84,9 @@ export function selectHand(previous: Selection | null, hands: Hand[], t: number)
     const within = (from: Hand, limit: number) =>
       hands.filter((h) => distance(h.tip, from.tip) <= limit && distance(h.palm, from.palm) <= limit);
     // A slow computer also leaves long gaps, but then no frame in between lacked the hand.
-    if (t - previous.seen > (previous.missed ? timeout : slow)) {
+    // Then only a short way: a larger jump could be another hand.
+    const gap = t - previous.seen;
+    if (gap > slow || (gap > timeout && (previous.missed || within(previous.hand, 20).length !== 1))) {
       // After a real gap the learner may have moved on, so a hand that is alone gets more room.
       // Checked afresh in every frame, so the learner's own hand wins as soon as it is back.
       const found = within(previous.hand, hands.length === 1 ? 90 : 35);
@@ -159,6 +164,9 @@ export async function createHandTracker(o: Options) {
   // When a marker last confirmed the plane, and the frame size the plane belongs to.
   let checked = 0,
     size = "";
+  // Running average of the time between frames.
+  let pace = 0,
+    last = 0;
   let request = 0,
     watchdog = 0,
     alarm = 0;
@@ -201,6 +209,13 @@ export async function createHandTracker(o: Options) {
     request = video.requestVideoFrameCallback(tick);
     guard();
     const t = performance.now();
+    pace += (Math.min(1000, last ? t - last : 0) - pace) / 10;
+    last = t;
+    if (pace > crawl) {
+      stop();
+      report("slow");
+      return;
+    }
     try {
       const w = video.videoWidth,
         h = video.videoHeight;
@@ -228,8 +243,7 @@ export async function createHandTracker(o: Options) {
       if (!moved) {
         const next = updatePlane(plane, markers);
         ({ plane, moved } = next);
-        // Once in doubt, one marker is not enough: the sheet may have turned around it.
-        if (next.agreed >= (t - checked <= blind ? 1 : 3)) checked = t;
+        if (next.sure) checked = t;
       }
       let tip: SheetPoint | null = null;
       const trusted = plane !== null && t - checked <= blind;
@@ -275,6 +289,7 @@ export async function createHandTracker(o: Options) {
     start() {
       if (running || disposed) return;
       running = true;
+      pace = last = 0;
       report("need_markers");
       guard();
       request = video.requestVideoFrameCallback(tick);

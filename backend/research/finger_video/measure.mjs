@@ -31,10 +31,11 @@ const deadline = Date.now() + tips.length / fps * 1000 + 8000;
 let solved = false;
 while (Date.now() < deadline && !solved) {
   await page.waitForTimeout(250);
-  // Confirm like a learner would: only after resting in one place for a while.
-  const rest = await page.evaluate(() => window.rows.slice(-60));
+  // Confirm like a learner would: only after resting in one place for three seconds. Counting frames
+  // instead would never confirm on a busy computer.
+  const rest = await page.evaluate(() => window.rows.filter(row => row[0] > performance.now() - 3000));
   const middle = rest.at(-1);
-  if (rest.length < 60 || rest.some(row => row[1] < 0 || Math.hypot(row[1] - middle[1], row[2] - middle[2]) > 5)) continue;
+  if (!middle || rest.some(row => row[1] < 0 || Math.hypot(row[1] - middle[1], row[2] - middle[2]) > 5)) continue;
   if (Math.hypot(middle[1] - goal[0], middle[2] - goal[1]) > 20) continue;
   await page.keyboard.press("Enter");
   solved = await page.getByText("答對了").isVisible({ timeout: 500 }).catch(() => false);

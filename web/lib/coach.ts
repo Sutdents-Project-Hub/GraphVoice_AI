@@ -98,6 +98,8 @@ export function createCoach(lesson: Lesson, options: CoachOptions = {}) {
   let run: { x: number; t: number } | null = null;
   let jumped: { from: number; x: number; dir: number } | null = null;
   let lost = { since: null as number | null, said: false };
+  /** When the finger was last picked up again. Nothing from before that may be scored. */
+  let found = 0;
   let pending: Pending | null = null;
   let question: Question | null = null;
   let quietUntil = 0, streak = 0, prompts = 0;
@@ -275,6 +277,7 @@ export function createCoach(lesson: Lesson, options: CoachOptions = {}) {
         lost.said = true;
         return [{ t: now, kind: "say", say: "看不到手指，請把食指移回圖上。", why: "鏡頭看不到手指，暫停判斷。" }];
       }
+      if (lost.since !== null) found = now;
       lost = { since: null, said: false };
       const p = reading.at;
       track(p, now, reading.held ?? false);
@@ -330,7 +333,7 @@ export function createCoach(lesson: Lesson, options: CoachOptions = {}) {
     confirm(): CoachEvent[] {
       if (solved) return [];
       // Repeats of an old position prove nothing about where the finger is now.
-      const rows = recent.filter(row => now - row.t <= 800 && !row.held);
+      const rows = recent.filter(row => now - row.t <= 800 && row.t >= found && !row.held);
       const middle = (pick: (p: SheetPoint) => number) =>
         rows.map(row => pick(row.p)).sort((a, b) => a - b)[Math.floor(rows.length / 2)];
       const p = rows.length ? { x: middle(v => v.x), y: middle(v => v.y) } : null;

@@ -151,6 +151,23 @@ describe("教練", () => {
     expect(p.coach.answer("a")).toEqual([]);
   });
 
+  it("鏡頭每秒只有三格時，手指停穩仍能確認", () => {
+    const coach = createCoach(lesson);
+    for (let t = 0; t <= 3500; t += 350) coach.step({ t, at: on(0, 3) });
+    expect(coach.confirm()[0].kind).toBe("correct");
+  });
+
+  it("換成另一種操作後，不拿先前的位置計分", () => {
+    const coach = createCoach(lesson), goal = on(0, 3);
+    let t = 0;
+    for (; t <= 1200; t += 50) coach.step({ t, at: goal });
+    coach.step({ t: (t += 50), at: null });
+    coach.step({ t: (t += 33), at: { x: goal.x + 12, y: goal.y } });
+    expect(coach.confirm()[0].say).toContain("停穩");
+    for (let i = 0; i < 6; i++) coach.step({ t: (t += 33), at: { x: goal.x + 12, y: goal.y } });
+    expect(coach.confirm()[0].kind).toBe("incorrect");
+  });
+
   it("只用新量到的位置計分，重複的舊位置不算", () => {
     const at = on(0, 3);
     const run = (held: (i: number) => boolean) => {

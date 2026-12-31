@@ -74,8 +74,8 @@ function agrees(plane: Plane, m: Marker, tolerance = 1) {
 
 // Markers bunched on one side leave the far side off by up to 6 mm, so both the left and the
 // right edge of the sheet need two of their three.
-const spread = (markers: Marker[]) =>
-  [[0, 7, 6], [2, 3, 4]].every((edge) => markers.filter((m) => edge.includes(m.id)).length >= 2);
+const spread = (markers: Marker[], each = 2) =>
+  [[0, 7, 6], [2, 3, 4]].every((edge) => markers.filter((m) => edge.includes(m.id)).length >= each);
 
 export function calibrate(markers: Marker[]): Sheet | null {
   if (!spread(markers)) return null;
@@ -102,20 +102,20 @@ export function calibrate(markers: Marker[]): Sheet | null {
   return result && best.every((m) => agrees(result, m)) ? { ...result, markers: best } : null;
 }
 
-/** `agreed` counts the markers that show the sheet is still where the plane says. */
-export function updatePlane(previous: Sheet | null, markers: Marker[]): { plane: Sheet | null; moved: boolean; agreed: number } {
+/** `sure` needs a marker from both edges: the sheet could have turned around a single one. */
+export function updatePlane(previous: Sheet | null, markers: Marker[]): { plane: Sheet | null; moved: boolean; sure: boolean } {
   if (!previous) {
     const plane = calibrate(markers);
-    return { plane, moved: false, agreed: plane?.markers.length ?? 0 };
+    return { plane, moved: false, sure: plane !== null };
   }
-  const agreed = markers.filter((m) => agrees(previous, m, 3)).length;
+  const agreed = markers.filter((m) => agrees(previous, m, 3));
   // Keep a fixed reference to catch gradual drift. Ignore isolated false detections.
-  if (markers.length > 0 && agreed * 2 <= markers.length) return { plane: null, moved: true, agreed: 0 };
+  if (markers.length > 0 && agreed.length * 2 <= markers.length) return { plane: null, moved: true, sure: false };
   // A marker that was covered before sharpens the plane once.
   const fresh = markers.filter((m) => !previous.markers.some((old) => old.id === m.id));
   const more = fresh.length ? calibrate([...previous.markers, ...fresh]) : null;
   const plane = more && more.markers.length > previous.markers.length ? more : previous;
-  return { plane, moved: false, agreed };
+  return { plane, moved: false, sure: spread(agreed, 1) };
 }
 
 export type Filter = { t: number; raw: Point; at: Point; velocity: Point };

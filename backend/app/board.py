@@ -243,7 +243,10 @@ def _color_masks(plot: Points) -> tuple[Points, Points]:
         # so leave out everything a disc wider than a rope fits into, and a few millimetres around it.
         disc, rim = (cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (size, size))
                      for size in (round(MAX_ROPE_WIDTH_MM * PIXELS_PER_MM), 6 * PIXELS_PER_MM + 1))
-        bare = cv2.dilate(cv2.morphologyEx(tinted, cv2.MORPH_OPEN, disc), rim) == 0
+        # A glare streak must not split a finger into two halves that each pass for a rope.
+        gap = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))
+        whole = cv2.morphologyEx(tinted, cv2.MORPH_CLOSE, gap)
+        bare = cv2.dilate(cv2.morphologyEx(whole, cv2.MORPH_OPEN, disc), rim) == 0
         strong &= bare
         # Recover faded rope pixels in a narrow strip around the high-chroma evidence.
         strip = np.abs((rows - cy) * dx - (cols - cx) * dy) <= 4 * PIXELS_PER_MM

@@ -43,8 +43,11 @@ test("occlusion retains the reference, visible drift invalidates it", () => {
     expect(updatePlane(plane, visible).plane).toBe(plane);
   }
   expect(updatePlane(plane, shifted.slice(0, 2))).toMatchObject({ plane: null, moved: true });
-  expect(updatePlane(plane, []).agreed).toBe(0);
-  expect(updatePlane(plane, markers.slice(2, 3)).agreed).toBe(1);
+  // One side alone could hide a turned or stretched sheet; it takes a marker from either edge.
+  for (const ids of [[], [0], [0, 6, 7], [1, 2, 3, 4]]) {
+    expect(updatePlane(plane, ids.map((id) => markers[id]))).toMatchObject({ plane, sure: false });
+  }
+  expect(updatePlane(plane, [markers[7], markers[2]]).sure).toBe(true);
   // The sheet turned around one marker: the markers it was not aligned with count as well.
   const turned = markers.map((m, id) => ({ id, corners: [[-8, -8], [8, -8], [8, 8], [-8, 8]].map(([dx, dy]) => {
     const [x, y] = SHEET.marker.at[id], a = Math.PI / 36, u = x + dx - 14, v = y + dy - 14;
@@ -114,6 +117,8 @@ test("lock after a continuous second, preserve identity across ordering and loss
   let slow = state;
   for (let t = 1330; t <= 2320; t += 330) slow = selectHand(slow, [hand(30 + (t - 1000) / 40)], t);
   expect(slow?.seen).toBe(2320);
+  // After such a gap a jump to where only the other hand is does not move the lock.
+  expect(selectHand(selectHand(state, [hand(60)], 1300), [hand(30), hand(60)], 1350)?.hand.tip.x).toBe(30);
   // A helper pointing from the side, or a much larger hand held above the sheet, is not the learner.
   const side = { tip: { x: 40, y: start.y }, palm: { x: 67, y: start.y + 2 } };
   const large = { tip: { x: 40, y: start.y - 20 }, palm: { x: 40, y: start.y + 40 } };
