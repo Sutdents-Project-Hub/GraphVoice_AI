@@ -15,6 +15,7 @@ from .tactile import Lesson, lesson_from_scene, sheet_svg
 from .vision import parse, png
 
 MESSAGES = READER_MESSAGES | {
+    "UNSUPPORTED_GRAPH": "找不到兩條直線的座標圖。",
     "UNREADABLE_TICKS": "看不清楚刻度數字。",
     "INSUFFICIENT_ANCHORS": "可以確認的刻度不到三個。",
     "LOW_IMAGE_CLARITY": "圖片不夠清楚。",
@@ -51,7 +52,9 @@ class TouchReading(Model):
 
 
 def _problem(code: str, box: Box | None = None) -> TouchProblem:
-    return TouchProblem(code=code, message=MESSAGES.get(code, "這張圖需要老師核對。"), box=box)
+    axis, _, rest = code.partition("_")
+    known, where = (rest, f"{axis.lower()} 軸：") if axis in {"X", "Y"} else (code, "")
+    return TouchProblem(code=code, message=where + MESSAGES.get(known, "這張圖需要老師核對。"), box=box)
 
 
 def _ready(scene: Scene, source: Literal["local", "reader"]) -> TouchReading:
