@@ -88,3 +88,10 @@ def test_long_tick_numbers_are_spelled_out_or_refused(top, tick, fits):
     else:
         with pytest.raises(QualityError, match="SHEET_LABEL_TOO_LONG"):
             tactile.sheet_svg(lesson)
+
+
+def test_every_shipped_sheet_prints_on_one_landscape_page():
+    sheets = sorted((CONTRACT.parents[1] / "public/sheets").glob("*.svg"))
+    if not sheets:
+        pytest.skip("No shipped sheets in this checkout.")
+    assert all("@page{size:297mm 210mm;margin:0}" in sheet.read_text() for sheet in sheets)

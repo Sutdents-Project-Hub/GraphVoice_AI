@@ -202,6 +202,8 @@ def sheet_svg(lesson: Lesson, *, answer_key: bool = False, blank: bool = False) 
             rows.append(f'<text x="{p[0]}" y="{p[1]}" font-size="{mark.size}" fill="{mark.color}">{escape(mark.text)}</text>')
     return ('<svg xmlns="http://www.w3.org/2000/svg" width="297mm" height="210mm" viewBox="0 0 297 210" '
             'text-anchor="middle" font-family="Arial, sans-serif" font-weight="700" shape-rendering="geometricPrecision">'
+            # Printed straight from the browser, the sheet must come out whole and at true size.
+            '<style>@page{size:297mm 210mm;margin:0}</style>'
             f'<title>{"繩子圖板" if blank else escape(lesson.title)}</title><rect width="297" height="210" fill="#ffffff"/>{"".join(rows)}</svg>')
 
 
