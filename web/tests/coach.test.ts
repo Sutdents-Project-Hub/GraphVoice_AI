@@ -20,7 +20,41 @@ function player(coach = createCoach(lesson)) {
 }
 const off = (x: number): SheetPoint => ({ ...on(0, x), y: on(0, x).y - 60 });
 
+// Line A stays put; line B is moved so the crossing sits elsewhere. The finger only touches line A.
+const crossingAt = (x: number) => {
+  const [a, b] = lesson.lines;
+  return { ...lesson, lines: [a, { ...b, m: -0.5, b: a.m * x + a.b + 0.5 * x }] as typeof lesson.lines,
+    goal: { kind: "intersection" as const, x, y: a.m * x + a.b } };
+};
+
 describe("教練", () => {
+  it.each(["adaptive", "fixed", "hint"] as const)("只移動交點、手指軌跡不變時，開口的時間和內容都相同（%s）", policy => {
+    const events = [1.5, 2.5, 3.5, 4.5].map(x => {
+      const p = player(createCoach(crossingAt(x), { policy }));
+      for (let pass = 0; pass < 5; pass++) p.trace(0, pass % 2 ? 6 : 0, pass % 2 ? 0 : 6, 5000);
+      // Work slowly over a stretch that holds the crossing in one lesson only, then stop there.
+      for (let i = 0; i < 4; i++) p.trace(0, i % 2 ? 2.8 : 2.2, i % 2 ? 2.2 : 2.8, 1500);
+      p.hold(on(0, 2.5), 15000);
+      p.trace(0, 2.5, 6, 3000);
+      p.trace(0, 6, 0, 5000);
+      return { log: p.log, report: p.coach.report() };
+    });
+    expect(events[0].log.length).toBeGreaterThan(1);
+    for (const other of events.slice(1)) expect(other).toEqual(events[0]);
+  });
+
+  it("小題沒有回答時通知頁面收掉選項", () => {
+    const p = player(createCoach(lesson, { policy: "fixed" }));
+    p.hold(on(0, 1), 1000);
+    p.coach.confirm();
+    p.hold(on(0, 1), 1000);
+    expect(p.coach.confirm()[1]).toMatchObject({ kind: "ask" });
+    p.log.length = 0;
+    p.hold(on(0, 1), 21000);
+    expect(p.log[0]).toMatchObject({ kind: "say", say: expect.stringContaining("先放著") });
+    expect(p.coach.answer("a")).toEqual([]);
+  });
+
   it("正常摸完兩條線、比較後確認，全程不打擾", () => {
     const p = player();
     p.trace(0, 0, 6, 6000);
@@ -38,7 +72,7 @@ describe("教練", () => {
     expect(events[2]).toEqual(events[0]);
   });
 
-  it("來回錯過交點時，只在線的端點開口", () => {
+  it("來回摸了好幾趟時，只在線的端點開口", () => {
     const p = player();
     let spoke: number | undefined;
     for (let pass = 0; pass < 6 && spoke === undefined; pass++) {

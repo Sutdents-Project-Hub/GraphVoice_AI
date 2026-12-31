@@ -1,6 +1,7 @@
 // Adaptive coach. Pure and deterministic: time comes only from readings.
-// It may use the goal internally, but nothing the student hears may reveal it,
-// including the moment it chooses to speak (see `overshoot` and `stuck`).
+// Only `confirm` may look at the goal. Everything before that, including the moment
+// the coach speaks and whether it counts a prompt as helpful, uses the finger alone:
+// otherwise two students could learn where the crossing is from when it stays quiet.
 import { SHEET, toSheet, type FingerReading, type Lesson, type SheetPoint } from "./lesson";
 
 export type CoachEvent = {
@@ -32,7 +33,7 @@ export type CoachOptions = {
 
 const STRATEGY: Record<Strategy, string> = { tone: "方向音", hint: "口頭提示", split: "拆小題", restart: "回起點重走" };
 const TROUBLE: Record<Trouble, string> = {
-  offline: "手指離開線條", wander: "大範圍來回找線", jump: "換到另一條線", overshoot: "來回經過交會處沒有察覺",
+  offline: "手指離開線條", wander: "大範圍來回找線", jump: "換到另一條線", overshoot: "整條線來回摸了好幾趟，還沒有決定",
   stuck: "停住不動", wrong: "確認的位置不對",
 };
 // `jump` is absent: sliding to the other line may be deliberate, so the coach asks instead of guessing.
@@ -50,7 +51,7 @@ const TOUCH_MM = 6;
 const LEAVE_MM = 9;
 
 export type Count = { used: number; helped: number };
-type Pending = { trouble: Exclude<Trouble, "jump">; strategy: Strategy; t: number; until: number; at: SheetPoint; near: number };
+type Pending = { trouble: Exclude<Trouble, "jump">; strategy: Strategy; t: number; until: number; at: SheetPoint; close: number };
 type Question = { ends: ("left" | "right" | "here")[]; retried: boolean; t: number; pending: Pending | null };
 
 /** True if a line spoken before the student succeeds could give the answer away. */
@@ -93,7 +94,7 @@ export function createCoach(lesson: Lesson, options: CoachOptions = {}) {
   let offSince: number | null = null;
   let onSince: number | null = null;
   let still: { t: number; p: SheetPoint } | null = null;
-  let side = 0, passes = 0;
+  let end = 0, passes = 0;
   let run: { x: number; t: number } | null = null;
   let jumped: { from: number; x: number; dir: number } | null = null;
   let lost = { since: null as number | null, said: false };
@@ -130,10 +131,12 @@ export function createCoach(lesson: Lesson, options: CoachOptions = {}) {
       if (t - offSince > 1200) { line = -1; jumped = null; }
     }
     if (!still || gap(p, still.p) > 6) still = { t, p };
-    if (line >= 0 && Math.abs(p.x - goal.x) > 25) {
-      const nowSide = Math.sign(p.x - goal.x);
-      if (side && nowSide !== side) passes++;
-      side = nowSide;
+    // One pass is a run from one end of the raised line to the other.
+    const ends = segments[Math.max(line, 0)].map(q => q.x);
+    const edge = p.x < Math.min(...ends) + 20 ? -1 : p.x > Math.max(...ends) - 20 ? 1 : 0;
+    if (line >= 0 && edge && edge !== end) {
+      if (end) passes++;
+      end = edge;
     }
     recent.push({ t, p, on: next >= 0 });
     recent = recent.filter(row => t - row.t <= 6000);
@@ -143,9 +146,11 @@ export function createCoach(lesson: Lesson, options: CoachOptions = {}) {
     if (item.trouble === "offline") return onSince !== null && t - Math.max(onSince, item.t) >= 800;
     if (item.trouble === "wander") return onSince !== null && t - Math.max(onSince, item.t) >= 1500;
     if (item.trouble === "stuck") return gap(p, item.at) >= 20;
-    item.near = Math.abs(p.x - goal.x) <= 30 && line >= 0 ? item.near + dt : 0;
-    // Slower than simply sweeping through this stretch at tracing speed.
-    return item.trouble === "overshoot" && item.near >= 2200;
+    if (item.trouble !== "overshoot" || t - item.t < 2000) return false;
+    // The student stopped sweeping and is working over one stretch, wherever that is.
+    const xs = recent.filter(row => t - row.t <= 2000).map(row => row.p.x);
+    item.close = line >= 0 && Math.max(...xs) - Math.min(...xs) <= 40 ? item.close + dt : 0;
+    return item.close >= 1500;
   }
 
   function settle(good: boolean) {
@@ -173,8 +178,7 @@ export function createCoach(lesson: Lesson, options: CoachOptions = {}) {
     if (t - recent[0].t > 5000 && path > 240 && covered < 0.4) return "wander";
     if (offSince !== null && t - offSince >= 2500 * wait) return "offline";
     if (jumped && line >= 0 && line !== jumped.from && (p.x - jumped.x) * jumped.dir >= 25) return "jump";
-    // Wait until the finger reaches either end: speaking right after the crossing would mark it.
-    if (passes >= 3 && (p.x < left + 20 || p.x > left + width - 20)) return "overshoot";
+    if (passes >= 3) return "overshoot";
     // Same rule everywhere on the sheet, so silence never confirms a position.
     if (still && t - still.t >= 6000 * wait) return "stuck";
     return null;
@@ -225,7 +229,7 @@ export function createCoach(lesson: Lesson, options: CoachOptions = {}) {
     const { strategy } = picked;
     const why = `${TROUBLE[trouble]}。${picked.why}`;
     const extra = strategy === "restart" ? 5000 : 0;
-    pending = { trouble, strategy, t: now, until: now + WINDOW_MS[trouble] + extra, at: p, near: 0 };
+    pending = { trouble, strategy, t: now, until: now + WINDOW_MS[trouble] + extra, at: p, close: 0 };
     quietUntil = pending.until;
     if (trouble === "overshoot") passes = 2;
     jumped = null;
@@ -273,6 +277,7 @@ export function createCoach(lesson: Lesson, options: CoachOptions = {}) {
           if (question.pending) settle(false);
           question = null;
           quietUntil = now + 3000;
+          return [{ t: now, kind: "say", say: "這題先放著，繼續沿著線摸。", why: "學生沒有回答小題，不再等待。" }];
         }
         return [];
       }
