@@ -1,6 +1,6 @@
 import { SHEET, type FingerReading, type SheetPoint } from "./lesson";
 import { detectMarkers } from "./markers";
-import { distance, smooth, timeout, updatePlane, type Filter, type Plane } from "./touch-geometry";
+import { distance, smooth, timeout, updatePlane, type Filter, type Sheet } from "./touch-geometry";
 
 export type TrackerStatus =
   | "loading"
@@ -11,7 +11,10 @@ export type TrackerStatus =
   | "moved"
   | "error";
 export type TrackerFrame = {
+  /** Fingertip in video pixels. */
   tip: SheetPoint | null;
+  /** The same reading the coach gets, in sheet millimetres. */
+  at: SheetPoint | null;
   markers: number[];
   toImage: ((p: SheetPoint) => SheetPoint) | null;
 };
@@ -23,36 +26,77 @@ type Options = {
 };
 
 type Hand = { tip: SheetPoint; palm: SheetPoint };
-type Selection = { hand: Hand; since: number; seen: number; locked: boolean };
+type Selection = {
+  hand: Hand;
+  since: number;
+  seen: number;
+  locked: boolean;
+  /** Fingertips seen while resting on the start ring. */
+  rest: SheetPoint[];
+  /** Detected tip minus the spot that really touches the sheet; fixed when the finger locks. */
+  bias: SheetPoint;
+  /** A hand that appeared after a gap and still has to prove it is the same one. */
+  back: { hand: Hand; since: number } | null;
+};
+
+// The raised ring printed at START in backend/app/tactile.py.
+export const start: SheetPoint = { x: 28, y: 184 };
+
+function offset(rest: SheetPoint[]): SheetPoint {
+  const middle = (axis: "x" | "y") => rest.map((p) => p[axis]).sort((a, b) => a - b)[rest.length >> 1];
+  const x = middle("x") - start.x,
+    y = middle("y") - start.y;
+  const shrink = Math.min(1, 15 / Math.max(1, Math.hypot(x, y)));
+  return { x: x * shrink, y: y * shrink };
+}
 
 // How long a locked finger may vanish and still resume near where it was. A busy computer can
 // stall for half a second, which must not send the learner back to the start.
 export const hold = 6000;
+/** After a gap, a hand must stay this long before its position is used again. */
+export const settle = 300;
+/** With no marker in view for this long, nothing shows that the sheet has not been moved. */
+export const blind = 2000;
+
+// The same hand comes back pointing much the same way and just as large. A helper reaching in
+// from the side does not.
+function alike(a: Hand, b: Hand): boolean {
+  const way = (h: Hand) => ({ x: h.tip.x - h.palm.x, y: h.tip.y - h.palm.y });
+  const [p, q] = [way(a), way(b)];
+  const sizes = Math.hypot(p.x, p.y) * Math.hypot(q.x, q.y);
+  const ratio = Math.hypot(p.x, p.y) / Math.max(1, Math.hypot(q.x, q.y));
+  return sizes > 0 && (p.x * q.x + p.y * q.y) / sizes >= Math.cos(Math.PI / 4) && ratio > 0.6 && ratio < 1.6;
+}
 
 // Both points are in mm. Do not transfer a lock to a distant or ambiguous second hand.
 export function selectHand(previous: Selection | null, hands: Hand[], t: number): Selection | null {
-  const { left, top, height } = SHEET.plot;
-  const nearStart = (h: Hand) => distance(h.tip, { x: left, y: top + height }) <= 25;
+  const nearStart = (h: Hand) => distance(h.tip, start) <= 20;
   if (previous && t - previous.seen <= (previous.locked ? hold : timeout)) {
-    // After a real gap the first fit may be off, so a hand that is alone gets more room.
-    const alone = hands.length === 1 && t - previous.seen > timeout;
-    const limit = alone ? 90 : Math.min(35, 9 + (t - previous.seen) * 0.35);
-    const nearby = hands.filter(
-      (h) =>
-        distance(h.tip, previous.hand.tip) <= limit && distance(h.palm, previous.hand.palm) <= limit,
-    );
+    const within = (from: Hand, limit: number) =>
+      hands.filter((h) => distance(h.tip, from.tip) <= limit && distance(h.palm, from.palm) <= limit);
+    if (t - previous.seen > timeout) {
+      // After a real gap the learner may have moved on, so a hand that is alone gets more room.
+      const found = previous.back && within(previous.back.hand, 35).length === 1
+        ? within(previous.back.hand, 35)
+        : within(previous.hand, hands.length === 1 ? 90 : 35);
+      if (found.length !== 1 || !alike(found[0], previous.hand)) return { ...previous, back: null };
+      const since = previous.back && within(previous.back.hand, 35).length === 1 ? previous.back.since : t;
+      if (t - since < settle) return { ...previous, back: { hand: found[0], since } };
+      return { ...previous, hand: found[0], seen: t, back: null };
+    }
+    const nearby = within(previous.hand, Math.min(35, 9 + (t - previous.seen) * 0.35));
     if (nearby.length !== 1) return previous.locked ? previous : null;
     const hand = nearby[0];
     if (!previous.locked && !nearStart(hand)) return null;
-    return {
-      hand,
-      since: previous.since,
-      seen: t,
-      locked: previous.locked || t - previous.since >= 1000,
-    };
+    if (previous.locked) return { ...previous, hand, seen: t, back: null };
+    const rest = [...previous.rest, hand.tip];
+    const locked = t - previous.since >= 1000;
+    return { hand, since: previous.since, seen: t, locked, rest, bias: locked ? offset(rest) : previous.bias, back: null };
   }
   const candidates = hands.filter(nearStart);
-  return candidates.length === 1 ? { hand: candidates[0], since: t, seen: t, locked: false } : null;
+  if (candidates.length !== 1) return null;
+  const [hand] = candidates;
+  return { hand, since: t, seen: t, locked: false, rest: [hand.tip], bias: { x: 0, y: 0 }, back: null };
 }
 
 async function loadModel() {
@@ -79,12 +123,15 @@ export async function createHandTracker(o: Options) {
     o.onStatus("error");
     throw error;
   });
-  let plane: Plane | null = null,
+  let plane: Sheet | null = null,
     selection: Selection | null = null,
     filter: Filter | null = null;
   let running = false,
     disposed = false,
     moved = false;
+  // When a marker last confirmed the plane, and the frame size the plane belongs to.
+  let checked = 0,
+    size = "";
   let request = 0,
     watchdog = 0;
   let status: TrackerStatus = "loading";
@@ -109,7 +156,7 @@ export async function createHandTracker(o: Options) {
     filter = null;
     o.onReading({ t: performance.now(), at: null });
     report("finger_lost");
-    o.onFrame?.({ tip: null, markers: [], toImage: plane?.toImage ?? null });
+    o.onFrame?.({ tip: null, at: null, markers: [], toImage: plane?.toImage ?? null });
   }
   function tick() {
     if (!running) return;
@@ -133,10 +180,22 @@ export async function createHandTracker(o: Options) {
           p.y *= h / height;
         }
       }
-      if (!moved) ({ plane, moved } = updatePlane(plane, markers));
+      if (plane && size !== `${w}x${h}`) {
+        plane = null;
+        moved = true;
+      }
+      size = `${w}x${h}`;
+      if (!moved) {
+        const next = updatePlane(plane, markers);
+        ({ plane, moved } = next);
+        if (next.seen) checked = t;
+      }
       let tip: SheetPoint | null = null;
-      if (!plane) {
-        selection = filter = null;
+      const trusted = plane !== null && t - checked <= blind;
+      if (!plane || !trusted) {
+        // The plane is kept while the markers are only covered, so practice can resume in place.
+        if (!plane) selection = null;
+        filter = null;
         report(moved ? "moved" : "need_markers");
       } else {
         const { toSheet, toImage } = plane;
@@ -149,8 +208,11 @@ export async function createHandTracker(o: Options) {
           p.x >= 0 && p.x <= SHEET.width && p.y >= 0 && p.y <= SHEET.height
         );
         selection = selectHand(selection, visible, t);
-        if (selection?.seen === t) tip = toImage(selection.hand.tip);
-        const raw = selection?.locked && selection.seen === t ? selection.hand.tip : null;
+        const touch = selection?.seen === t
+          ? { x: selection.hand.tip.x - selection.bias.x, y: selection.hand.tip.y - selection.bias.y }
+          : null;
+        if (touch) tip = toImage(touch);
+        const raw = selection?.locked ? touch : null;
         filter = smooth(filter, raw, t).filter;
         report(filter ? "tracking" : selection?.locked ? "finger_lost" : "place_finger");
         window.clearTimeout(watchdog);
@@ -159,8 +221,8 @@ export async function createHandTracker(o: Options) {
           watchdog = window.setTimeout(expire, Math.max(0, remaining));
         }
       }
-      o.onReading({ t, at: filter?.at ?? null });
-      o.onFrame?.({ tip, markers: markers.map((m) => m.id), toImage: plane?.toImage ?? null });
+      o.onReading({ t, at: filter?.at ?? null, held: filter !== null && filter.t !== t });
+      o.onFrame?.({ tip, at: filter?.at ?? null, markers: markers.map((m) => m.id), toImage: plane?.toImage ?? null });
     } catch {
       stop();
       report("error");

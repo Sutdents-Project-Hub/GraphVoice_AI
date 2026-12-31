@@ -3,18 +3,20 @@
 import Link from "next/link";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { createCoach, type Coach, type CoachEvent, type CoachMemory, type CoachReport } from "@/lib/coach";
-import type { FingerReading, SheetPoint } from "@/lib/lesson";
+import { feels, type FingerReading, type Lesson, type SheetPoint } from "@/lib/lesson";
 import { Icon } from "../icons";
 import { Board, type BoardHandle, type Pin } from "./board";
-import { loadTracker, type HandTracker, type TrackerFrame, type TrackerStatus } from "./engine";
+import { loadTracker, type HandTracker, type TrackerStatus } from "./engine";
 import { DoubtView, Intake, type Doubt, type Made } from "./intake";
 import { LESSONS } from "./lessons";
+import { Live, type LiveHandle } from "./live";
 import { createVoice, type Voice } from "./sound";
 import styles from "./touch.module.css";
 
 type Phase = "ready" | "practicing" | "done";
 type Method = "watch" | "tone" | "say" | "ask" | "restart" | "handoff";
-type Question = "end" | "here";
+type Source = "camera" | "pointer";
+type Choice = "a" | "b" | "same";
 type Note = { id: number; method: Method; why: string };
 
 // Least to most help. The coach decides; this list only shows where it is.
@@ -33,27 +35,33 @@ const TRACKER_TEXT: Record<TrackerStatus, string> = {
   tracking: "看得到手指。",
   finger_lost: "看不到手指。把食指放回剛才的地方。",
   moved: "圖被移動了，正在重新對準。",
-  error: "鏡頭無法使用，請改用觸控或滑鼠。",
+  error: "鏡頭無法使用，改用觸控。",
 };
 // Setup steps a learner has to hear. A finger that briefly vanishes is announced by the coach.
 const TRACKER_SAY: Partial<Record<TrackerStatus, string>> = {
   place_finger: "圖對準了。把食指放在左下角的圓圈上，停一下。",
-  tracking: "找到手指了。沿著凸線往右摸。聽到提示音，高音往上找，低音往下找。找到兩條線相交的地方，就按 Enter 鍵。",
+  tracking: "沿著凸線往右摸。聽到提示音，高音往上找，低音往下找。找到兩條線相交的地方，就按 Enter 鍵。",
   moved: "圖被移動了。手先離開，等一下再開始。",
-  error: "鏡頭無法使用，請改用觸控或滑鼠。",
 };
+const UNSEEN = "鏡頭還沒看到整張圖。請老師調整鏡頭，讓左右兩邊的黑色方塊都進到畫面，並關閉鏡像。";
+const UNSEEN_MS = 7000;
 const RELOCK_MS = 1200;
 const TICK_MS = 33;
 const QUIET_MS = 5000;
+const HUM_MS = 1200;
+
+const byTouch = ({ lines: [a, b] }: Lesson) =>
+  `把手指放在圖的左邊，沿著線往右摸。摸到${a.name}會聽到低音，摸到${b.name}會聽到高音。離開線以後有提示音，高音往上找，低音往下找。找到兩條線相交的地方，就按「我找到了」。`;
 
 export default function Practice() {
   const [index, setIndex] = useState(0);
   const [phase, setPhase] = useState<Phase>("ready");
-  const [source, setSource] = useState<"pointer" | "camera">("pointer");
+  const [source, setSource] = useState<Source>("camera");
+  const [busy, setBusy] = useState(false);
   const [covered, setCovered] = useState(false);
   const [caption, setCaption] = useState("");
   const [silent, setSilent] = useState(false);
-  const [question, setQuestion] = useState<Question | null>(null);
+  const [question, setQuestion] = useState<Choice[] | null>(null);
   const [method, setMethod] = useState<Method>("watch");
   const [notes, setNotes] = useState<Note[]>([]);
   const [pins, setPins] = useState<Pin[]>([]);
@@ -74,12 +82,17 @@ export default function Practice() {
   const coach = useRef<Coach | null>(null);
   const voice = useRef<Voice | null>(null);
   const hand = useRef<HandTracker | null>(null);
-  const tip = useRef<HTMLSpanElement>(null);
+  const live = useRef<LiveHandle>(null);
+  /** Held here rather than read from the video, which is already gone when the page is left. */
+  const camera = useRef<MediaStream | null>(null);
+  const unseen = useRef<number | undefined>(undefined);
+  const movedAt = useRef(0);
+  const texture = useRef("");
   const told = useRef(new Set<TrackerStatus>());
   const at = useRef<SheetPoint | null>(null);
   const timer = useRef<number | undefined>(undefined);
   const next = useRef<HTMLButtonElement>(null);
-  const asked = useRef<Question | null>(null);
+  const asked = useRef<Choice[] | null>(null);
   const prompts = useRef(0);
   const touched = useRef(false);
   /** When the marker may slide back to "watching"; 0 while already there. */
@@ -90,10 +103,12 @@ export default function Practice() {
   const halt = useCallback(() => {
     run.current += 1;
     window.clearInterval(timer.current);
+    window.clearInterval(unseen.current);
+    voice.current?.hum([]);
     hand.current?.dispose();
     hand.current = null;
-    const stream = video.current?.srcObject;
-    if (stream instanceof MediaStream) stream.getTracks().forEach(track => track.stop());
+    camera.current?.getTracks().forEach(track => track.stop());
+    camera.current = null;
     if (video.current) video.current.srcObject = null;
   }, []);
 
@@ -110,7 +125,7 @@ export default function Practice() {
     void voice.current?.say(text).then(spoken => setSilent(!spoken));
   }, []);
 
-  const ask = useCallback((value: Question | null) => {
+  const ask = useCallback((value: Choice[] | null) => {
     asked.current = value;
     setQuestion(value);
   }, []);
@@ -122,10 +137,7 @@ export default function Practice() {
     const state = coach.current.report();
     for (const event of events) {
       if (event.tone) voice.current?.tone(event.tone.hz, event.tone.pan);
-      if (event.kind === "ask") {
-        // A repeated question keeps its choices; only a new one names what to compare.
-        ask(event.say?.includes("現在摸的是哪條線") ? "here" : event.say?.includes("比較高") ? "end" : asked.current ?? "end");
-      }
+      if (event.choices) ask(event.choices.length ? event.choices : null);
       if (event.kind === "correct" || event.kind === "incorrect") continue;
       // Remarks such as "hold still first" are not a teaching move, so they leave the marker alone.
       if (state.prompts === prompts.current && event.kind !== "handoff") continue;
@@ -162,8 +174,19 @@ export default function Practice() {
     }
   }, [handle]);
 
+  /** Readings from the screen keep coming while the finger rests, so the coach can notice a pause. */
+  const watch = useCallback((item: Lesson) => {
+    timer.current = window.setInterval(() => {
+      const now = performance.now();
+      read({ t: now, at: at.current });
+      voice.current?.hum(at.current && now - movedAt.current < HUM_MS ? feels(item, at.current) : []);
+    }, TICK_MS);
+  }, [read]);
+
   const follow = useCallback((status: TrackerStatus) => {
     setTracker(status);
+    window.clearInterval(unseen.current);
+    if (status === "need_markers") unseen.current = window.setInterval(() => speak(UNSEEN), UNSEEN_MS);
     if (status === "moved") {
       told.current.clear();
       const token = run.current;
@@ -174,55 +197,59 @@ export default function Practice() {
     // Each step once per alignment, so a flickering status cannot talk over the coach.
     if (!line || told.current.has(status)) return;
     told.current.add(status);
-    speak(line);
+    speak(status === "tracking" ? `找到手指了。${texture.current}${line}` : line);
   }, [speak]);
 
-  const mark = useCallback((frame: TrackerFrame) => {
-    const view = video.current;
-    if (!tip.current || !view?.videoWidth) return;
-    tip.current.hidden = !frame.tip;
-    if (!frame.tip) return;
-    tip.current.style.left = `${frame.tip.x / view.videoWidth * 100}%`;
-    tip.current.style.top = `${frame.tip.y / view.videoHeight * 100}%`;
-  }, []);
-
-  async function openCamera(token: number) {
+  async function openCamera(token: number, item: Lesson) {
     setTracker("loading");
     told.current.clear();
+    // Whatever goes wrong with the camera, the lesson goes on by touch.
+    const fall = () => {
+      if (token !== run.current) return;
+      halt();
+      at.current = null;
+      setSource("pointer");
+      speak(`鏡頭無法使用，改用觸控。${byTouch(item)}`);
+      watch(item);
+    };
     try {
-      const [create, stream] = await Promise.all([
-        loadTracker(),
-        navigator.mediaDevices.getUserMedia({
-          video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: "environment" }, audio: false,
-        }),
-      ]);
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: "environment" }, audio: false,
+      });
       if (token !== run.current || !video.current) {
         stream.getTracks().forEach(track => track.stop());
         return;
       }
+      camera.current = stream;
+      stream.getVideoTracks()[0].onended = fall;
       video.current.srcObject = stream;
-      await video.current.play();
-      const opened = await create({ video: video.current, onReading: read, onStatus: follow, onFrame: mark });
+      const [create] = await Promise.all([loadTracker(), video.current.play()]);
+      if (token !== run.current) return;
+      const opened = await create({
+        video: video.current, onReading: read, onFrame: frame => live.current?.draw(frame),
+        onStatus: status => { if (status === "error") fall(); else if (token === run.current) follow(status); },
+      });
       if (token !== run.current) return opened.dispose();
       hand.current = opened;
       opened.start();
     } catch {
-      if (token !== run.current) return;
-      halt();
-      follow("error");
+      fall();
     }
   }
 
-  function start(nextIndex = index) {
+  function start(nextIndex = index, by: Source = source) {
+    const item = lessons[nextIndex];
     halt();
     voice.current?.unlock();
-    coach.current = createCoach(lessons[nextIndex], { memory });
+    coach.current = createCoach(item, { memory });
     at.current = null;
     touched.current = false;
     prompts.current = 0;
     quietAt.current = 0;
     board.current?.clear();
+    live.current?.clear();
     setIndex(nextIndex);
+    setSource(by);
     setMethod("watch");
     setNotes([]);
     setPins([]);
@@ -231,17 +258,20 @@ export default function Practice() {
     ask(null);
     setPhase("practicing");
     board.current?.focus();
-    if (source === "camera") {
+    if (by === "camera") {
+      // Ropes feel alike; the raised sheets print the first line solid and the second one dashed.
+      texture.current = nextIndex === LESSONS.length && !made?.sheet ? ""
+        : `${item.lines[0].name}摸起來是連續的，${item.lines[1].name}是一段一段的。`;
       speak("正在開啟鏡頭，請稍等。");
-      void openCamera(run.current);
+      void openCamera(run.current, item);
       return;
     }
-    speak("把手指放在圖的左邊，沿著凸線往右摸。聽到提示音，高音往上找，低音往下找。找到兩條線相交的地方，就按「我找到了」。");
-    // Readings keep coming while the finger rests, so the coach can notice a pause.
-    timer.current = window.setInterval(() => read({ t: performance.now(), at: at.current }), TICK_MS);
+    speak(byTouch(item));
+    watch(item);
   }
 
   function choose(nextIndex: number) {
+    showDoubt(null);
     setIndex(nextIndex);
     setPhase("ready");
     setPins([]);
@@ -253,9 +283,12 @@ export default function Practice() {
   function showDoubt(next: Doubt | null) {
     if (doubt) URL.revokeObjectURL(doubt.url);
     setDoubt(next);
+    // Called whenever a new picture comes in, so the last picture's verdict must not linger.
+    setCaption("");
   }
 
   function accept(next: Made) {
+    halt();
     if (made?.sheet) URL.revokeObjectURL(made.sheet);
     setMade(next);
     choose(LESSONS.length);
@@ -280,7 +313,7 @@ export default function Practice() {
     setPhase("ready");
   }
 
-  const reply = useCallback((choice: "a" | "b" | "same") => {
+  const reply = useCallback((choice: Choice) => {
     if (!coach.current) return;
     const events = coach.current.answer(choice);
     if (!events.some(event => event.kind === "ask")) ask(null);
@@ -300,8 +333,8 @@ export default function Practice() {
       const key = event.key.toLowerCase();
       if (key === "r" && caption) speak(caption);
       else if (question) {
-        if (key === "a" || key === "b") reply(key);
-        else if (key === "s" && question === "end") reply("same");
+        const choice = question.find(item => item[0] === key);
+        if (choice) reply(choice);
       } else if (key === "enter" && !onButton) {
         event.preventDefault();
         confirm();
@@ -319,6 +352,7 @@ export default function Practice() {
 
   const practicing = phase === "practicing";
   const hidden = covered && phase !== "done";
+  const filming = practicing && source === "camera";
 
   return (
     <main className={styles.page}>
@@ -327,44 +361,46 @@ export default function Practice() {
         <h1>用手找出兩條線相交的地方</h1>
       </header>
 
-      <section className={styles.stage} aria-label="練習">
+      <section className={styles.stage} aria-label="練習" data-live={filming || undefined}>
+        <Live handle={live} video={video} lesson={lesson} covered={hidden} active={filming} />
+        {filming && <p className={styles.status}>{TRACKER_TEXT[tracker]}</p>}
         {doubt ? <DoubtView doubt={doubt} onClose={() => showDoubt(null)} />
           : <Board handle={board} lesson={lesson} covered={hidden} pins={pins}
-            active={practicing && source === "pointer"} onPoint={point => { at.current = point; }} />}
-        <p id="touch-keys" className="visually-hidden">方向鍵移動，按住 Shift 移動較快，Enter 確認位置，R 重聽上一句。回答小題時按 A、B，一樣高按 S。</p>
-        <p className={styles.caption} aria-live={silent ? "assertive" : "off"} data-empty={!caption || undefined}>
+            active={practicing && source === "pointer"} onPoint={point => { at.current = point; movedAt.current = performance.now(); }} />}
+        <p id="touch-keys" className="visually-hidden">方向鍵移動，按住 Shift 移動較快，Enter 確認位置，R 重聽上一句。回答小題時按 A、B，一樣高按 S。在螢幕上摸到{lesson.lines[0].name}會聽到低音，摸到{lesson.lines[1].name}會聽到高音。</p>
+        {/* During practice the page speaks for itself; before that, a screen reader has to. */}
+        {!doubt && <p className={styles.caption} aria-live={silent ? "assertive" : phase === "ready" ? "polite" : "off"} data-empty={!caption || undefined}>
           {caption || "按「開始練習」，用聲音帶你找，不會先說答案。"}
-        </p>
+        </p>}
         {silent && practicing && <p className={styles.note}>這台裝置沒有繁體中文語音，提示改用文字顯示。</p>}
 
-        <div className={styles.controls}>
+        {!doubt && <div className={styles.controls}>
           {question ? <Fragment key="question">
-            <button type="button" className={styles.primary} onClick={() => reply("a")}>{question === "end" ? `${lesson.lines[0].name}比較高` : lesson.lines[0].name}</button>
-            <button type="button" className={styles.primary} onClick={() => reply("b")}>{question === "end" ? `${lesson.lines[1].name}比較高` : lesson.lines[1].name}</button>
-            {question === "end" && <button type="button" onClick={() => reply("same")}>一樣高</button>}
+            {question.map(choice => {
+              const name = lesson.lines.find(line => line.id === choice)?.name;
+              return <button key={choice} type="button" className={name ? styles.primary : undefined} onClick={() => reply(choice)}>
+                {!name ? "一樣高" : question.includes("same") ? `${name}比較高` : name}
+              </button>;
+            })}
           </Fragment> : practicing ? <Fragment key="practice">
             <button type="button" className={styles.primary} onClick={confirm}><Icon name="check" />我找到了</button>
             <button type="button" onClick={() => speak(caption)}><Icon name="play" />重聽</button>
             <button type="button" onClick={stop}><Icon name="stop" />停止</button>
           </Fragment> : <Fragment key="start">
-            <button ref={next} type="button" className={styles.primary} onClick={() => start(phase === "done" ? (index + 1) % lessons.length : index)}>
+            <button ref={next} type="button" className={styles.primary} disabled={busy}
+              onClick={() => phase === "done" ? start((index + 1) % lessons.length) : start(index, "camera")}>
               <Icon name={phase === "done" ? "right" : "play"} />{phase === "done" ? "下一題" : "開始練習"}
             </button>
-            {phase === "done" && <button type="button" onClick={() => start()}>同一題再走一次</button>}
+            {phase === "done" ? <button type="button" disabled={busy} onClick={() => start()}>同一題再走一次</button>
+              : <button type="button" disabled={busy} onClick={() => start(index, "pointer")}>沒有鏡頭，用觸控練習</button>}
           </Fragment>}
-        </div>
+        </div>}
 
-        <fieldset className={styles.options} disabled={practicing}>
+        <fieldset className={styles.options} disabled={practicing || busy}>
           <legend className="visually-hidden">練習設定</legend>
           <label>題目
             <select value={index} onChange={event => choose(Number(event.target.value))}>
               {lessons.map((item, key) => <option key={key} value={key}>{key === LESSONS.length ? "老師出的題" : item.title}</option>)}
-            </select>
-          </label>
-          <label>手指位置
-            <select value={source} onChange={event => setSource(event.target.value as "pointer" | "camera")}>
-              <option value="pointer">觸控或滑鼠</option>
-              <option value="camera">鏡頭看手指</option>
             </select>
           </label>
           <label className={styles.check}>
@@ -374,17 +410,10 @@ export default function Practice() {
           {sheet && <a href={sheet} target="_blank" rel="noreferrer">列印凸線圖</a>}
           {memory && <button type="button" onClick={forget}>換一位學生</button>}
         </fieldset>
-        <Intake axes={lesson} disabled={practicing} onMade={accept} onDoubt={showDoubt} />
+        <Intake disabled={practicing} busy={busy} onBusy={setBusy} onMade={accept} onDoubt={showDoubt} />
       </section>
 
       <aside className={styles.teacher} aria-label="老師看的">
-        <div className={styles.camera} hidden={!practicing || source !== "camera"}>
-          <div className={styles.view}>
-            <video ref={video} muted playsInline aria-label="鏡頭畫面" />
-            <span ref={tip} className={styles.tip} hidden />
-          </div>
-          <p>{TRACKER_TEXT[tracker]}</p>
-        </div>
         <h2>{phase === "done" ? "這次的練習紀錄" : "現在怎麼教"}</h2>
         {phase === "done" && report ? <Summary report={report} /> : (
           <ol className={styles.methods} style={{ "--at": METHODS.findIndex(item => item.id === method) } as React.CSSProperties}>

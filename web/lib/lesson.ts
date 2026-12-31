@@ -35,7 +35,8 @@ export type Lesson = {
 
 export type SheetPoint = { x: number; y: number };
 // One tracker reading. `at` is null when the finger cannot be located; never guess.
-export type FingerReading = { t: number; at: SheetPoint | null };
+// `held` marks a brief repeat of the last position, which must not count as a new measurement.
+export type FingerReading = { t: number; at: SheetPoint | null; held?: boolean };
 
 export function toSheet(lesson: Lesson, x: number, y: number): SheetPoint {
   const { left, top, width, height } = SHEET.plot;
@@ -51,6 +52,16 @@ export function toData(lesson: Lesson, point: SheetPoint): { x: number; y: numbe
     x: lesson.x.min + ((point.x - left) / width) * (lesson.x.max - lesson.x.min),
     y: lesson.y.max - ((point.y - top) / height) * (lesson.y.max - lesson.y.min),
   };
+}
+
+/** Which raised lines a fingertip at this spot would feel. */
+export function feels(lesson: Lesson, point: SheetPoint): boolean[] {
+  return lesson.lines.map(({ m, b, from, to }) => {
+    const p = toSheet(lesson, from, m * from + b), q = toSheet(lesson, to, m * to + b);
+    const dx = q.x - p.x, dy = q.y - p.y;
+    const u = Math.max(0, Math.min(1, ((point.x - p.x) * dx + (point.y - p.y) * dy) / (dx * dx + dy * dy)));
+    return Math.hypot(point.x - p.x - u * dx, point.y - p.y - u * dy) <= 5;
+  });
 }
 
 export const SAMPLE_LESSON: Lesson = {

@@ -70,20 +70,24 @@
 .board[data-covered] :is(.graph, .trail, .pin, .finger) { opacity: 0; }
 .board[data-covered] .sheet { fill: #C9D1E0; }
 
-.camera { margin-block-end: 20px; }
-.camera[hidden] { display: none; }
-.camera p { margin-block-start: 8px; font-size: 15px; line-height: 1.5; color: var(--text-2); }
-.view { position: relative; overflow: hidden; border-radius: 10px; background: #141A2E; }
-.view video { display: block; inline-size: 100%; min-block-size: 190px; }
-.tip {
-  position: absolute;
-  inline-size: 18px;
-  block-size: 18px;
-  margin: -9px 0 0 -9px;
-  border: 3px solid #FFFFFF;
-  border-radius: 50%;
-  background: var(--ink);
-}
+/* The camera takes the stage; the drawn sheet moves beside it and shows the same finger. */
+.live { position: relative; block-size: calc(100dvh - 382px); min-block-size: 300px; overflow: hidden; border-radius: 14px; background: #141A2E; }
+.live[hidden] { display: none; }
+.live :is(video, svg) { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: contain; }
+.live path, .live circle { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.live svg:not([data-aligned]) { opacity: 0; }
+.squares { stroke: #3DDC97; stroke-width: 3; }
+.guide { stroke-width: 9; stroke-opacity: .6; }
+.guide[data-line="a"] { stroke: #6D8BFF; }
+.guide[data-line="b"] { stroke: #FF8A7A; stroke-dasharray: 26 18; }
+.walked { stroke: #FFD84D; stroke-width: 5; }
+.live[data-covered] .guide { opacity: 0; }
+.live .tip { opacity: 0; }
+.live .tip[data-on] { opacity: 1; }
+.tip circle:first-child { stroke: #FFFFFF; stroke-width: 5; }
+.live .tip circle:last-child { fill: #FFD84D; }
+.status { margin-block-start: 12px; color: var(--text-2); font-size: 16px; }
+.stage[data-live] .caption { margin-block-start: 4px; }
 
 .caption {
   min-block-size: 3.2em;
@@ -111,6 +115,7 @@
   font-weight: 600;
 }
 .controls button:hover { border-color: var(--ink); }
+.controls button:disabled { opacity: .55; }
 .controls .primary { border-color: var(--ink); background: var(--ink); color: #FFFFFF; }
 .controls .primary:hover { background: var(--ink-strong); }
 
@@ -171,6 +176,9 @@
 .photo span { position: absolute; border: 3px solid var(--b); border-radius: 4px; }
 .photo b { position: absolute; inset: -14px auto auto -14px; inline-size: 26px; block-size: 26px; border-radius: 50%; background: var(--b); color: #FFFFFF; font-size: 15px; line-height: 26px; text-align: center; }
 
+.intake a { min-block-size: 44px; align-content: center; }
+.intake button { min-block-size: 44px; padding-inline: 14px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); }
+
 .teacher { min-inline-size: 0; }
 .teacher h2 { margin-block-end: 12px; font-size: 20px; }
 .teacher h3 { margin-block: 28px 8px; font-size: 16px; }
@@ -215,7 +223,21 @@
 .summary thead th { color: var(--text-3); font-size: 14px; }
 .summary td, .summary thead th:not(:first-child) { inline-size: 5em; text-align: end; font-variant-numeric: tabular-nums; }
 
+@media (min-width: 981px) {
+  .page { position: relative; }
+  .stage[data-live] .board {
+    position: absolute;
+    inset-block-start: 80px;
+    inset-inline-end: var(--gutter);
+    inline-size: 340px;
+    block-size: 240px;
+    min-block-size: 0;
+  }
+  .stage[data-live] + .teacher { padding-block-start: 260px; }
+}
 @media (max-width: 980px) {
+  .live { block-size: auto; min-block-size: 0; aspect-ratio: 16 / 9; }
+  .stage[data-live] .board { margin-block-start: 12px; }
   .page { grid-template-columns: minmax(0, 1fr); }
   .top h1 { font-size: 22px; }
   .teacher { margin-block-start: 32px; }

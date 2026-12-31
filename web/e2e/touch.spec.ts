@@ -33,10 +33,11 @@ async function slide(page: Page, at: SheetPoint) {
   const { x, y } = await screen(page, at);
   await page.mouse.move(x, y, { steps: 12 });
 }
+const byTouch = (page: Page) => page.getByRole("button", { name: "沒有鏡頭，用觸控練習" }).click();
 const spoken = (page: Page) => page.evaluate(() => (window as unknown as { spoken: string[] }).spoken);
 
 test("走偏時換教法，答錯時不說答案，下一題記得有效的教法", async ({ page }) => {
-  await page.getByRole("button", { name: "開始練習" }).click();
+  await byTouch(page);
   const teacher = page.getByRole("complementary", { name: "老師看的" });
   await expect(teacher.locator("[aria-current=step]")).toContainText("安靜觀察");
 
@@ -82,7 +83,7 @@ test("走偏時換教法，答錯時不說答案，下一題記得有效的教�
   await page.mouse.up();
   await page.getByRole("button", { name: "停止" }).click();
   await page.getByRole("button", { name: "換一位學生" }).click();
-  await page.getByRole("button", { name: "開始練習" }).click();
+  await byTouch(page);
   await expect(teacher).not.toContainText("記得這位學生");
 });
 
@@ -96,7 +97,7 @@ test("語音清單較晚載入時，開場提示仍會念出來", async ({ page 
     Object.assign(window, { loadVoices: () => { loaded = true; notify(); } });
   });
   await page.reload();
-  await page.getByRole("button", { name: "開始練習" }).click();
+  await byTouch(page);
   await expect(page.getByRole("application")).toHaveAttribute("data-active", "true");
   expect(await spoken(page)).toEqual([]);
   await page.evaluate(() => (window as unknown as { loadVoices(): void }).loadVoices());
@@ -106,7 +107,7 @@ test("語音清單較晚載入時，開場提示仍會念出來", async ({ page 
 
 test("蓋住圖，只用鍵盤也能完成", async ({ page }) => {
   await page.getByLabel("蓋住圖，只靠聲音和觸覺").check();
-  await page.getByRole("button", { name: "開始練習" }).click();
+  await byTouch(page);
   const board = page.getByRole("application");
   await expect(board).toBeFocused();
   await expect(board).toHaveAttribute("data-covered", "true");
@@ -120,7 +121,7 @@ test("蓋住圖，只用鍵盤也能完成", async ({ page }) => {
 });
 
 test("畫面不洩漏答案，也通過無障礙檢查", async ({ page }) => {
-  await page.getByRole("button", { name: "開始練習" }).click();
+  await byTouch(page);
   // What a learner can read or hear: visible text plus accessible names.
   const words = await page.locator("main").evaluate(main =>
     [main.textContent, ...[...main.querySelectorAll("[aria-label]")].map(item => item.getAttribute("aria-label"))].join("\n"));
@@ -146,30 +147,114 @@ test("老師上傳的圖核對過後可以直接練習和列印", async ({ page 
   await expect(page.getByText("圖已核對，可以開始練習。")).toBeVisible();
   await expect(page.getByLabel("題目")).toHaveValue(String(LESSONS.length));
   await expect(page.getByRole("link", { name: "列印凸線圖" })).toHaveAttribute("href", /^blob:/);
-  await page.getByRole("button", { name: "開始練習" }).click();
+  await byTouch(page);
   await expect(page.getByRole("application")).toContainText("甲店");
 });
 
 test("圖有疑問時不出題，圈出要老師看的地方", async ({ page }) => {
+  await reply(page, "read", { status: "ready", lesson: LESSONS[1], problems: [] });
+  await page.getByLabel("上傳函數圖").setInputFiles(chart);
+  await expect(page.getByText("圖已核對，可以開始練習。")).toBeVisible();
+  await page.unroute("**/v1/touch/read");
   await reply(page, "read", { status: "needs_teacher", problems: [
     { code: "TICK_VALUE_CONFLICT", message: "刻度數字有兩種讀法。", box: { left: 40, top: 40, right: 120, bottom: 90 } },
-    { code: "NOT_TWO_LINES", message: "圖上不是剛好兩條直線。", box: null },
+    { code: "NOT_TWO_LINES", message: "圖上不是剛好兩條直線。" },
   ] });
   await page.getByLabel("上傳函數圖").setInputFiles(chart);
   await expect(page.getByRole("heading", { name: "這張圖還不能出題" })).toBeVisible();
   await expect.poll(() => page.getByAltText("剛上傳的圖").evaluate(image => (image as HTMLImageElement).naturalWidth)).toBe(880);
   await expect(page.getByRole("listitem").filter({ hasText: "刻度數字有兩種讀法。" })).toBeVisible();
-  await expect(page.getByLabel("題目")).toHaveValue("0");
+  // Nothing from the accepted picture before it may suggest this one is fine too.
+  await expect(page.getByRole("alert").filter({ hasText: "這張圖還不能出題" })).toContainText("刻度數字有兩種讀法。");
+  await expect(page.getByText("圖已核對")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "開始練習" })).toHaveCount(0);
   await page.screenshot({ path: test.info().outputPath("doubt.png") });
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations.map(item => item.id)).toEqual([]);
   await page.getByRole("button", { name: "回到練習" }).click();
   await expect(page.getByRole("application")).toBeVisible();
+  await expect(page.getByRole("button", { name: "開始練習" })).toBeEnabled();
 });
 
 test("繩子圖板讀不出來時說明原因，原本的題目不變", async ({ page }) => {
   await reply(page, "board", { error: { code: "ROPE_NOT_FOUND", message: "找不到兩條繩子，請重拍。", request_id: "x", retryable: false } }, 422);
+  const sent = page.waitForRequest(/touch\/board$/);
+  await page.getByLabel("題目").selectOption("2");
   await page.getByLabel("拍繩子圖板").setInputFiles(chart);
+  // The numbers printed on the blank board count, not those of the question on screen.
+  expect((await sent).postDataBuffer()!.toString("latin1")).toMatch(/x_axis[^{]*\{"min":0,"max":6,"tick":1\}[^]*y_axis[^{]*\{"min":0,"max":4,"tick":1\}/);
   await expect(page.getByText("找不到兩條繩子，請重拍。")).toBeVisible();
+  await expect(page.getByLabel("題目")).toHaveValue("2");
+  await expect(page.getByRole("link", { name: "列印空白圖板" })).toHaveAttribute("href", "/sheets/board.svg");
+});
+
+test("讀圖中不能開始舊題目，取消後不會被晚到的結果換題", async ({ page }) => {
+  let answer = () => {};
+  const waiting = new Promise<void>(done => { answer = done; });
+  await page.route("**/v1/touch/read", async route => {
+    await waiting;
+    await route.fulfill({ json: { status: "ready", lesson: LESSONS[1], problems: [] }, headers: { "access-control-allow-origin": "*" } }).catch(() => {});
+  });
+  await page.getByLabel("上傳函數圖").setInputFiles(chart);
+  await expect(page.getByText("正在讀圖，請稍等。")).toBeVisible();
+  for (const name of ["開始練習", "沒有鏡頭，用觸控練習"]) await expect(page.getByRole("button", { name })).toBeDisabled();
+  await expect(page.getByLabel("題目")).toBeDisabled();
+  await page.getByRole("button", { name: "取消讀圖" }).click();
+  await byTouch(page);
+  answer();
+  await page.waitForTimeout(500);
+  await expect(page.getByRole("application")).toHaveAttribute("data-active", "true");
   await expect(page.getByLabel("題目")).toHaveValue("0");
+});
+
+// A moving picture stands in for the camera, so the test can see whether it was switched off.
+const fakeCamera = (page: Page) => page.addInitScript(() => {
+  const canvas = document.createElement("canvas");
+  canvas.width = 640;
+  canvas.height = 360;
+  const paint = canvas.getContext("2d")!;
+  setInterval(() => { paint.fillStyle = `rgb(${Date.now() % 255} 90 90)`; paint.fillRect(0, 0, 640, 360); }, 50);
+  const tracks: MediaStreamTrack[] = [];
+  Object.assign(window, { tracks });
+  navigator.mediaDevices.getUserMedia = async () => {
+    const stream = canvas.captureStream(20);
+    tracks.push(...stream.getTracks());
+    return stream;
+  };
+});
+const cameras = (page: Page) => page.evaluate(() => (window as unknown as { tracks: MediaStreamTrack[] }).tracks.map(track => track.readyState));
+
+test("沒有鏡頭時自動改用觸控，練習不中斷", async ({ page }) => {
+  await page.addInitScript(() => { navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException("", "NotFoundError")); });
+  await page.reload();
+  await page.getByRole("button", { name: "開始練習" }).click();
+  await expect(page.getByRole("application")).toHaveAttribute("data-active", "true");
+  await expect.poll(async () => (await spoken(page)).at(-1)).toContain("鏡頭無法使用，改用觸控");
+  await expect(page.getByLabel("鏡頭畫面")).toBeHidden();
+});
+
+test("手指模型載入失敗時關掉鏡頭，改用觸控", async ({ page }) => {
+  await fakeCamera(page);
+  await page.route("**/mediapipe/**", route => route.abort());
+  await page.reload();
+  await page.getByRole("button", { name: "開始練習" }).click();
+  await expect(page.getByRole("application")).toHaveAttribute("data-active", "true", { timeout: 15_000 });
+  expect(await cameras(page)).toEqual(["ended"]);
+});
+
+test("停止練習或離開頁面就關掉鏡頭", async ({ page }) => {
+  await fakeCamera(page);
+  await page.reload();
+  await page.getByRole("button", { name: "開始練習" }).click();
+  await expect(page.getByLabel("鏡頭畫面")).toBeVisible();
+  await expect(page.getByText("請把整張圖放進畫面")).toBeVisible({ timeout: 20_000 });
+  // Nobody can read the status aloud for a learner who practises alone.
+  await expect.poll(async () => (await spoken(page)).at(-1), { timeout: 12_000 }).toContain("鏡頭還沒看到整張圖");
+  await page.getByRole("button", { name: "停止" }).click();
+  expect(await cameras(page)).toEqual(["ended"]);
+  await page.getByRole("button", { name: "開始練習" }).click();
+  await expect.poll(() => cameras(page)).toEqual(["ended", "live"]);
+  await page.getByRole("link", { name: "GraphVoice" }).click();
+  await expect(page).not.toHaveURL(/touch/);
+  expect(await cameras(page)).toEqual(["ended", "ended"]);
 });

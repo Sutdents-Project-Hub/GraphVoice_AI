@@ -9,7 +9,7 @@ export type CoachEvent = {
   kind: "tone" | "say" | "ask" | "restart" | "handoff" | "correct" | "incorrect";
   say?: string;
   tone?: { hz: number; pan: number };
-  // The answers `answer()` accepts for this question.
+  // The answers `answer()` accepts for this question. Empty when an open question is withdrawn.
   choices?: ("a" | "b" | "same")[];
   why: string;
 };
@@ -88,7 +88,7 @@ export function createCoach(lesson: Lesson, options: CoachOptions = {}) {
   const session = new Map<Strategy, Count>();
   const fails = new Map<Trouble, Strategy[]>();
   const seen = new Map<Trouble, number>();
-  let recent: { t: number; p: SheetPoint; on: boolean }[] = [];
+  let recent: { t: number; p: SheetPoint; on: boolean; held: boolean }[] = [];
   let now = 0;
   let line = -1;
   let offSince: number | null = null;
@@ -106,7 +106,7 @@ export function createCoach(lesson: Lesson, options: CoachOptions = {}) {
   const patience = () => 1 + 0.35 * Math.min(streak, 4);
   const count = <K,>(map: Map<K, Count>, key: K) => map.get(key) ?? { used: 0, helped: 0 };
 
-  function track(p: SheetPoint, t: number) {
+  function track(p: SheetPoint, t: number, repeat: boolean) {
     const distances = segments.map(([a, b]) => gap(p, nearest(p, a, b)));
     const closest = distances[0] <= distances[1] ? 0 : 1;
     const held = line >= 0 && distances[line] <= LEAVE_MM;
@@ -138,7 +138,7 @@ export function createCoach(lesson: Lesson, options: CoachOptions = {}) {
       if (end) passes++;
       end = edge;
     }
-    recent.push({ t, p, on: next >= 0 });
+    recent.push({ t, p, on: next >= 0, held: repeat });
     recent = recent.filter(row => t - row.t <= 6000);
   }
 
@@ -270,14 +270,14 @@ export function createCoach(lesson: Lesson, options: CoachOptions = {}) {
       }
       lost = { since: null, said: false };
       const p = reading.at;
-      track(p, now);
+      track(p, now, reading.held ?? false);
       if (question) {
         // The student is answering; exploring now is expected. Give up quietly if ignored.
         if (now - question.t > 20000) {
           if (question.pending) settle(false);
           question = null;
           quietUntil = now + 3000;
-          return [{ t: now, kind: "say", say: "這題先放著，繼續沿著線摸。", why: "學生沒有回答小題，不再等待。" }];
+          return [{ t: now, kind: "say", choices: [], say: "這題先放著，繼續沿著線摸。", why: "學生沒有回答小題，不再等待。" }];
         }
         return [];
       }
@@ -331,11 +331,12 @@ export function createCoach(lesson: Lesson, options: CoachOptions = {}) {
 
     confirm(): CoachEvent[] {
       if (solved) return [];
-      const rows = recent.filter(row => now - row.t <= 800);
+      // Repeats of an old position prove nothing about where the finger is now.
+      const rows = recent.filter(row => now - row.t <= 800 && !row.held);
       const middle = (pick: (p: SheetPoint) => number) =>
         rows.map(row => pick(row.p)).sort((a, b) => a - b)[Math.floor(rows.length / 2)];
       const p = rows.length ? { x: middle(v => v.x), y: middle(v => v.y) } : null;
-      if (!p || lost.since !== null || rows.length < 3 || rows.some(row => gap(row.p, p) > 6)) {
+      if (!p || lost.since !== null || rows.length < 3 || now - rows.at(-1)!.t > 300 || rows.some(row => gap(row.p, p) > 6)) {
         return [{ t: now, kind: "say", say: "手指停穩後，再按確認。", why: "位置還在移動或看不到手指，不判斷對錯。" }];
       }
       if (gap(p, goal) <= tolerance) {

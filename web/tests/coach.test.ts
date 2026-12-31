@@ -142,6 +142,19 @@ describe("教練", () => {
     expect(p.coach.confirm()[0].say).toContain("停穩");
   });
 
+  it("只用新量到的位置計分，重複的舊位置不算", () => {
+    const at = on(0, 3);
+    const run = (held: (i: number) => boolean) => {
+      const coach = createCoach(lesson);
+      for (let i = 0; i <= 12; i++) coach.step({ t: i * 100, at, held: held(i) });
+      return coach.confirm()[0];
+    };
+    expect(run(() => false).kind).toBe("correct");
+    expect(run(i => i % 3 === 1).kind).toBe("correct");
+    expect(run(i => i > 8).say).toContain("停穩");
+    expect(run(i => i !== 6).say).toContain("停穩");
+  });
+
   it("洩題檢查擋下數字、中文數字與位置暗示", () => {
     for (const text of ["交點在 3", "往右三格", "x 是二", "就是這裡", "快到了"]) expect(leaksAnswer(text, lesson)).toBe(true);
     for (const text of ["兩條線都再摸一次", "線 A在手指的上方"]) expect(leaksAnswer(text, lesson)).toBe(false);

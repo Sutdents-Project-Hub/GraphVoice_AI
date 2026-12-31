@@ -230,7 +230,8 @@ export async function createScene(file: File | Blob, filename: string, signal?: 
 export type TouchProblem = {
   code: string;
   message: string;
-  box: { left: number; top: number; right: number; bottom: number } | null;
+  /** Missing when the doubt is about the whole picture. */
+  box?: { left: number; top: number; right: number; bottom: number };
 };
 export type TouchReading = {
   status: "ready" | "needs_teacher";

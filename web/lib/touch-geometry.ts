@@ -3,6 +3,8 @@ import type { Marker } from "./markers";
 
 type Transform = (p: Point) => Point;
 export type Plane = { toSheet: Transform; toImage: Transform };
+/** A plane plus the markers that fixed it, at the image positions they had then. */
+export type Sheet = Plane & { markers: Marker[] };
 
 function project([a, b, c, d, e, f, g, h, i]: number[]): Transform {
   return ({ x, y }) => ({
@@ -70,15 +72,20 @@ function agrees(plane: Plane, m: Marker, tolerance = 1) {
   return m.corners.every((p, i) => distance(plane.toSheet(p), expected[i]) <= tolerance);
 }
 
-export function calibrate(markers: Marker[]): Plane | null {
-  if (new Set(markers.map((m) => m.id)).size < 4) return null;
+// Markers bunched on one side leave the far side off by up to 6 mm, so both the left and the
+// right edge of the sheet need two of their three.
+const spread = (markers: Marker[]) =>
+  [[0, 7, 6], [2, 3, 4]].every((edge) => markers.filter((m) => edge.includes(m.id)).length >= 2);
+
+export function calibrate(markers: Marker[]): Sheet | null {
+  if (!spread(markers)) return null;
   const solve = (group: Marker[]) =>
     fit(
       group.flatMap((m) => m.corners),
       group.flatMap((m) => printed(m.id)),
     );
   const all = solve(markers);
-  if (all && markers.every((m) => agrees(all, m))) return all;
+  if (all && markers.every((m) => agrees(all, m))) return { ...all, markers };
   // Deterministic consensus over triples, treating all corners of a marker as one vote.
   let best: Marker[] = [];
   for (let i = 0; i < markers.length; i++) {
@@ -91,16 +98,26 @@ export function calibrate(markers: Marker[]): Plane | null {
       }
     }
   }
-  const result = best.length >= 4 ? solve(best) : null;
-  return result && best.every((m) => agrees(result, m)) ? result : null;
+  const result = spread(best) ? solve(best) : null;
+  return result && best.every((m) => agrees(result, m)) ? { ...result, markers: best } : null;
 }
 
-export function updatePlane(previous: Plane | null, markers: Marker[]) {
-  if (!previous) return { plane: calibrate(markers), moved: false };
-  const errors = markers.filter((m) => !agrees(previous, m, 3)).length;
+/** `seen` is true when at least one marker shows that the sheet is still where the plane says. */
+export function updatePlane(previous: Sheet | null, markers: Marker[]): { plane: Sheet | null; moved: boolean; seen: boolean } {
+  if (!previous) {
+    const plane = calibrate(markers);
+    return { plane, moved: false, seen: plane !== null };
+  }
+  const known = markers.filter((m) => previous.markers.some((old) => old.id === m.id));
+  const judged = known.length ? known : markers;
+  const errors = judged.filter((m) => !agrees(previous, m, 3)).length;
   // Keep a fixed reference to catch gradual drift. Ignore isolated false detections.
-  const moved = errors > 0 && errors * 2 >= markers.length;
-  return { plane: moved ? null : previous, moved };
+  if (errors > 0 && errors * 2 >= judged.length) return { plane: null, moved: true, seen: false };
+  // A marker that was covered before sharpens the plane once.
+  const more = known.length < markers.length
+    ? calibrate([...previous.markers, ...markers.filter((m) => !known.includes(m))]) : null;
+  const plane = more && more.markers.length > previous.markers.length ? more : previous;
+  return { plane, moved: false, seen: judged.length > 0 };
 }
 
 export type Filter = { t: number; raw: Point; at: Point; velocity: Point };
