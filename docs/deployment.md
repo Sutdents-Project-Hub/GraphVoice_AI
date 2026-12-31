@@ -34,7 +34,7 @@ Services、Container Runtime 官方均列全方案 Beta。這兩項功能本身�
 | `GRAPHVOICE_TTS_MODEL` | 選用，預設 [gpt-4o-mini-tts](https://developers.openai.com/api/docs/guides/text-to-speech)，使用 coral、台灣國語指示與 WAV。 |
 | `GRAPHVOICE_OPENAI_MODEL`、`GRAPHVOICE_OPENAI_REASONING_EFFORT` | 選用，預設 gpt-5.4-mini、推理強度 low。只透過 [Responses 結構化輸出](https://developers.openai.com/api/docs/guides/structured-outputs)解析候選意圖。 |
 
-[OpenAI 停用公告](https://developers.openai.com/api/docs/deprecations)列出既有朗讀模型預定於 2027-01-06 停用。若跨期使用，須先驗證替代模型及音訊協定。Realtime API 需另行調整介接。
+[OpenAI 停用公告](https://developers.openai.com/api/docs/deprecations)列出既有朗讀模型預定於 2027-01-06 停用。若跨期使用，須先驗證替代模型及音訊協定。停用後雲端朗讀會回 503，網頁改用裝置上的繁中語音，裝置沒有該語音時只留文字答案。Realtime API 需另行調整介接。
 
 不要在 Vercel 設定本機或桌面旗標。離線開發沿用 `app.main:app`，在 web 目錄以 `GRAPHVOICE_LOCAL_DEV=1 pnpm dev` 啟動。若使用本機正式建置，建置與啟動均須帶此旗標。本機 Web Dockerfile 已內設此旗標，只適用 loopback。雲端後端無開發旁路。
 

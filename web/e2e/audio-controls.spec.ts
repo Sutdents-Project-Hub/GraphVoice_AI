@@ -88,7 +88,7 @@ test.describe("桌面版錄音", () => {
 test.describe("雲端版錄音", () => {
   const url = process.env.GRAPHVOICE_TEST_HOSTED_URL;
   test.use({ baseURL: url, ignoreHTTPSErrors: true });
-  test("重錄不重複勾選且不會自動送出，清空逐字稿後仍能鍵盤編輯", async ({ page }) => {
+  test.beforeEach(async ({ page }) => {
     test.skip(!url, "請提供本機 HTTPS 整合測試入口 GRAPHVOICE_TEST_HOSTED_URL");
     if (!url || !/^https:\/\/127[.]0[.]0[.]1:[0-9]+$/.test(url) || !process.env.GRAPHVOICE_TEST_PASSWORD) {
       throw new Error("僅允許 loopback HTTPS 與本次測試專用密碼");
@@ -99,6 +99,32 @@ test.describe("雲端版錄音", () => {
       maxRedirects: 0,
     });
     expect(login.status()).toBe(204);
+  });
+
+  test("重錄不重複勾選且不會自動送出，清空逐字稿後仍能鍵盤編輯", async ({ page }) => {
     await recordingFlow(page, true);
+  });
+
+  // The backend has no key here, so /speech really answers 503, as it will once the model is retired.
+  test("雲端朗讀失敗時改用裝置的繁中語音，按 Esc 可停止", async ({ page }) => {
+    await page.route("**/v1/capabilities", route => route.fulfill({ json: { speech: "openai" } }));
+    await page.addInitScript(() => {
+      Object.defineProperty(window, "speechSynthesis", { value: {
+        getVoices: () => [{ name: "test", lang: "zh-TW", localService: true }],
+        speak: (utterance: SpeechSynthesisUtterance) => { document.body.dataset.voice = utterance.voice?.lang; },
+        cancel: () => { delete document.body.dataset.voice; },
+      } });
+      Object.defineProperty(window, "SpeechSynthesisUtterance", { value: class {} });
+    });
+    await page.goto("/");
+    await page.getByRole("button", { name: /相交的兩條直線/ }).click();
+    await page.locator("#question-input").fill("交點在哪裡？");
+    await page.locator("#question-input").press("Enter");
+    const speech = page.waitForResponse("**/v1/speech");
+    await page.getByRole("button", { name: "朗讀答案" }).click();
+    expect((await speech).status()).toBe(503);
+    await expect(page.locator("body")).toHaveAttribute("data-voice", "zh-TW");
+    await page.keyboard.press("Escape");
+    await expect(page.locator("body")).not.toHaveAttribute("data-voice");
   });
 });
