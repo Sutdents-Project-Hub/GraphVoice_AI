@@ -40,7 +40,7 @@ const TRACKER_TEXT: Record<TrackerStatus, string> = {
 // Setup steps a learner has to hear. A finger that briefly vanishes is announced by the coach.
 const TRACKER_SAY: Partial<Record<TrackerStatus, string>> = {
   place_finger: "圖對準了。把食指放在左下角的圓圈上，停一下。",
-  tracking: "沿著凸線往右摸。聽到提示音，高音往上找，低音往下找。找到兩條線相交的地方，就按 Enter 鍵。",
+  tracking: "沿著凸線往右摸。聽到提示音，高音往上找，低音往下找。找到兩條線相交的地方，就按「我找到了」或 Enter 鍵。",
   moved: "圖被移動了。手先離開，等一下再開始。",
 };
 // A learner cannot see that nothing is happening, so a step that takes too long is spoken again.
@@ -55,8 +55,9 @@ const TICK_MS = 33;
 const QUIET_MS = 5000;
 const HUM_MS = 1200;
 
+const named = ({ name }: { name: string }) => /\w$/.test(name) ? `${name} ` : name;
 const byTouch = ({ lines: [a, b] }: Lesson) =>
-  `把手指放在圖的左邊，沿著線往右摸。摸到${a.name}會聽到低音，摸到${b.name}會聽到高音。離開線以後有提示音，高音往上找，低音往下找。找到兩條線相交的地方，就按「我找到了」。`;
+  `把手指放在圖的左邊，沿著線往右摸。摸到${named(a)}會聽到低音，摸到${named(b)}會聽到高音。離開線以後有提示音，高音往上找，低音往下找。找到兩條線相交的地方，就按「我找到了」。`;
 
 export default function Practice() {
   const [index, setIndex] = useState(0);
@@ -293,7 +294,7 @@ export default function Practice() {
     if (by === "camera") {
       // Ropes feel alike; the raised sheets print the first line solid and the second one dashed.
       texture.current = nextIndex === LESSONS.length && !made?.sheet ? ""
-        : `${item.lines[0].name}摸起來是連續的，${item.lines[1].name}是一段一段的。`;
+        : `${named(item.lines[0])}摸起來是連續的，${named(item.lines[1])}是一段一段的。`;
       speak("正在開啟鏡頭，請稍等。");
       void openCamera(run.current, item);
       return;
@@ -402,7 +403,7 @@ export default function Practice() {
         <p id="touch-keys" className="visually-hidden">方向鍵移動，按住 Shift 移動較快，Enter 確認位置，R 重聽上一句。回答小題時按 A、B，一樣高按 S。在螢幕上摸到{lesson.lines[0].name}會聽到低音，摸到{lesson.lines[1].name}會聽到高音。</p>
         {/* During practice the page speaks for itself; before that, a screen reader has to. */}
         {!doubt && <p className={styles.caption} aria-live={silent ? "assertive" : phase === "ready" ? "polite" : "off"} data-empty={!caption || undefined}>
-          {caption || "按「開始練習」，用聲音帶你找，不會先說答案。"}
+          {caption || "把凸線圖放在鏡頭下，按「開始練習」。走偏時用聲音帶你回來，不會先說答案。"}
         </p>}
         {silent && practicing && <p className={styles.note}>這台裝置沒有繁體中文語音，提示改用文字顯示。</p>}
 
