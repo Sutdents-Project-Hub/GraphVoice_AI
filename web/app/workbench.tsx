@@ -2,6 +2,7 @@
 
 import { ChangeEvent, FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { Icon } from "./icons";
 import { localTaiwanVoice } from "./voice-check";
 import { FirstRun, OpenAIPanel, useSessionOpenAI } from "./openai-settings";
@@ -1051,6 +1052,16 @@ export default function Workbench() {
       <main id="main-content" className="workspace" tabIndex={-1}>
         <h1 id="page-title" ref={title} tabIndex={-1} className={scene ? "visually-hidden" : "work-title"}>聽見走勢，<span>問出交點</span></h1>
         {sessionAvailable && <OpenAIPanel settings={openAI} />}
+
+        {!scene && (
+          <section className="intake-card touch-entry" aria-labelledby="touch-title">
+            <div>
+              <h2 id="touch-title">用手摸圖，自己找到交點</h2>
+              <p>把圖印成凸線圖，讓鏡頭看著手指。摸偏了會換一種方式提示，不會先說答案。</p>
+            </div>
+            <Link className="primary-button" href="/touch">開始摸圖練習<Icon name="right" /></Link>
+          </section>
+        )}
 
         {!scene && (
           <section className="intake-card" aria-labelledby="choose-title">
