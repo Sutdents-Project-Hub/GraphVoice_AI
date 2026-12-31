@@ -1,0 +1,108 @@
+{
+  "split": "final",
+  "seed": 20261231,
+  "environment": {
+    "platform": "macOS-26.4-arm64-arm-64bit-Mach-O",
+    "python": "3.13.3",
+    "opencv": "5.1.0",
+    "opencv_threads": 10,
+    "processes": 1
+  },
+  "total": 180,
+  "usable_total": 100,
+  "within_5_mm": 95,
+  "required_reject_total": 80,
+  "false_accepts": 0,
+  "processing_ms": {
+    "median": 26.878,
+    "p95": 32.949,
+    "max": 42.437
+  },
+  "accepted_usable_endpoint_max_mm": {
+    "median": 2.428,
+    "max": 26.414
+  },
+  "by_class": {
+    "usable": {
+      "within_5_mm": 95,
+      "over_5_mm": 5
+    },
+    "parallel": {
+      "INTERSECTION_UNSTABLE": 20
+    },
+    "outside": {
+      "INTERSECTION_OUTSIDE": 19,
+      "LINE_MISSING": 1
+    },
+    "missing_rope": {
+      "LINE_MISSING": 20
+    },
+    "missing_markers": {
+      "MARKERS_INSUFFICIENT": 20
+    }
+  },
+  "usable_by_hidden_markers": {
+    "0": {
+      "within_5_mm": 20
+    },
+    "1": {
+      "within_5_mm": 19,
+      "over_5_mm": 1
+    },
+    "2": {
+      "within_5_mm": 18,
+      "over_5_mm": 2
+    },
+    "3": {
+      "within_5_mm": 19,
+      "over_5_mm": 1
+    },
+    "4": {
+      "within_5_mm": 19,
+      "over_5_mm": 1
+    }
+  },
+  "failures": [
+    {
+      "index": 26,
+      "class": "usable",
+      "hidden_markers": 1,
+      "outcome": "over_5_mm",
+      "max_error_mm": 24.927
+    },
+    {
+      "index": 58,
+      "class": "usable",
+      "hidden_markers": 3,
+      "outcome": "over_5_mm",
+      "max_error_mm": 20.575
+    },
+    {
+      "index": 69,
+      "class": "usable",
+      "hidden_markers": 4,
+      "outcome": "over_5_mm",
+      "max_error_mm": 26.414
+    },
+    {
+      "index": 82,
+      "class": "usable",
+      "hidden_markers": 2,
+      "outcome": "over_5_mm",
+      "max_error_mm": 10.729
+    },
+    {
+      "index": 97,
+      "class": "usable",
+      "hidden_markers": 2,
+      "outcome": "over_5_mm",
+      "max_error_mm": 11.646
+    },
+    {
+      "index": 134,
+      "class": "outside",
+      "hidden_markers": 4,
+      "outcome": "LINE_MISSING"
+    }
+  ]
+}
