@@ -25,12 +25,18 @@ type Options = {
 type Hand = { tip: SheetPoint; palm: SheetPoint };
 type Selection = { hand: Hand; since: number; seen: number; locked: boolean };
 
+// How long a locked finger may vanish and still resume near where it was. A busy computer can
+// stall for half a second, which must not send the learner back to the start.
+export const hold = 6000;
+
 // Both points are in mm. Do not transfer a lock to a distant or ambiguous second hand.
 export function selectHand(previous: Selection | null, hands: Hand[], t: number): Selection | null {
   const { left, top, height } = SHEET.plot;
   const nearStart = (h: Hand) => distance(h.tip, { x: left, y: top + height }) <= 25;
-  if (previous && t - previous.seen <= timeout) {
-    const limit = Math.min(35, 9 + (t - previous.seen) * 0.35);
+  if (previous && t - previous.seen <= (previous.locked ? hold : timeout)) {
+    // After a real gap the first fit may be off, so a hand that is alone gets more room.
+    const alone = hands.length === 1 && t - previous.seen > timeout;
+    const limit = alone ? 90 : Math.min(35, 9 + (t - previous.seen) * 0.35);
     const nearby = hands.filter(
       (h) =>
         distance(h.tip, previous.hand.tip) <= limit && distance(h.palm, previous.hand.palm) <= limit,
@@ -99,11 +105,10 @@ export async function createHandTracker(o: Options) {
     reset();
   }
   function expire() {
-    if (!running || !selection) return;
-    const locked = selection.locked;
-    selection = filter = null;
+    if (!running || !filter) return;
+    filter = null;
     o.onReading({ t: performance.now(), at: null });
-    if (locked) report("finger_lost");
+    report("finger_lost");
     o.onFrame?.({ tip: null, markers: [], toImage: plane?.toImage ?? null });
   }
   function tick() {
@@ -147,11 +152,10 @@ export async function createHandTracker(o: Options) {
         if (selection?.seen === t) tip = toImage(selection.hand.tip);
         const raw = selection?.locked && selection.seen === t ? selection.hand.tip : null;
         filter = smooth(filter, raw, t).filter;
-        const lost = !selection && (status === "tracking" || status === "finger_lost");
-        report(filter ? "tracking" : lost ? "finger_lost" : "place_finger");
+        report(filter ? "tracking" : selection?.locked ? "finger_lost" : "place_finger");
         window.clearTimeout(watchdog);
-        if (selection) {
-          const remaining = selection.seen + timeout - performance.now();
+        if (filter) {
+          const remaining = filter.t + timeout - performance.now();
           watchdog = window.setTimeout(expire, Math.max(0, remaining));
         }
       }

@@ -1,0 +1,175 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+import { LESSONS } from "../app/touch/lessons";
+import { toSheet, type SheetPoint } from "../lib/lesson";
+
+const lesson = LESSONS[0];
+const goal = toSheet(lesson, lesson.goal.x, lesson.goal.y);
+const onA = (x: number) => toSheet(lesson, x, lesson.lines[0].m * x + lesson.lines[0].b);
+
+test.beforeEach(async ({ page }) => {
+  // Records speech instead of playing it, with one local Chinese voice available.
+  await page.addInitScript(() => {
+    const spoken: string[] = [];
+    const voice = { name: "test", lang: "zh-TW", localService: true, default: true, voiceURI: "test" };
+    Object.defineProperty(window, "spoken", { value: spoken });
+    Object.defineProperty(window, "SpeechSynthesisUtterance", { value: class { constructor(public text: string) {} } });
+    Object.defineProperty(window, "speechSynthesis", {
+      value: { speaking: false, getVoices: () => [voice], cancel() {}, speak: (line: { text: string }) => spoken.push(line.text) },
+    });
+  });
+  await page.goto("/touch");
+});
+
+async function screen(page: Page, at: SheetPoint) {
+  return page.locator("svg[role=application]").evaluate((svg, point) => {
+    const { x, y } = new DOMPoint(point.x, point.y).matrixTransform((svg as SVGSVGElement).getScreenCTM()!);
+    return { x, y };
+  }, at);
+}
+async function slide(page: Page, at: SheetPoint) {
+  const { x, y } = await screen(page, at);
+  await page.mouse.move(x, y, { steps: 12 });
+}
+const spoken = (page: Page) => page.evaluate(() => (window as unknown as { spoken: string[] }).spoken);
+
+test("走偏時換教法，答錯時不說答案，下一題記得有效的教法", async ({ page }) => {
+  await page.getByRole("button", { name: "開始練習" }).click();
+  const teacher = page.getByRole("complementary", { name: "老師看的" });
+  await expect(teacher.locator("[aria-current=step]")).toContainText("安靜觀察");
+
+  await slide(page, onA(0));
+  await page.mouse.down();
+  await slide(page, onA(1));
+  await slide(page, { x: onA(1.5).x, y: onA(1.5).y + 32 });
+  await expect(teacher.locator("[aria-current=step]")).toContainText("方向音", { timeout: 8000 });
+  await page.screenshot({ path: test.info().outputPath("tone.png") });
+
+  await slide(page, onA(1.5));
+  await page.waitForTimeout(1000);
+  await page.mouse.up();
+  await page.getByRole("button", { name: "我找到了" }).click();
+  await expect(page.getByText("這裡還不是交會的地方。").first()).toBeVisible();
+  await expect(teacher.getByText("確認的位置不對").first()).toBeVisible();
+  const lines = (await spoken(page)).join("");
+  expect(lines).not.toMatch(/[0-9]|y\s*=|就在這|快到了/);
+
+  await slide(page, goal);
+  await page.mouse.down();
+  await slide(page, { x: goal.x + 1, y: goal.y });
+  await page.waitForTimeout(1000);
+  await page.mouse.up();
+  for (let i = 0; i < 4 && !await page.getByRole("button", { name: "我找到了" }).isVisible(); i++) {
+    await page.locator("[class*=controls] button").first().click();
+  }
+  await page.getByRole("button", { name: "我找到了" }).click();
+  await expect(page.getByRole("heading", { name: "這次的練習紀錄" })).toBeVisible();
+  await expect(teacher).toContainText("次提示後找到");
+  await expect(page.getByRole("button", { name: "下一題" })).toBeFocused();
+  await page.screenshot({ path: test.info().outputPath("done.png") });
+
+  // The next question starts from what worked here; a new learner starts clean.
+  await page.getByRole("button", { name: "下一題" }).click();
+  await expect(teacher).toContainText("記得這位學生前面的練習");
+  const next = LESSONS[1], end = toSheet(next, 1, next.lines[0].m + next.lines[0].b);
+  await slide(page, end);
+  await page.mouse.down();
+  await slide(page, { x: end.x + 4, y: end.y - 34 });
+  await expect(teacher.getByText("方向音先前對這位學生有效。")).toBeVisible({ timeout: 8000 });
+  await page.screenshot({ path: test.info().outputPath("memory.png") });
+  await page.mouse.up();
+  await page.getByRole("button", { name: "停止" }).click();
+  await page.getByRole("button", { name: "換一位學生" }).click();
+  await page.getByRole("button", { name: "開始練習" }).click();
+  await expect(teacher).not.toContainText("記得這位學生");
+});
+
+test("語音清單較晚載入時，開場提示仍會念出來", async ({ page }) => {
+  await page.addInitScript(() => {
+    const list = speechSynthesis.getVoices();
+    let loaded = false;
+    let notify = () => {};
+    speechSynthesis.getVoices = () => loaded ? list : [];
+    speechSynthesis.addEventListener = ((_: string, run: () => void) => { notify = run; }) as typeof speechSynthesis.addEventListener;
+    Object.assign(window, { loadVoices: () => { loaded = true; notify(); } });
+  });
+  await page.reload();
+  await page.getByRole("button", { name: "開始練習" }).click();
+  await expect(page.getByRole("application")).toHaveAttribute("data-active", "true");
+  expect(await spoken(page)).toEqual([]);
+  await page.evaluate(() => (window as unknown as { loadVoices(): void }).loadVoices());
+  await expect.poll(async () => (await spoken(page)).length).toBe(1);
+  await expect(page.getByText("沒有繁體中文語音")).toHaveCount(0);
+});
+
+test("蓋住圖，只用鍵盤也能完成", async ({ page }) => {
+  await page.getByLabel("蓋住圖，只靠聲音和觸覺").check();
+  await page.getByRole("button", { name: "開始練習" }).click();
+  const board = page.getByRole("application");
+  await expect(board).toBeFocused();
+  await expect(board).toHaveAttribute("data-covered", "true");
+  const start = { x: 42, y: 98 };
+  for (let x = start.x; x < goal.x; x += 10) await page.keyboard.press("Shift+ArrowRight");
+  for (let y = start.y; y > goal.y + 2; y -= 2) await page.keyboard.press("ArrowUp");
+  await page.waitForTimeout(1000);
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("沒有用提示，自己找到了")).toBeVisible();
+  await expect(board).not.toHaveAttribute("data-covered", "true");
+});
+
+test("畫面不洩漏答案，也通過無障礙檢查", async ({ page }) => {
+  await page.getByRole("button", { name: "開始練習" }).click();
+  // What a learner can read or hear: visible text plus accessible names.
+  const words = await page.locator("main").evaluate(main =>
+    [main.textContent, ...[...main.querySelectorAll("[aria-label]")].map(item => item.getAttribute("aria-label"))].join("\n"));
+  expect(words).not.toMatch(/y\s*=|交點[是在]|[(（]\s*3\s*[,，]\s*2\s*[)）]/);
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations.map(item => item.id)).toEqual([]);
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await expect(page.getByRole("application")).toHaveCount(1);
+  await page.screenshot({ path: test.info().outputPath("phone.png") });
+  await page.getByRole("complementary", { name: "老師看的" }).scrollIntoViewIfNeeded();
+  await page.screenshot({ path: test.info().outputPath("phone-teacher.png") });
+});
+
+const chart = { name: "graph.png", mimeType: "image/png", buffer: readFileSync(resolve(__dirname, "../../video/film/assets/img/crossing.png")) };
+const reply = (page: Page, path: string, json: unknown, status = 200) =>
+  page.route(`**/v1/touch/${path}`, route => route.fulfill({ status, json, headers: { "access-control-allow-origin": "*" } }));
+
+test("老師上傳的圖核對過後可以直接練習和列印", async ({ page }) => {
+  const own = { ...LESSONS[2], id: "own", lines: [{ ...LESSONS[2].lines[0], name: "甲店" }, { ...LESSONS[2].lines[1], name: "乙店" }] };
+  await reply(page, "read", { status: "ready", lesson: own, sheet_svg: "<svg xmlns='http://www.w3.org/2000/svg'/>", problems: [] });
+  await page.getByLabel("上傳函數圖").setInputFiles(chart);
+  await expect(page.getByText("圖已核對，可以開始練習。")).toBeVisible();
+  await expect(page.getByLabel("題目")).toHaveValue(String(LESSONS.length));
+  await expect(page.getByRole("link", { name: "列印凸線圖" })).toHaveAttribute("href", /^blob:/);
+  await page.getByRole("button", { name: "開始練習" }).click();
+  await expect(page.getByRole("application")).toContainText("甲店");
+});
+
+test("圖有疑問時不出題，圈出要老師看的地方", async ({ page }) => {
+  await reply(page, "read", { status: "needs_teacher", problems: [
+    { code: "TICK_VALUE_CONFLICT", message: "刻度數字有兩種讀法。", box: { left: 40, top: 40, right: 120, bottom: 90 } },
+    { code: "NOT_TWO_LINES", message: "圖上不是剛好兩條直線。", box: null },
+  ] });
+  await page.getByLabel("上傳函數圖").setInputFiles(chart);
+  await expect(page.getByRole("heading", { name: "這張圖還不能出題" })).toBeVisible();
+  await expect.poll(() => page.getByAltText("剛上傳的圖").evaluate(image => (image as HTMLImageElement).naturalWidth)).toBe(880);
+  await expect(page.getByRole("listitem").filter({ hasText: "刻度數字有兩種讀法。" })).toBeVisible();
+  await expect(page.getByLabel("題目")).toHaveValue("0");
+  await page.screenshot({ path: test.info().outputPath("doubt.png") });
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations.map(item => item.id)).toEqual([]);
+  await page.getByRole("button", { name: "回到練習" }).click();
+  await expect(page.getByRole("application")).toBeVisible();
+});
+
+test("繩子圖板讀不出來時說明原因，原本的題目不變", async ({ page }) => {
+  await reply(page, "board", { error: { code: "ROPE_NOT_FOUND", message: "找不到兩條繩子，請重拍。", request_id: "x", retryable: false } }, 422);
+  await page.getByLabel("拍繩子圖板").setInputFiles(chart);
+  await expect(page.getByText("找不到兩條繩子，請重拍。")).toBeVisible();
+  await expect(page.getByLabel("題目")).toHaveValue("0");
+});

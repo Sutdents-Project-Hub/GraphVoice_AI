@@ -8,6 +8,8 @@ export type CoachEvent = {
   kind: "tone" | "say" | "ask" | "restart" | "handoff" | "correct" | "incorrect";
   say?: string;
   tone?: { hz: number; pan: number };
+  // The answers `answer()` accepts for this question.
+  choices?: ("a" | "b" | "same")[];
   why: string;
 };
 export type CoachReport = {
@@ -203,7 +205,7 @@ export function createCoach(lesson: Lesson, options: CoachOptions = {}) {
   function ask(end: "left" | "right" | "here", why: string): CoachEvent {
     const say = end === "here" ? "先停一下。你現在摸的是哪條線？"
       : `摸兩條線的${end === "left" ? "左" : "右"}端。哪條線比較高？`;
-    return { t: now, kind: "ask", say, why };
+    return { t: now, kind: "ask", say, choices: end === "here" ? ["a", "b"] : ["a", "b", "same"], why };
   }
 
   function intervene(trouble: Trouble, p: SheetPoint): CoachEvent[] {

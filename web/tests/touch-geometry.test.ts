@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { SHEET, type SheetPoint } from "../lib/lesson";
 import { calibrate, distance, smooth, updatePlane } from "../lib/touch-geometry";
-import { selectHand } from "../lib/hand-tracker";
+import { hold, selectHand } from "../lib/hand-tracker";
 
 function camera({ x, y }: SheetPoint) {
   const z = 1 + 0.0008 * x - 0.0004 * y;
@@ -68,5 +68,11 @@ test("lock after a continuous second, preserve identity across ordering and loss
   expect(state?.locked).toBe(true);
   expect(selectHand(state, [teacher, hand(51)], 1050)?.hand.tip.x).toBe(51);
   expect(selectHand(state, [teacher], 1100)?.seen).toBe(1000);
-  expect(selectHand(state, [teacher], 1251)).toBeNull();
+  // A short loss keeps the identity: the same finger resumes nearby, the teacher never takes over.
+  expect(selectHand(state, [teacher], 1251)?.seen).toBe(1000);
+  expect(selectHand(state, [teacher, hand(60)], 4000)).toMatchObject({ locked: true, seen: 4000, hand: hand(60) });
+  expect(selectHand(state, [hand(120)], 1200)?.seen).toBe(1000);
+  expect(selectHand(state, [hand(120)], 1300)?.hand.tip.x).toBe(120);
+  expect(selectHand(state, [teacher, hand(120)], 1300)?.seen).toBe(1000);
+  expect(selectHand(state, [teacher], 1001 + hold)).toBeNull();
 });

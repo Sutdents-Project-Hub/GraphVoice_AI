@@ -1,5 +1,6 @@
 import { getSessionId } from "./session";
 import { desktopWav } from "./desktop-audio";
+import type { Lesson } from "./lesson";
 import type { components } from "./openapi";
 
 export type SceneResponse = components["schemas"]["SceneResponse"];
@@ -224,6 +225,37 @@ export async function createScene(file: File | Blob, filename: string, signal?: 
   form.append("image", file, filename);
   const response = await request<Response>("/v1/scenes", { method: "POST", body: form, signal, useProvider, selection });
   return hosted ? remember(response, file, signal) : response.json();
+}
+
+export type TouchProblem = {
+  code: string;
+  message: string;
+  box: { left: number; top: number; right: number; bottom: number } | null;
+};
+export type TouchReading = {
+  status: "ready" | "needs_teacher";
+  lesson?: Lesson;
+  sheet_svg?: string;
+  problems: TouchProblem[];
+};
+
+/** Also returns the picture that was sent, because problem boxes are in its pixels. */
+export async function readTouchImage(file: File, signal?: AbortSignal): Promise<{ reading: TouchReading; image: Blob }> {
+  const image = hosted ? await fitUpload(file, signal) : file;
+  const form = new FormData();
+  form.append("image", image, file.name);
+  const response = await request<Response>("/v1/touch/read", { method: "POST", body: form, signal });
+  return { reading: await response.json(), image };
+}
+
+/** Two ropes laid on a marked board. The axes come from the sheet under them. */
+export async function readTouchBoard(file: File, axes: Pick<Lesson, "x" | "y">, signal?: AbortSignal): Promise<{ lesson: Lesson; spoken_summary: string }> {
+  const form = new FormData();
+  form.append("image", hosted ? await fitUpload(file, signal) : file, file.name);
+  form.append("x_axis", JSON.stringify(axes.x));
+  form.append("y_axis", JSON.stringify(axes.y));
+  const response = await request<Response>("/v1/touch/board", { method: "POST", body: form, signal });
+  return response.json();
 }
 
 export async function readScene(id: string, signal?: AbortSignal): Promise<unknown> {
