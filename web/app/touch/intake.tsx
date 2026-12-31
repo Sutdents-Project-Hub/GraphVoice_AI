@@ -23,7 +23,10 @@ export function Intake({ disabled, busy, onBusy, onMade, onDoubt }: {
 }) {
   const [error, setError] = useState("");
   const work = useRef<AbortController | null>(null);
-  useEffect(() => () => work.current?.abort(), []);
+  useEffect(() => () => {
+    work.current?.abort();
+    onBusy(false);
+  }, [onBusy]);
 
   async function take(input: HTMLInputElement, kind: "graph" | "ropes") {
     const file = input.files?.[0];

@@ -270,4 +270,7 @@ test("停止練習或離開頁面就關掉鏡頭", async ({ page }) => {
   await page.getByRole("link", { name: "GraphVoice" }).click();
   await expect(page).not.toHaveURL(/touch/);
   expect(await cameras(page)).toEqual(["ended", "ended"]);
+  // Next keeps the page alive in the background; coming back must not show a practice that is no longer running.
+  await page.goBack();
+  await expect(page.getByRole("button", { name: "開始練習" })).toBeVisible();
 });

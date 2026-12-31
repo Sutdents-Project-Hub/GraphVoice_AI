@@ -122,6 +122,11 @@ export default function Practice() {
     return () => {
       halt();
       voice.current?.stop();
+      // Next keeps a page's state after leaving it; the practice itself is over.
+      asked.current = null;
+      setQuestion(null);
+      setCaption("");
+      setPhase(now => now === "practicing" ? "ready" : now);
     };
   }, [halt]);
 
