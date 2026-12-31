@@ -17,6 +17,7 @@ WORKDIR /srv/web
 COPY --from=build --chown=node:node /srv/web/package.json ./
 COPY --from=build --chown=node:node /srv/web/node_modules ./node_modules
 COPY --from=build --chown=node:node /srv/web/.next ./.next
+COPY --from=build --chown=node:node /srv/web/public ./public
 COPY --from=build --chown=node:node /srv/web/next.config.ts ./
 USER node
 EXPOSE 3215

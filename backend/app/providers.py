@@ -26,6 +26,7 @@ import httpx
 from PIL import Image
 from pydantic import Field, FiniteFloat
 
+from .redraw import Reading
 from .schemas import Box, Capabilities, IntentReading, Model, Scene, Transcript
 
 PROMPTS = Path(__file__).resolve().parents[1] / "prompts"
@@ -370,6 +371,10 @@ class Providers:
             if any(t.pixel >= limit or (t.value is not None and not t.raw_text) for t in ticks):
                 raise ProviderUnavailable("候選刻度缺少原文或超出影像範圍。")
         return result.model_dump()
+
+    def locate(self, image: bytes) -> Reading:
+        """Positions only. `redraw.verify` measures everything again before any number is used."""
+        return Reading.model_validate(self._json("reader", {"task": "locate only"}, Reading, image))
 
     def parse_intent(self, question: str, scene: Scene, context: dict | None = None) -> IntentReading:
         if not 1 <= len(question) <= 280 or scene.quality.status != "ready":

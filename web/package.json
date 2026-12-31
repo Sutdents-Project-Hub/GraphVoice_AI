@@ -13,6 +13,7 @@
     "generate:api": "cd ../backend && .venv/bin/python -c 'import json; from app.main import app; print(json.dumps(app.openapi()))' > ../web/openapi.json && cd ../web && ./node_modules/.bin/openapi-typescript openapi.json -o lib/openapi.ts && rm openapi.json"
   },
   "dependencies": {
+    "@mediapipe/tasks-vision": "0.10.22-rc.20250304",
     "next": "16.4.6",
     "react": "19.3.0",
     "react-dom": "19.3.0"

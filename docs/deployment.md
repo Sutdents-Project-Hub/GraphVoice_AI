@@ -34,7 +34,7 @@ Services、Container Runtime 官方均列全方案 Beta。這兩項功能本身�
 | `GRAPHVOICE_TTS_MODEL` | 選用，預設 [gpt-4o-mini-tts](https://developers.openai.com/api/docs/guides/text-to-speech)，使用 coral、台灣國語指示與 WAV。 |
 | `GRAPHVOICE_OPENAI_MODEL`、`GRAPHVOICE_OPENAI_REASONING_EFFORT` | 選用，預設 gpt-5.4-mini、推理強度 low。只透過 [Responses 結構化輸出](https://developers.openai.com/api/docs/guides/structured-outputs)解析候選意圖。 |
 
-[OpenAI 停用公告](https://developers.openai.com/api/docs/deprecations)列出既有朗讀模型預定於 2027-01-06 停用。若跨期使用，須先驗證替代模型及音訊協定。Realtime API 需另行調整介接。
+[OpenAI 停用公告](https://developers.openai.com/api/docs/deprecations)列出既有朗讀模型預定於 2027-01-06 停用。若跨期使用，須先驗證替代模型及音訊協定。停用後雲端朗讀會回 503，網頁改用裝置上的繁中語音，裝置沒有該語音時只留文字答案。Realtime API 需另行調整介接。
 
 不要在 Vercel 設定本機或桌面旗標。離線開發沿用 `app.main:app`，在 web 目錄以 `GRAPHVOICE_LOCAL_DEV=1 pnpm dev` 啟動。若使用本機正式建置，建置與啟動均須帶此旗標。本機 Web Dockerfile 已內設此旗標，只適用 loopback。雲端後端無開發旁路。
 
@@ -66,6 +66,14 @@ Next.js 頁面與 FastAPI 請求通過驗證且剩餘時間少於登入有效期
 - **真實 OpenAI**：讀圖約 3 秒；「兩條上升的直線」交點約 (0.85, 0.46)，「藍紫線與橘線」交點約 (1.77, −0.61)、x=1.5 時線 A 約 −0.44、追問「另一條呢？」線 B 約 −0.73，六個範例問題均有答案；「刻度不足」範例拒答並要求教師核對；無關問題回覆支援範圍。朗讀回 200 `audio/wav`（約 5.6 秒）。以 macOS 合成語音當模擬麥克風錄音，轉寫後帶入問題欄可正確回答。
 - **修正**：同一段錄音曾被轉成簡體（「线A」），問句解析只認繁體線名。轉寫結果改經 `traditional_glyphs` 換成繁體常用字形，部署後同段錄音連續 3 次均為繁體。
 - **後續修正**：問句可用顏色指線（「橘線」「藍紫線」「藍色那條」），只在剛好一條線色相符合時採用，見[產品規格](product-spec.md)。按「換一張圖」清除時曾出現一次「無法確認分析服務是否也已刪除暫存」提示（重試 4 次未重現）；網頁版伺服器不保存圖表，已改為網頁版不顯示此提示，本機與桌面版照舊。
+
+## 摸圖練習發布前檢查（2026-12-31）
+
+由 Claude（AI）執行，非人工驗收。
+
+- **Preview**：提交 f56b873 建置成功。未登入時 `/`、`/touch`、`/sheets/cross.svg` 回 307 至 `/unlock`，`/api/v1/examples` 回 401。未用真實密碼登入 Preview。
+- **登入後流程**：在本機以臨時密碼組合正式建置的 Next.js、`app.cloud:app` 與 HTTPS 同源入口。Chrome 以合成影片當鏡頭，從首頁走到答對。上傳內建範例圖後可開始練習並取得凸線圖，非圖板的照片回 422 並說明原因。瀏覽器只連同源網址，手部模型也由本站提供。
+- **尚未驗證**：真實鏡頭、手機、正式網址登入後的摸圖流程，以及真人使用。
 
 ## 回復版本（尚未驗證）
 

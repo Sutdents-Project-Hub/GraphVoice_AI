@@ -319,3 +319,16 @@ def test_openai_wire_contract_and_signed_speech(client, monkeypatch):
     assert inferred["values"] == answer["result"]["values"] and inferred["status"] == "answered"
     assert calls == ["/v1/audio/transcriptions"] * 2 + ["/v1/audio/speech", "/v1/responses"]
     assert not cloud.providers.usage
+
+
+def test_touch_needs_a_login_and_never_calls_a_model(client):
+    image = {"image": ("a.png", main.example_png("crossing"), "image/png")}
+    axes = {"x_axis": '{"min":0,"max":6,"tick":1}', "y_axis": '{"min":0,"max":4,"tick":1}'}
+    assert client.post("/api/v1/touch/read", files=image).status_code == 401
+    assert client.post("/api/v1/touch/board", files=image, data=axes).status_code == 401
+    login(client)
+    # The fixture fails on any outgoing request, so this also proves the picture stays here.
+    body = client.post("/api/v1/touch/read", files=image, headers={"X-GraphVoice-Use-Provider": "true"}).json()
+    assert body["status"] == "ready" and body["sheet_svg"].startswith("<svg")
+    refused = client.post("/api/v1/touch/board", files=image, data=axes)
+    assert (refused.status_code, refused.json()["error"]["code"]) == (422, "MARKERS_INSUFFICIENT")

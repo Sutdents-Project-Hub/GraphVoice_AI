@@ -61,10 +61,20 @@ GRAPHVOICE_LOCAL_DEV=1 GRAPHVOICE_TEST_PORT=3298 NEXT_PUBLIC_API_BASE_URL=http:/
 
 在安裝完成的 Mac 建置後由根目錄啟動 `./開啟展示.command --serve`，另在 web 執行 `GRAPHVOICE_LOCAL_DEV=1 GRAPHVOICE_TEST_DEMO=1 pnpm test:e2e`。此模式使用已啟動的 3216 和 8101。用 localhost:3216 開啟時會先導向 127.0.0.1。只有 `http://127.0.0.1:3216` 這個來源固定連到本機 8101，其他來源沿用 NEXT_PUBLIC_API_BASE_URL 或 8100。一般測試預設仍用 3215。
 
-本機網頁與桌面版使用本機 Whisper，重錄後須重新勾選確認。朗讀優先使用系統語音，無法播放時尋找瀏覽器本機繁中語音。雲端網頁版使用 OpenAI，停止錄音後由使用者按「確認並轉成文字」送出，不需另勾選。清空逐字稿可留在原欄位重打。拒答時圖名連結原因，聽圖載入失敗可從同一標題重試。詳見[操作驗收](../docs/operation-test-log.md#12-月-15-日整合驗收)。
+本機網頁與桌面版使用本機 Whisper，重錄後須重新勾選確認。朗讀優先使用系統語音，無法播放時尋找瀏覽器本機繁中語音。雲端網頁版使用 OpenAI，朗讀失敗時改用裝置上的繁中語音，停止錄音後由使用者按「確認並轉成文字」送出，不需另勾選。清空逐字稿可留在原欄位重打。拒答時圖名連結原因，聽圖載入失敗可從同一標題重試。詳見[操作驗收](../docs/operation-test-log.md#12-月-15-日整合驗收)。
 
 ## 桌面工作台
 
 `NEXT_PUBLIC_GRAPHVOICE_DESKTOP=1 pnpm build` 會靜態匯出至 `out/`，配合[桌面入口](../backend/desktop/launch.py)以相同來源請求 API。不要將金鑰放在任何 `NEXT_PUBLIC_*` 變數。一般版請移除這個開關後重新建置再啟動。桌面版確認錄音後以 OfflineAudioContext 轉 16 kHz 單聲道 PCM16 WAV，朗讀只選本機繁中語音。
 
 `session_openai` 能力與本機網址檢查皆通過，才呈現「OpenAI 設定（選用）」。分頁只保留隨機識別碼、設定代號與額度狀態。圖片、意圖分別逐次同意。操作與限制見[桌面指南](../docs/desktop.md)。
+
+## 摸圖練習頁
+
+`/touch` 的測試在 `e2e/touch.spec.ts`。`e2e/touch-read.spec.ts` 需要本機後端。鏡頭流程用合成影片代替真人，影片產生方式見[說明](../backend/research/finger_video/README.md)：
+
+```bash
+GRAPHVOICE_LOCAL_DEV=1 GRAPHVOICE_HAND_VIDEO=/path/clip.mjpeg pnpm exec playwright test e2e/touch-camera.spec.ts
+```
+
+沒有指定影片時，這項測試會略過。

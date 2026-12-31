@@ -184,6 +184,10 @@ button:disabled {
 .intake-main { padding: var(--card-padding); }
 .intake-content > p { margin-top: 8px; max-width: 44em; color: var(--text-2); }
 .intake-content > .microcopy { color: var(--text-3); }
+.touch-entry { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; margin-bottom: 20px; padding: var(--card-padding); }
+.touch-entry > div { flex: 1 1 320px; }
+.touch-entry p { margin-top: 6px; }
+.touch-entry a { min-height: 48px; text-decoration: none; }
 .upload-button { position: relative; margin-top: 16px; min-height: 48px; cursor: pointer; }
 .upload-button input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .upload-button:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }

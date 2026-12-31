@@ -2,6 +2,7 @@
 
 import { ChangeEvent, FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { Icon } from "./icons";
 import { localTaiwanVoice } from "./voice-check";
 import { FirstRun, OpenAIPanel, useSessionOpenAI } from "./openai-settings";
@@ -290,7 +291,7 @@ export default function Workbench() {
     playerRef.current = undefined;
     if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
     audioUrlRef.current = undefined;
-    if (!hosted && typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
+    if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
     setSpeakingId("");
     setAudioBusy(current => current === "playing" ? "" : current);
     setAudioMessage(message => /^(正在朗讀答案|使用此瀏覽器提供的本機)/.test(message) ? "" : message);
@@ -351,6 +352,8 @@ export default function Workbench() {
       window.location.replace(demo.href);
       return;
     }
+    // Chrome loads voices lazily; ask early so a failed cloud reading can fall back at once.
+    window.speechSynthesis?.getVoices();
     const controller = new AbortController();
     const capabilitiesRequest = getCapabilities(controller.signal).then(caps => {
       if (!controller.signal.aborted) setCapabilities(caps);
@@ -375,7 +378,7 @@ export default function Workbench() {
       playerRef.current = undefined;
       if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
       audioUrlRef.current = undefined;
-      if (!hosted && "speechSynthesis" in window) window.speechSynthesis.cancel();
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
       window.clearInterval(recordTimerRef.current);
       if (recorderRef.current && recorderRef.current.state !== "inactive") {
         recorderRef.current.ondataavailable = null;
@@ -825,10 +828,6 @@ export default function Workbench() {
 
   function fallbackSpeech(value: string, id: string) {
     stopAudio();
-    if (hosted) {
-      setAudioMessage("朗讀暫時無法使用，請閱讀文字答案或使用螢幕閱讀器。");
-      return;
-    }
     if (!("speechSynthesis" in window)) {
       setAudioBusy("");
       setAudioMessage("此瀏覽器沒有可用的語音合成；答案文字仍可閱讀。");
@@ -1053,6 +1052,16 @@ export default function Workbench() {
       <main id="main-content" className="workspace" tabIndex={-1}>
         <h1 id="page-title" ref={title} tabIndex={-1} className={scene ? "visually-hidden" : "work-title"}>聽見走勢，<span>問出交點</span></h1>
         {sessionAvailable && <OpenAIPanel settings={openAI} />}
+
+        {!scene && (
+          <section className="intake-card touch-entry" aria-labelledby="touch-title">
+            <div>
+              <h2 id="touch-title">用手摸圖，自己找到交點</h2>
+              <p>把圖印成凸線圖，讓鏡頭看著手指。摸偏了會換一種方式提示，不會先說答案。</p>
+            </div>
+            <Link className="primary-button" href="/touch">開始摸圖練習<Icon name="right" /></Link>
+          </section>
+        )}
 
         {!scene && (
           <section className="intake-card" aria-labelledby="choose-title">
