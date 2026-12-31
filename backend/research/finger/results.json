@@ -1,0 +1,1039 @@
+{
+  "generated_at_utc": "2026-12-31T07:03:43.072199+00:00",
+  "seed": 20261231,
+  "n_scenes": 400,
+  "synthetic_disclaimer": "本評測為將公開真手影像去背後、於相機畫面空間合成至 A4 圖紙的模擬實驗，缺乏真實手指觸壓、桌面陰影、手指自遮擋、鏡頭畸變與高度景深視差，不可取代真人視障學生實測。",
+  "runtime": {
+    "eval_seconds": 36.98,
+    "total_seconds": 37.72,
+    "camera_resolution": [
+      1280,
+      960
+    ],
+    "sheet_px_per_mm": 6.0,
+    "min_markers_for_homography": 2,
+    "mediapipe_version": "1.5.0",
+    "opencv_version": "5.1.0",
+    "numpy_version": "2.6.0"
+  },
+  "sources": {
+    "dataset": {
+      "name": "FreiHAND v2 evaluation set",
+      "origin": "University of Freiburg (Germany) & Adobe Research (USA)",
+      "project_url": "https://lmb.informatik.uni-freiburg.de/projects/freihand/",
+      "download_url": "https://lmb.informatik.uni-freiburg.de/data/freihand/FreiHAND_pub_v2_eval.zip",
+      "license": "Research purposes only; no commercial use; citation required (Zimmermann et al., ICCV 2019)",
+      "annotation_method": "Multi-view markerless capture + human-in-the-loop MANO optimization (non-MediaPipe)"
+    },
+    "model": {
+      "name": "MediaPipe Hand Landmarker (float16/1)",
+      "origin": "Google LLC (USA)",
+      "download_url": "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
+      "license": "Apache-2.0",
+      "sha256": "fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1"
+    }
+  },
+  "sheet": {
+    "width_mm": 297.0,
+    "height_mm": 210.0,
+    "plot_mm": {
+      "left": 42.0,
+      "top": 28.0,
+      "width": 210.0,
+      "height": 140.0
+    },
+    "marker_size_mm": 16.0,
+    "marker_count": 8,
+    "aruco_dict": "DICT_4X4_50"
+  },
+  "threshold": {
+    "target_p95_mm": 5.0,
+    "measured_e2e_p95_mm": 118.521,
+    "measured_single_hand_p95_mm": 48.795,
+    "measured_detector_only_p95_mm": 118.485,
+    "measured_homography_only_p95_mm": 0.27,
+    "pass": false,
+    "margin_mm": -113.521
+  },
+  "overall_oracle_hand": {
+    "n": 400,
+    "hand_detect_rate": 0.7,
+    "homography_ok_rate": 0.9975,
+    "e2e_rate": 0.6975,
+    "total_error": {
+      "n": 279,
+      "median_mm": 10.961,
+      "mean_mm": 25.904,
+      "p95_mm": 118.521,
+      "max_mm": 195.801
+    },
+    "detector_error": {
+      "n": 280,
+      "median_mm": 11.064,
+      "mean_mm": 25.891,
+      "p95_mm": 118.485,
+      "max_mm": 195.882
+    },
+    "homography_error": {
+      "n": 399,
+      "median_mm": 0.122,
+      "mean_mm": 0.145,
+      "p95_mm": 0.27,
+      "max_mm": 1.325
+    }
+  },
+  "overall_naive_hand0": {
+    "n": 400,
+    "hand_detect_rate": 0.7,
+    "homography_ok_rate": 0.9975,
+    "e2e_rate": 0.6975,
+    "total_error": {
+      "n": 279,
+      "median_mm": 11.453,
+      "mean_mm": 28.245,
+      "p95_mm": 128.148,
+      "max_mm": 195.801
+    },
+    "detector_error": {
+      "n": 280,
+      "median_mm": 11.603,
+      "mean_mm": 28.222,
+      "p95_mm": 127.949,
+      "max_mm": 195.882
+    },
+    "homography_error": {
+      "n": 399,
+      "median_mm": 0.122,
+      "mean_mm": 0.145,
+      "p95_mm": 0.27,
+      "max_mm": 1.325
+    }
+  },
+  "homography_grid_rmse_mm": {
+    "n": 399,
+    "median_mm": 0.123,
+    "mean_mm": 0.157,
+    "p95_mm": 0.3,
+    "max_mm": 1.735
+  },
+  "breakdown": {
+    "by_angle": {
+      "upright_0_45": {
+        "n": 85,
+        "hand_detect_rate": 0.6824,
+        "homography_ok_rate": 1.0,
+        "e2e_rate": 0.6824,
+        "total_error": {
+          "n": 58,
+          "median_mm": 9.521,
+          "mean_mm": 29.943,
+          "p95_mm": 131.401,
+          "max_mm": 166.086
+        },
+        "detector_error": {
+          "n": 58,
+          "median_mm": 9.575,
+          "mean_mm": 29.901,
+          "p95_mm": 131.457,
+          "max_mm": 165.975
+        },
+        "homography_error": {
+          "n": 85,
+          "median_mm": 0.122,
+          "mean_mm": 0.141,
+          "p95_mm": 0.208,
+          "max_mm": 1.096
+        }
+      },
+      "side_45_135": {
+        "n": 192,
+        "hand_detect_rate": 0.6875,
+        "homography_ok_rate": 0.9948,
+        "e2e_rate": 0.6823,
+        "total_error": {
+          "n": 131,
+          "median_mm": 12.329,
+          "mean_mm": 27.726,
+          "p95_mm": 120.326,
+          "max_mm": 195.801
+        },
+        "detector_error": {
+          "n": 132,
+          "median_mm": 12.291,
+          "mean_mm": 27.697,
+          "p95_mm": 120.231,
+          "max_mm": 195.882
+        },
+        "homography_error": {
+          "n": 191,
+          "median_mm": 0.122,
+          "mean_mm": 0.153,
+          "p95_mm": 0.316,
+          "max_mm": 1.325
+        }
+      },
+      "inverted_135_180": {
+        "n": 123,
+        "hand_detect_rate": 0.7317,
+        "homography_ok_rate": 1.0,
+        "e2e_rate": 0.7317,
+        "total_error": {
+          "n": 90,
+          "median_mm": 11.543,
+          "mean_mm": 20.649,
+          "p95_mm": 79.993,
+          "max_mm": 165.086
+        },
+        "detector_error": {
+          "n": 90,
+          "median_mm": 11.493,
+          "mean_mm": 20.658,
+          "p95_mm": 79.984,
+          "max_mm": 165.175
+        },
+        "homography_error": {
+          "n": 123,
+          "median_mm": 0.122,
+          "mean_mm": 0.134,
+          "p95_mm": 0.195,
+          "max_mm": 0.894
+        }
+      }
+    },
+    "by_lighting": {
+      "low": {
+        "n": 95,
+        "hand_detect_rate": 0.6632,
+        "homography_ok_rate": 1.0,
+        "e2e_rate": 0.6632,
+        "total_error": {
+          "n": 63,
+          "median_mm": 8.618,
+          "mean_mm": 25.239,
+          "p95_mm": 93.571,
+          "max_mm": 195.801
+        },
+        "detector_error": {
+          "n": 63,
+          "median_mm": 8.747,
+          "mean_mm": 25.227,
+          "p95_mm": 93.629,
+          "max_mm": 195.882
+        },
+        "homography_error": {
+          "n": 95,
+          "median_mm": 0.123,
+          "mean_mm": 0.136,
+          "p95_mm": 0.226,
+          "max_mm": 0.716
+        }
+      },
+      "normal": {
+        "n": 191,
+        "hand_detect_rate": 0.6859,
+        "homography_ok_rate": 1.0,
+        "e2e_rate": 0.6859,
+        "total_error": {
+          "n": 131,
+          "median_mm": 11.453,
+          "mean_mm": 23.679,
+          "p95_mm": 113.359,
+          "max_mm": 149.937
+        },
+        "detector_error": {
+          "n": 131,
+          "median_mm": 11.446,
+          "mean_mm": 23.667,
+          "p95_mm": 113.294,
+          "max_mm": 149.893
+        },
+        "homography_error": {
+          "n": 191,
+          "median_mm": 0.123,
+          "mean_mm": 0.149,
+          "p95_mm": 0.269,
+          "max_mm": 1.325
+        }
+      },
+      "bright": {
+        "n": 114,
+        "hand_detect_rate": 0.7544,
+        "homography_ok_rate": 0.9912,
+        "e2e_rate": 0.7456,
+        "total_error": {
+          "n": 85,
+          "median_mm": 13.168,
+          "mean_mm": 29.827,
+          "p95_mm": 127.782,
+          "max_mm": 166.086
+        },
+        "detector_error": {
+          "n": 86,
+          "median_mm": 13.648,
+          "mean_mm": 29.765,
+          "p95_mm": 127.548,
+          "max_mm": 165.975
+        },
+        "homography_error": {
+          "n": 113,
+          "median_mm": 0.114,
+          "mean_mm": 0.144,
+          "p95_mm": 0.266,
+          "max_mm": 1.04
+        }
+      }
+    },
+    "by_glare": {
+      "False": {
+        "n": 300,
+        "hand_detect_rate": 0.7033,
+        "homography_ok_rate": 0.9967,
+        "e2e_rate": 0.7,
+        "total_error": {
+          "n": 210,
+          "median_mm": 10.647,
+          "mean_mm": 27.021,
+          "p95_mm": 124.606,
+          "max_mm": 195.801
+        },
+        "detector_error": {
+          "n": 211,
+          "median_mm": 10.632,
+          "mean_mm": 27.004,
+          "p95_mm": 124.457,
+          "max_mm": 195.882
+        },
+        "homography_error": {
+          "n": 299,
+          "median_mm": 0.122,
+          "mean_mm": 0.149,
+          "p95_mm": 0.306,
+          "max_mm": 1.325
+        }
+      },
+      "True": {
+        "n": 100,
+        "hand_detect_rate": 0.69,
+        "homography_ok_rate": 1.0,
+        "e2e_rate": 0.69,
+        "total_error": {
+          "n": 69,
+          "median_mm": 11.862,
+          "mean_mm": 22.504,
+          "p95_mm": 83.866,
+          "max_mm": 139.172
+        },
+        "detector_error": {
+          "n": 69,
+          "median_mm": 11.854,
+          "mean_mm": 22.486,
+          "p95_mm": 83.894,
+          "max_mm": 139.156
+        },
+        "homography_error": {
+          "n": 100,
+          "median_mm": 0.118,
+          "mean_mm": 0.132,
+          "p95_mm": 0.218,
+          "max_mm": 0.894
+        }
+      }
+    },
+    "by_tilt": {
+      "tilt_low": {
+        "n": 206,
+        "hand_detect_rate": 0.733,
+        "homography_ok_rate": 1.0,
+        "e2e_rate": 0.733,
+        "total_error": {
+          "n": 151,
+          "median_mm": 11.347,
+          "mean_mm": 25.031,
+          "p95_mm": 113.894,
+          "max_mm": 135.425
+        },
+        "detector_error": {
+          "n": 151,
+          "median_mm": 11.226,
+          "mean_mm": 25.001,
+          "p95_mm": 113.93,
+          "max_mm": 135.314
+        },
+        "homography_error": {
+          "n": 206,
+          "median_mm": 0.122,
+          "mean_mm": 0.144,
+          "p95_mm": 0.26,
+          "max_mm": 1.096
+        }
+      },
+      "tilt_mid": {
+        "n": 119,
+        "hand_detect_rate": 0.6387,
+        "homography_ok_rate": 1.0,
+        "e2e_rate": 0.6387,
+        "total_error": {
+          "n": 76,
+          "median_mm": 11.597,
+          "mean_mm": 27.203,
+          "p95_mm": 117.885,
+          "max_mm": 195.801
+        },
+        "detector_error": {
+          "n": 76,
+          "median_mm": 11.639,
+          "mean_mm": 27.216,
+          "p95_mm": 117.787,
+          "max_mm": 195.882
+        },
+        "homography_error": {
+          "n": 119,
+          "median_mm": 0.118,
+          "mean_mm": 0.129,
+          "p95_mm": 0.21,
+          "max_mm": 0.484
+        }
+      },
+      "tilt_high": {
+        "n": 75,
+        "hand_detect_rate": 0.7067,
+        "homography_ok_rate": 0.9867,
+        "e2e_rate": 0.6933,
+        "total_error": {
+          "n": 52,
+          "median_mm": 9.728,
+          "mean_mm": 26.543,
+          "p95_mm": 127.706,
+          "max_mm": 166.086
+        },
+        "detector_error": {
+          "n": 53,
+          "median_mm": 9.697,
+          "mean_mm": 26.526,
+          "p95_mm": 126.695,
+          "max_mm": 165.975
+        },
+        "homography_error": {
+          "n": 74,
+          "median_mm": 0.127,
+          "mean_mm": 0.17,
+          "p95_mm": 0.375,
+          "max_mm": 1.325
+        }
+      }
+    },
+    "by_blur_k": {
+      "0": {
+        "n": 215,
+        "hand_detect_rate": 0.7163,
+        "homography_ok_rate": 0.9953,
+        "e2e_rate": 0.7116,
+        "total_error": {
+          "n": 153,
+          "median_mm": 10.409,
+          "mean_mm": 25.01,
+          "p95_mm": 105.127,
+          "max_mm": 195.801
+        },
+        "detector_error": {
+          "n": 154,
+          "median_mm": 10.56,
+          "mean_mm": 25.013,
+          "p95_mm": 104.854,
+          "max_mm": 195.882
+        },
+        "homography_error": {
+          "n": 214,
+          "median_mm": 0.122,
+          "mean_mm": 0.134,
+          "p95_mm": 0.214,
+          "max_mm": 1.096
+        }
+      },
+      "3": {
+        "n": 127,
+        "hand_detect_rate": 0.6614,
+        "homography_ok_rate": 1.0,
+        "e2e_rate": 0.6614,
+        "total_error": {
+          "n": 84,
+          "median_mm": 12.124,
+          "mean_mm": 28.983,
+          "p95_mm": 127.243,
+          "max_mm": 166.086
+        },
+        "detector_error": {
+          "n": 84,
+          "median_mm": 12.099,
+          "mean_mm": 28.955,
+          "p95_mm": 127.105,
+          "max_mm": 165.975
+        },
+        "homography_error": {
+          "n": 127,
+          "median_mm": 0.123,
+          "mean_mm": 0.155,
+          "p95_mm": 0.371,
+          "max_mm": 1.04
+        }
+      },
+      "5": {
+        "n": 58,
+        "hand_detect_rate": 0.7241,
+        "homography_ok_rate": 1.0,
+        "e2e_rate": 0.7241,
+        "total_error": {
+          "n": 42,
+          "median_mm": 12.329,
+          "mean_mm": 23.004,
+          "p95_mm": 77.675,
+          "max_mm": 149.937
+        },
+        "detector_error": {
+          "n": 42,
+          "median_mm": 12.082,
+          "mean_mm": 22.981,
+          "p95_mm": 77.666,
+          "max_mm": 149.893
+        },
+        "homography_error": {
+          "n": 58,
+          "median_mm": 0.118,
+          "mean_mm": 0.16,
+          "p95_mm": 0.346,
+          "max_mm": 1.325
+        }
+      }
+    },
+    "by_occluded_target": {
+      "0": {
+        "n": 199,
+        "hand_detect_rate": 0.7035,
+        "homography_ok_rate": 1.0,
+        "e2e_rate": 0.7035,
+        "total_error": {
+          "n": 140,
+          "median_mm": 12.39,
+          "mean_mm": 26.122,
+          "p95_mm": 113.872,
+          "max_mm": 195.801
+        },
+        "detector_error": {
+          "n": 140,
+          "median_mm": 12.378,
+          "mean_mm": 26.125,
+          "p95_mm": 113.76,
+          "max_mm": 195.882
+        },
+        "homography_error": {
+          "n": 199,
+          "median_mm": 0.119,
+          "mean_mm": 0.12,
+          "p95_mm": 0.154,
+          "max_mm": 0.326
+        }
+      },
+      "1_2": {
+        "n": 119,
+        "hand_detect_rate": 0.6975,
+        "homography_ok_rate": 1.0,
+        "e2e_rate": 0.6975,
+        "total_error": {
+          "n": 83,
+          "median_mm": 9.891,
+          "mean_mm": 23.151,
+          "p95_mm": 108.091,
+          "max_mm": 166.086
+        },
+        "detector_error": {
+          "n": 83,
+          "median_mm": 9.721,
+          "mean_mm": 23.147,
+          "p95_mm": 108.212,
+          "max_mm": 165.975
+        },
+        "homography_error": {
+          "n": 119,
+          "median_mm": 0.121,
+          "mean_mm": 0.126,
+          "p95_mm": 0.186,
+          "max_mm": 0.435
+        }
+      },
+      "3_plus": {
+        "n": 82,
+        "hand_detect_rate": 0.6951,
+        "homography_ok_rate": 0.9878,
+        "e2e_rate": 0.6829,
+        "total_error": {
+          "n": 56,
+          "median_mm": 10.497,
+          "mean_mm": 29.44,
+          "p95_mm": 123.774,
+          "max_mm": 149.937
+        },
+        "detector_error": {
+          "n": 57,
+          "median_mm": 10.441,
+          "mean_mm": 29.312,
+          "p95_mm": 123.571,
+          "max_mm": 149.893
+        },
+        "homography_error": {
+          "n": 81,
+          "median_mm": 0.146,
+          "mean_mm": 0.231,
+          "p95_mm": 0.872,
+          "max_mm": 1.325
+        }
+      }
+    },
+    "by_markers_detected": {
+      "0_1_fail": {
+        "n": 1,
+        "hand_detect_rate": 1.0,
+        "homography_ok_rate": 0.0,
+        "e2e_rate": 0.0,
+        "total_error": {
+          "n": 0,
+          "median_mm": null,
+          "mean_mm": null,
+          "p95_mm": null,
+          "max_mm": null
+        },
+        "detector_error": {
+          "n": 1,
+          "median_mm": 25.088,
+          "mean_mm": 25.088,
+          "p95_mm": 25.088,
+          "max_mm": 25.088
+        },
+        "homography_error": {
+          "n": 0,
+          "median_mm": null,
+          "mean_mm": null,
+          "p95_mm": null,
+          "max_mm": null
+        }
+      },
+      "2_3": {
+        "n": 34,
+        "hand_detect_rate": 0.7059,
+        "homography_ok_rate": 1.0,
+        "e2e_rate": 0.7059,
+        "total_error": {
+          "n": 24,
+          "median_mm": 10.647,
+          "mean_mm": 29.964,
+          "p95_mm": 136.645,
+          "max_mm": 149.937
+        },
+        "detector_error": {
+          "n": 24,
+          "median_mm": 10.537,
+          "mean_mm": 29.867,
+          "p95_mm": 136.655,
+          "max_mm": 149.893
+        },
+        "homography_error": {
+          "n": 34,
+          "median_mm": 0.239,
+          "mean_mm": 0.341,
+          "p95_mm": 1.06,
+          "max_mm": 1.325
+        }
+      },
+      "4_5": {
+        "n": 93,
+        "hand_detect_rate": 0.6989,
+        "homography_ok_rate": 1.0,
+        "e2e_rate": 0.6989,
+        "total_error": {
+          "n": 65,
+          "median_mm": 11.792,
+          "mean_mm": 38.607,
+          "p95_mm": 126.546,
+          "max_mm": 166.086
+        },
+        "detector_error": {
+          "n": 65,
+          "median_mm": 11.76,
+          "mean_mm": 38.604,
+          "p95_mm": 126.401,
+          "max_mm": 165.975
+        },
+        "homography_error": {
+          "n": 93,
+          "median_mm": 0.126,
+          "mean_mm": 0.142,
+          "p95_mm": 0.231,
+          "max_mm": 0.716
+        }
+      },
+      "6_8": {
+        "n": 272,
+        "hand_detect_rate": 0.6985,
+        "homography_ok_rate": 1.0,
+        "e2e_rate": 0.6985,
+        "total_error": {
+          "n": 190,
+          "median_mm": 11.019,
+          "mean_mm": 21.046,
+          "p95_mm": 85.34,
+          "max_mm": 195.801
+        },
+        "detector_error": {
+          "n": 190,
+          "median_mm": 11.064,
+          "mean_mm": 21.044,
+          "p95_mm": 85.333,
+          "max_mm": 195.882
+        },
+        "homography_error": {
+          "n": 272,
+          "median_mm": 0.119,
+          "mean_mm": 0.121,
+          "p95_mm": 0.156,
+          "max_mm": 0.435
+        }
+      }
+    },
+    "by_hand_count": {
+      "single_hand": {
+        "n": 300,
+        "hand_detect_rate": 0.71,
+        "homography_ok_rate": 0.9967,
+        "e2e_rate": 0.7067,
+        "total_error": {
+          "n": 212,
+          "median_mm": 9.521,
+          "mean_mm": 14.614,
+          "p95_mm": 48.795,
+          "max_mm": 98.085
+        },
+        "detector_error": {
+          "n": 213,
+          "median_mm": 9.628,
+          "mean_mm": 14.652,
+          "p95_mm": 48.823,
+          "max_mm": 98.014
+        },
+        "homography_error": {
+          "n": 299,
+          "median_mm": 0.121,
+          "mean_mm": 0.134,
+          "p95_mm": 0.213,
+          "max_mm": 1.096
+        }
+      },
+      "two_hands_oracle": {
+        "n": 100,
+        "hand_detect_rate": 0.67,
+        "homography_ok_rate": 1.0,
+        "e2e_rate": 0.67,
+        "total_error": {
+          "n": 67,
+          "median_mm": 45.27,
+          "mean_mm": 61.63,
+          "p95_mm": 146.707,
+          "max_mm": 195.801
+        },
+        "detector_error": {
+          "n": 67,
+          "median_mm": 45.141,
+          "mean_mm": 61.621,
+          "p95_mm": 146.672,
+          "max_mm": 195.882
+        },
+        "homography_error": {
+          "n": 100,
+          "median_mm": 0.128,
+          "mean_mm": 0.177,
+          "p95_mm": 0.413,
+          "max_mm": 1.325
+        }
+      },
+      "two_hands_naive_hand0": {
+        "n": 100,
+        "hand_detect_rate": 0.67,
+        "homography_ok_rate": 1.0,
+        "e2e_rate": 0.67,
+        "total_error": {
+          "n": 67,
+          "median_mm": 76.749,
+          "mean_mm": 71.253,
+          "p95_mm": 165.786,
+          "max_mm": 195.801
+        },
+        "detector_error": {
+          "n": 67,
+          "median_mm": 76.802,
+          "mean_mm": 71.243,
+          "p95_mm": 165.735,
+          "max_mm": 195.882
+        },
+        "homography_error": {
+          "n": 100,
+          "median_mm": 0.128,
+          "mean_mm": 0.177,
+          "p95_mm": 0.413,
+          "max_mm": 1.325
+        }
+      },
+      "two_hands_both_detected_rate": 0.12,
+      "two_hands_oracle_wrong_hand_rate": 0.4179,
+      "two_hands_naive_hand0_wrong_hand_rate": 0.5075
+    },
+    "by_index_pose": {
+      "extended": {
+        "n": 334,
+        "hand_detect_rate": 0.7066,
+        "homography_ok_rate": 0.997,
+        "e2e_rate": 0.7036,
+        "total_error": {
+          "n": 235,
+          "median_mm": 11.1,
+          "mean_mm": 25.908,
+          "p95_mm": 115.793,
+          "max_mm": 195.801
+        },
+        "detector_error": {
+          "n": 236,
+          "median_mm": 11.166,
+          "mean_mm": 25.897,
+          "p95_mm": 115.688,
+          "max_mm": 195.882
+        },
+        "homography_error": {
+          "n": 333,
+          "median_mm": 0.122,
+          "mean_mm": 0.144,
+          "p95_mm": 0.272,
+          "max_mm": 1.325
+        }
+      },
+      "curled": {
+        "n": 66,
+        "hand_detect_rate": 0.6667,
+        "homography_ok_rate": 1.0,
+        "e2e_rate": 0.6667,
+        "total_error": {
+          "n": 44,
+          "median_mm": 9.736,
+          "mean_mm": 25.882,
+          "p95_mm": 124.545,
+          "max_mm": 139.172
+        },
+        "detector_error": {
+          "n": 44,
+          "median_mm": 9.819,
+          "mean_mm": 25.861,
+          "p95_mm": 124.493,
+          "max_mm": 139.156
+        },
+        "homography_error": {
+          "n": 66,
+          "median_mm": 0.12,
+          "mean_mm": 0.148,
+          "p95_mm": 0.182,
+          "max_mm": 1.04
+        }
+      }
+    },
+    "by_freihand_fit_error": {
+      "all": {
+        "n": 400,
+        "hand_detect_rate": 0.7,
+        "homography_ok_rate": 0.9975,
+        "e2e_rate": 0.6975,
+        "total_error": {
+          "n": 279,
+          "median_mm": 10.961,
+          "mean_mm": 25.904,
+          "p95_mm": 118.521,
+          "max_mm": 195.801
+        },
+        "detector_error": {
+          "n": 280,
+          "median_mm": 11.064,
+          "mean_mm": 25.891,
+          "p95_mm": 118.485,
+          "max_mm": 195.882
+        },
+        "homography_error": {
+          "n": 399,
+          "median_mm": 0.122,
+          "mean_mm": 0.145,
+          "p95_mm": 0.27,
+          "max_mm": 1.325
+        }
+      },
+      "fit_error_le_0.15": {
+        "n": 159,
+        "hand_detect_rate": 0.6981,
+        "homography_ok_rate": 0.9937,
+        "e2e_rate": 0.6918,
+        "total_error": {
+          "n": 110,
+          "median_mm": 12.096,
+          "mean_mm": 27.402,
+          "p95_mm": 116.215,
+          "max_mm": 165.086
+        },
+        "detector_error": {
+          "n": 111,
+          "median_mm": 12.329,
+          "mean_mm": 27.356,
+          "p95_mm": 115.952,
+          "max_mm": 165.175
+        },
+        "homography_error": {
+          "n": 158,
+          "median_mm": 0.124,
+          "mean_mm": 0.161,
+          "p95_mm": 0.342,
+          "max_mm": 1.325
+        }
+      },
+      "fit_error_gt_0.15": {
+        "n": 241,
+        "hand_detect_rate": 0.7012,
+        "homography_ok_rate": 1.0,
+        "e2e_rate": 0.7012,
+        "total_error": {
+          "n": 169,
+          "median_mm": 10.478,
+          "mean_mm": 24.929,
+          "p95_mm": 118.058,
+          "max_mm": 195.801
+        },
+        "detector_error": {
+          "n": 169,
+          "median_mm": 10.441,
+          "mean_mm": 24.929,
+          "p95_mm": 118.108,
+          "max_mm": 195.882
+        },
+        "homography_error": {
+          "n": 241,
+          "median_mm": 0.119,
+          "mean_mm": 0.134,
+          "p95_mm": 0.235,
+          "max_mm": 1.096
+        }
+      }
+    }
+  },
+  "systematic_bias_50_50": {
+    "split_method": "deterministic 50/50 random split of correctly-associated detections (excluding wrong-hand distractor matches)",
+    "n_calib": 126,
+    "n_val": 126,
+    "sheet_frame_bias_mm": {
+      "calib_median_xy": [
+        0.788,
+        -0.112
+      ],
+      "val_median_xy": [
+        -0.404,
+        -0.434
+      ]
+    },
+    "finger_frame_bias_mm": {
+      "note": "along < 0 means MediaPipe predicts behind the GT tip (toward the finger pad/DIP); along > 0 means past the tip.",
+      "calib_median_along_perp": [
+        -5.982,
+        -0.448
+      ],
+      "calib_mean_along_perp": [
+        -5.115,
+        0.002
+      ],
+      "val_median_along_perp": [
+        -6.812,
+        0.234
+      ],
+      "val_mean_along_perp": [
+        -3.695,
+        2.343
+      ]
+    },
+    "detector_only_correction": {
+      "calib_raw": {
+        "n": 126,
+        "median_mm": 9.752,
+        "mean_mm": 15.305,
+        "p95_mm": 44.997,
+        "max_mm": 135.314
+      },
+      "calib_corrected": {
+        "n": 126,
+        "median_mm": 6.842,
+        "mean_mm": 13.125,
+        "p95_mm": 43.447,
+        "max_mm": 136.086
+      },
+      "val_raw": {
+        "n": 126,
+        "median_mm": 10.18,
+        "mean_mm": 16.709,
+        "p95_mm": 59.971,
+        "max_mm": 92.196
+      },
+      "val_corrected": {
+        "n": 126,
+        "median_mm": 8.104,
+        "mean_mm": 14.904,
+        "p95_mm": 60.488,
+        "max_mm": 98.15
+      }
+    },
+    "end_to_end_correction": {
+      "calib_raw": {
+        "n": 126,
+        "median_mm": 9.736,
+        "mean_mm": 15.318,
+        "p95_mm": 45.192,
+        "max_mm": 135.425
+      },
+      "calib_corrected": {
+        "n": 126,
+        "median_mm": 6.943,
+        "mean_mm": 13.142,
+        "p95_mm": 43.568,
+        "max_mm": 136.199
+      },
+      "val_raw": {
+        "n": 125,
+        "median_mm": 10.008,
+        "mean_mm": 16.652,
+        "p95_mm": 60.14,
+        "max_mm": 92.125
+      },
+      "val_corrected": {
+        "n": 125,
+        "median_mm": 8.155,
+        "mean_mm": 14.87,
+        "p95_mm": 60.507,
+        "max_mm": 98.079
+      }
+    }
+  },
+  "recommendations": {
+    "basis_validation_corrected_p95_mm": 60.507,
+    "single_hand_p95_mm": 48.795,
+    "all_scenes_oracle_p95_mm": 118.521,
+    "detector_p95_mm": 118.485,
+    "homography_p95_mm": 0.27,
+    "suggested_line_hit_tolerance_mm": 20.0,
+    "suggested_dwell_radius_mm": 13.0,
+    "suggested_dwell_duration_ms": 900,
+    "suggested_intersection_hint_radius_mm": 24.0,
+    "min_required_markers": 4,
+    "markers_breakdown_note": "2-3 markers P95=1.06 mm (homography only), 4-5 markers P95=0.231 mm, 6-8 markers P95=0.156 mm",
+    "sheet_guidance": "ArUco 單應矩陣在 ≥4 標記時誤差不到 0.3 mm，瓶頸幾乎完全在 MediaPipe 指尖偵測與系統性偏移（偏向指腹後方）。若 P95 超過 5 mm，建議：(1) 套用沿指尖方向（landmark 7→8）的前向偏移修正（需先以真人觸碰資料重新校準）；(2) 雙手同時出現在畫面上會顯著拉高錯手風險，須要求單手查圖或依位置鎖定主要手；(3) 印在 A4 上仍可支援兩線相對位置與交點探索，但不可把單點座標報到小數兩位或靠單點觸碰就宣告精準命線；(4) 至少看到 4 個 ArUco 標記才輸出讀值。"
+  },
+  "notes": {
+    "cache_dir": "backend/research/generated/finger/cache",
+    "model_path": "backend/research/models/hand_landmarker.task"
+  }
+}
