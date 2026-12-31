@@ -48,3 +48,8 @@ Agent 可以自主生成合成圖、真值、資料切分、批次推論、評�
 本機使用 tesserocr 2.13.0、Tesseract eng 與 whisper.cpp 1.9.1 多語 base。為避免低核心數機器在靜音時反覆解碼，桌面版限定 1–4 個執行緒且停用溫度回退。舊語音評測不能直接套用。上游網址、授權與 SHA-256 見[建置來源](../backend/desktop/sources.json)。
 
 選用設定只允許 [GPT-5.4 mini](https://developers.openai.com/api/docs/models/gpt-5.4-mini) 和 [GPT-5.4](https://developers.openai.com/api/docs/models/gpt-5.4)，固定低推理強度、結構化候選或意圖。費率、使用權與模型供應請在使用前查核。兩者皆未以付費 API 進行本次驗收，狀態為 NOT_RUN。離線契約測試只驗證請求與失敗處理。
+
+## 摸圖練習使用的模型
+- 手指位置：Google MediaPipe Hand Landmarker（float16 v1，Apache-2.0）。模型與執行檔放在 `web/public/mediapipe/`，在瀏覽器執行，影像不離開裝置。版本、來源與雜湊見該目錄的 `NOTICE.txt`。
+- 讀圖提名：研究時用 `gpt-6.2-sol`（OpenAI，透過 Codex CLI）。模型只提供位置與印刷數字，刻度與線條由程式重新量測。網頁目前沒有啟用。
+- 教練不是模型。它用學生對各種教法的反應次數決定下一步，規則與紀錄都在 `web/lib/coach.ts`，不需訓練。

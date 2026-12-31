@@ -77,3 +77,11 @@ reason codes 至少 UNSUPPORTED_GRAPH, UNREADABLE_TICKS, INSUFFICIENT_ANCHORS, N
 - POST `/questions` 帶 `scene_token`、`text`。追問時另附 `previous_result_id` 與該筆 `result_token`。回傳 `{result: Result, result_token: string}`。後端先用規則解析，圖表已驗證、問題在範圍內，但規則看不懂或認為缺資訊（例如同音錯字、口語說法）時，才把問句送去判讀候選意圖。反查 x、分數、「第一條線」等需要使用者改寫的問法不送。候選須通過程式核對才採用：x 必須是問句說出的唯一數字或同圖上一題的 x；線名須能引用問句原文；疑似漏掉負號時請使用者確認。未通過就維持規則的澄清或拒絕回覆，數值一律由數學引擎產生。
 - `POST /api/v1/transcriptions` 以 multipart `audio` 送 16 kHz 單聲道 PCM16 WAV。前端轉檔，後端檢查 44 bytes 標準檔頭及實際長度，最多 30 秒。`POST /api/v1/speech` 帶 `scene_id`、`scene_token`、`result_id` 和 `result_token`，只朗讀後端簽署結果內的文字。回應 WAV。
 - 場景或結果簽章錯誤、跨分頁、跨圖或逾期回 404。超過應用大小限制回 413，平台也可能直接拒絕過大的請求。瀏覽器不需讀取 cookie，`unlock` 錯誤及一般 API 的 401 由 `ApiError.status` 傳給介面。詳見[部署與限制](deployment.md)。
+
+## 摸圖練習
+兩個端點都收 multipart，圖片限制與既有上傳相同，不建立 scene，不保存圖片。雲端版路徑加 `/api` 並需登入。
+
+- `POST /v1/touch/read`：欄位 `image`。回傳 `status=ready|needs_teacher`、`source=local|reader`、`lesson`、`sheet_svg`、`problems[{code,message,box}]`。`needs_teacher` 時沒有 `lesson` 與 `sheet_svg`，`box` 是正規化後圖片的像素座標，整張圖的問題沒有 `box`。先用本機讀圖。只有本機版帶 `X-GraphVoice-Use-Provider` 且已設定視覺模型時，才把圖送到外部模型提名位置，再由本機核對。網頁不送這個標頭，雲端版永不呼叫模型。
+- `POST /v1/touch/board`：欄位 `image`、`x_axis`、`y_axis`（各為 `{min,max,tick}` 的 JSON 字串）。成功回傳 `lesson`、`residuals_mm`、`intersection_shift_mm`、`spoken_summary`。讀不出來回 422，原因代碼見[繩子圖板](../backend/research/board/README.md)。
+
+`lesson` 與 A4 版面（公釐、標記位置）定義在 [lesson.ts](../web/lib/lesson.ts)，後端的 `tactile.py` 與 `board.py` 使用同一份版面，由測試核對。
