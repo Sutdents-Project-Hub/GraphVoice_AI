@@ -1,6 +1,7 @@
 """Turn a verified scene into a lesson and a printable raised-line sheet (A4 landscape, millimetres)."""
 
 from html import escape
+from itertools import pairwise
 from math import ceil, floor, hypot, log10
 from typing import Any, Literal, NamedTuple
 
@@ -107,7 +108,8 @@ def to_sheet(lesson: Lesson, x: float, y: float) -> tuple[float, float]:
 
 
 def _label(value: float) -> str:
-    return f"{round(value, 6) or 0:g}"
+    # Never scientific notation: braille cells exist only for digits, a point and a minus.
+    return f"{round(value, 6) or 0:.6f}".rstrip("0").rstrip(".")
 
 
 def _braille(text: str) -> list[str]:
@@ -141,6 +143,10 @@ def _marks(lesson: Lesson, answer_key: bool, blank: bool = False) -> list[Mark]:
         for row, col in zip(*np.nonzero(bits == 0), strict=True):
             x, y = cx - MARKER / 2 + col * cell, cy - MARKER / 2 + row * cell
             marks.append(Mark("box", (float(x), float(y), cell, cell), color=FLAT))
+    widths = [_braille_width(_label(value)) for value in _ticks(lesson.x)]
+    room = width / (len(widths) - 1)
+    if any((a + b) / 2 + CELL_GAP > room for a, b in pairwise(widths)):
+        raise QualityError("SHEET_LABEL_TOO_LONG")
     for value in _ticks(lesson.x):
         x, _ = to_sheet(lesson, value, lesson.y.min)
         text = _label(value)

@@ -9,7 +9,7 @@ import hashlib
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from itertools import product
-from typing import Any, Literal
+from typing import Any, Literal, NamedTuple
 from uuid import UUID
 
 import cv2
@@ -68,6 +68,7 @@ MESSAGES = {
     "TICK_VALUE_UNCONFIRMED": "刻度數字無法獨立確認。",
     "LINE_NOT_FOUND": "讀到的線和圖上的筆畫對不起來。",
     "LINE_BENT": "這條線不是直線。",
+    "LINE_BROKEN": "這條線中間斷開，不能當成連續的線。",
     "SAME_COLOUR": "兩條線顏色太接近，無法分開核對。",
     "UNEXPLAINED_INK": "圖上還有沒被解釋的線條。",
 }
@@ -117,17 +118,34 @@ def _around(points: Sequence[Any], shape: tuple[int, ...], pad: int = 6) -> Box:
                bottom=max(top + 1, min(shape[0], int(y2) + pad)))
 
 
-def _label_values(gray: Array, centre: Array, reach: tuple[float, float]) -> tuple[Box | None, float | None, float, Array]:
+class _Label(NamedTuple):
+    box: Box | None
+    value: float | None
+    confidence: float
+    centre: Array
+    digits: Array | None = None
+
+
+def _also_reads_as(digits: Array, value: float) -> bool:
+    """Can any other rendering of these pixels give the model's digits? A misprint never does, an OCR slip often does."""
+    for scale in (0.8, 1.3, 2.4, 3.2):
+        read = _read_digits(cv2.resize(digits, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC))
+        if read and _parse_number(read[0]) == abs(value):
+            return True
+    return False
+
+
+def _label_values(gray: Array, centre: Array, reach: tuple[float, float]) -> _Label:
     """OCR one printed label without telling the reader what the model claimed.
 
-    Returns the word's box, its unsigned value, a confidence (0 if a second rendering disagrees) and its centre.
+    The value carries the printed sign. Confidence is 0 if a second rendering disagrees.
     """
     rx, ry = (int(np.clip(value, 9, 70)) for value in reach)
     x, y = int(centre[0]), int(centre[1])
     top, left = max(0, y - ry), max(0, x - rx)
     crop = gray[top : y + ry, left : x + rx]
     if min(crop.shape, default=0) < 8:
-        return None, None, 0.0, centre
+        return _Label(None, None, 0.0, centre)
     where: Box | None = None
     for limit in (110, 165):
         ink = (crop < limit).astype(np.uint8)
@@ -153,8 +171,8 @@ def _label_values(gray: Array, centre: Array, reach: tuple[float, float]) -> tup
         x2, y2 = max(s[0] + s[2] for s in word), max(s[1] + s[3] for s in word)
         where = Box(left=int(left + x1), top=int(top + y1), right=int(left + x2), bottom=int(top + y2))
         middle_px = np.array([left + (x1 + x2) / 2, top + (y1 + y2) / 2])
-        # The sign is settled by order and spacing, so read the digits alone.
-        digits = [s for s in word if not (s[3] <= 0.3 * height and s[2] > 1.4 * s[3] and s[0] < middle[0])]
+        dashes = [s for s in word if s[3] <= 0.3 * height and s[2] > 1.4 * s[3] and s[0] < middle[0]]
+        digits = [s for s in word if not any(s is dash for dash in dashes)]
         start = min(s[0] for s in digits)
         patch = crop[y1:y2, start:x2].copy()
         patch[patch > 200] = 255
@@ -164,8 +182,9 @@ def _label_values(gray: Array, centre: Array, reach: tuple[float, float]) -> tup
             # A second rendering must agree before a label can contradict the model.
             again = _read_digits(cv2.resize(patch, None, fx=1.7, fy=1.7, interpolation=cv2.INTER_CUBIC))
             firm = bool(again and _parse_number(again[0]) == value)
-            return where, abs(value), read[1] if firm else 0.0, middle_px
-    return where, None, 0.0, centre
+            value = -abs(value) if dashes and value else abs(value)
+            return _Label(where, value, read[1] if firm else 0.0, middle_px, patch)
+    return _Label(where, None, 0.0, centre)
 
 
 def _strokes(line: Array, start: int, stop: int, faint: float) -> list[float]:
@@ -239,6 +258,8 @@ def _axis(gray: Array, raw: list[tuple[float, Array]], box: Box, axis: Literal["
         # Two real marks fix the whole comb, so one stray stroke cannot pull a tick away.
         # Label centres alone are too loose for that: a minus sign pushes them sideways.
         for i, j in ((0, -1), (0, -2), (1, -1), (1, -2)):
+            if values[i] == values[j]:
+                continue
             for start_px, end_px in product(marks[i], marks[j]):
                 pitch = (end_px - start_px) / (values[j] - values[i])
                 if abs(pitch / slope - 1) > 0.08:
@@ -263,14 +284,14 @@ def _axis(gray: Array, raw: list[tuple[float, Array]], box: Box, axis: Literal["
     offsets = []
     conflicts: list[Array] = []
     for i, (value, centre) in enumerate(raw):
-        word, seen, confidence, middle = labels[i]
+        word, seen, confidence, middle, digits = labels[i]
         if not good[i]:
-            if value == 0:
+            if value == 0 and seen in {0, None}:
                 continue
             # An outlier is tolerable only if the print agrees with the scale, i.e. the model misread it.
-            if seen is None or abs(seen - abs(expected[i])) > 0.05 * spacing:
+            if seen is None or abs(seen - expected[i]) > 0.05 * spacing:
                 raise _Stop("TICKS_UNEVEN", _around([centre], gray.shape, 24))
-        elif seen is not None and seen == abs(value):
+        elif seen is not None and seen == value:
             confirmed.add(seen)
             if axis == "y" or value >= 0:  # a minus sign pushes the centre of a label under its mark sideways
                 offsets.append(float(middle[k] - at[i]))
@@ -278,12 +299,17 @@ def _axis(gray: Array, raw: list[tuple[float, Array]], box: Box, axis: Literal["
                 id=f"reader-{axis}-{i + 1}", kind="ocr_tick", source="ocr", raw_text=f"{seen:g}", numeric_candidate=value,
                 bbox_px=word, metadata={"axis": axis, "pixel": float(at[i]), "confidence": confidence},
             ))
-        elif seen is not None and confidence >= 80 and value != 0:
+        elif seen is not None and confidence >= 80 and digits is not None and abs(seen) != abs(value):
+            # The 0 is often shared or shifted, so the nearest print may belong to the other axis.
+            strayed = value == 0 and float(np.hypot(*(middle - centre))) > digits.shape[0]
+            if not strayed and not _also_reads_as(digits, value):
+                conflicts.append(centre)
+        elif seen is not None and seen > 0 > value and confidence >= 80 and axis == "x":
             conflicts.append(centre)
-    # OCR slips now and then. One odd label cannot overrule three that agree with the scale, two can.
-    if conflicts and (len(conflicts) > 1 or len(confirmed - {0.0}) < 3):
+    if conflicts:
         raise _Stop("TICK_VALUE_CONFLICT", _around(conflicts, gray.shape, 24))
-    if len(confirmed - {0.0}) < 2:
+    # Two agreeing labels fix a scale; the third is what can prove it wrong.
+    if len(confirmed) < 3:
         raise _Stop("TICK_VALUE_UNCONFIRMED", where)
     # Labels sit beside their own mark. A steady offset means the comb locked on to a neighbouring rule.
     if offsets and abs(float(np.median(offsets))) > max(6.0, 0.16 * step):
@@ -369,6 +395,39 @@ def _stroke(shape: tuple[int, ...], line: _Line, extra: float) -> Array:
     return canvas > 0
 
 
+def _broken(rgb: Array, line: _Line) -> Box | None:
+    """Bare paper along a drawn line that its own dash pattern does not explain."""
+    length = float(np.hypot(*(line.q - line.p)))
+    steps = np.arange(0, length)
+    along = (line.q - line.p) / length
+    cols, rows = (np.clip(np.round(line.p[k] + along[k] * steps).astype(int), 0, rgb.shape[1 - k] - 1) for k in (0, 1))
+    darkest = cv2.erode(rgb.min(axis=2), np.ones((3, 3), np.uint8))[rows, cols]
+    paper = darkest > 0.8 * np.percentile(rgb.min(axis=2), 80)
+    edges = np.flatnonzero(np.diff(np.r_[False, paper, False]))
+    runs = [(int(a), int(b)) for a, b in zip(edges[::2], edges[1::2], strict=True) if a > 0 and b < len(steps)]
+    sizes = [b - a for a, b in runs]
+    dashed = len([size for size in sizes if size >= 3]) >= 5
+    allowed = 1.6 * float(np.median([size for size in sizes if size >= 3])) + 2 if dashed else max(4.0, 1.5 * line.thickness)
+    for (a, b), size in zip(runs, sizes, strict=True):
+        if size > allowed:
+            return _around([line.p + along * a, line.p + along * b], rgb.shape)
+    return None
+
+
+def _long_stroke(mask: Array, shortest: float, oblique: bool) -> Box | None:
+    """A straight stroke, solid or dashed, that is left over once both lines are drawn."""
+    found = cv2.HoughLinesP(mask.astype(np.uint8), 1, np.pi / 180, 40, minLineLength=shortest, maxLineGap=0.12 * shortest)
+    for x1, y1, x2, y2 in [] if found is None else found.reshape(-1, 4):
+        angle = abs(float(np.degrees(np.arctan2(y2 - y1, x2 - x1)))) % 180
+        if oblique and min(angle % 90, 90 - angle % 90) < 6:
+            continue
+        steps = np.linspace(0, 1, int(np.hypot(x2 - x1, y2 - y1)))
+        support = cv2.dilate(mask.astype(np.uint8), np.ones((3, 3), np.uint8))
+        if support[np.round(y1 + (y2 - y1) * steps).astype(int), np.round(x1 + (x2 - x1) * steps).astype(int)].mean() > 0.55:
+            return _around([(x1, y1), (x2, y2)], mask.shape)
+    return None
+
+
 def _compare(rgb: Array, colored: Array, box: Box, lines: list[_Line]) -> dict[str, Any]:
     """Redraw both lines and look for ink that the drawing does not explain, and the reverse."""
     diagonal = float(np.hypot(box.right - box.left, box.bottom - box.top))
@@ -387,6 +446,11 @@ def _compare(rgb: Array, colored: Array, box: Box, lines: list[_Line]) -> dict[s
         # Printed equations and dots are compact. A missed line or a curve is long and thin.
         if np.hypot(w, h) > 0.16 * diagonal and area < 0.5 * w * h:
             raise _Stop("UNEXPLAINED_INK", _around([(x, y), (x + w, y + h)], rgb.shape))
+    # Axes and grid are level or upright, so only a slanted dark stroke can be a third line.
+    dark = (rgb.max(axis=2) < 130) & ~colored & ~drawn
+    extra = _long_stroke(left & keep, 0.22 * diagonal, False) or _long_stroke(dark & keep, 0.3 * diagonal, True)
+    if extra:
+        raise _Stop("UNEXPLAINED_INK", extra)
     checks = {}
     for i, line in enumerate(lines):
         # Where the lines cross, the top one hides the other; that is not missing ink.
@@ -395,6 +459,9 @@ def _compare(rgb: Array, colored: Array, box: Box, lines: list[_Line]) -> dict[s
         reach = cv2.dilate(line.ink.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
         visible = mine & ~hidden
         cover = float(reach[visible].mean()) if visible.any() else 0.0
+        gap = _broken(rgb, line)
+        if gap:
+            raise _Stop("LINE_BROKEN", gap)
         checks[f"line_{i + 1}"] = {"coverage": round(cover, 3), "residual_px": round(line.residual, 2)}
         if cover < 0.55:
             raise _Stop("LINE_NOT_FOUND", _around([line.p, line.q], rgb.shape))

@@ -49,8 +49,8 @@ def reading() -> dict:
     }
 
 
-def check(raw: dict):
-    return verify(chart(), Reading.model_validate(raw), uuid4())
+def check(raw: dict, image: Image.Image | None = None):
+    return verify(image or chart(), Reading.model_validate(raw), uuid4())
 
 
 def test_a_correct_reading_gives_the_measured_answer():
@@ -84,3 +84,39 @@ def test_a_wrong_reading_goes_to_the_teacher(change, code):
     change(raw)
     verdict = check(raw)
     assert (verdict.status, verdict.scene, verdict.problems[0].code) == ("needs_teacher", None, code)
+
+
+def test_wrong_signs_are_not_confirmed_by_their_digits():
+    """Found in review: -1, 2, 5 used to pass on a picture that prints 1, 3, 5."""
+    raw = reading()
+    raw["x_ticks"] = [{**raw["x_ticks"][i], "value": value} for i, value in ((1, -1), (3, 2), (5, 5))]
+    raw["x_ticks"][1]["y"] = 955
+    assert check(raw).scene is None
+
+
+def test_lines_that_stop_before_they_meet_have_no_crossing():
+    image = chart().copy()
+    draw = ImageDraw.Draw(image)
+    draw.rectangle([(318, 188), (342, 212)], fill="white")
+    assert check(reading(), image).problems[0].code == "LINE_BROKEN"
+    m, b, colour = LINES[1]
+    draw.line([px(0, b), px(6, 6 * m + b)], fill=colour, width=4)
+    assert check(reading(), image).problems[0].code == "LINE_BROKEN"
+
+
+@pytest.mark.parametrize(("ends", "colour"), [
+    (((0, 2.75), (6, 2.75)), "#2e7d32"), (((0, 0.3), (6, 3.1)), "#7b1fa2"), (((0, 3.9), (6, 0.2)), "black"),
+])
+def test_a_line_the_model_did_not_mention_is_noticed(ends, colour):
+    image = chart().copy()
+    ImageDraw.Draw(image).line([px(*ends[0]), px(*ends[1])], fill=colour, width=4)
+    assert check(reading(), image).problems[0].code == "UNEXPLAINED_INK"
+
+
+def test_a_misprint_the_model_quietly_corrected_goes_to_the_teacher():
+    image = chart().copy()
+    draw = ImageDraw.Draw(image)
+    cx, cy = px(4, 0)
+    draw.rectangle([(cx - 15, cy + 9), (cx + 15, cy + 36)], fill="white")
+    draw.text((cx, cy + 22), "7", fill="black", font=ImageFont.load_default(size=20), anchor="mm")
+    assert check(reading(), image).problems[0].code == "TICK_VALUE_CONFLICT"

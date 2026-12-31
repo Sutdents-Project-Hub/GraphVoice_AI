@@ -77,3 +77,14 @@ def test_the_blank_board_has_axes_and_markers_but_no_lines():
     # The page links to this file, so it must match what the board reader expects.
     printed = Path(__file__).resolve().parents[2] / "web/public/sheets/board.svg"
     assert not printed.exists() or printed.read_text() == board
+
+
+@pytest.mark.parametrize(("top", "tick", "fits"), [(1_200_000, 600_000, True), (1_200_000, 200_000, False), (0.0006, 0.0001, False)])
+def test_long_tick_numbers_are_spelled_out_or_refused(top, tick, fits):
+    """Found in review: 1.2e+06 has no braille cell and crashed the upload."""
+    lesson = lesson_of("crossing").model_copy(update={"x": tactile.AxisRange(min=0, max=top, tick=tick)})
+    if fits:
+        assert ">1200000<" in tactile.sheet_svg(lesson)
+    else:
+        with pytest.raises(QualityError, match="SHEET_LABEL_TOO_LONG"):
+            tactile.sheet_svg(lesson)

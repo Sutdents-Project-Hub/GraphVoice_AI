@@ -15,6 +15,7 @@ from .tactile import Lesson, lesson_from_scene, sheet_svg
 from .vision import parse, png
 
 MESSAGES = READER_MESSAGES | {
+    "SHEET_LABEL_TOO_LONG": "刻度數字太長，點字排不下。請換一張數字較短的圖。",
     "UNSUPPORTED_GRAPH": "找不到兩條直線的座標圖。",
     "UNREADABLE_TICKS": "看不清楚刻度數字。",
     "INSUFFICIENT_ANCHORS": "可以確認的刻度不到三個。",
