@@ -102,22 +102,20 @@ export function calibrate(markers: Marker[]): Sheet | null {
   return result && best.every((m) => agrees(result, m)) ? { ...result, markers: best } : null;
 }
 
-/** `seen` is true when at least one marker shows that the sheet is still where the plane says. */
-export function updatePlane(previous: Sheet | null, markers: Marker[]): { plane: Sheet | null; moved: boolean; seen: boolean } {
+/** `agreed` counts the markers that show the sheet is still where the plane says. */
+export function updatePlane(previous: Sheet | null, markers: Marker[]): { plane: Sheet | null; moved: boolean; agreed: number } {
   if (!previous) {
     const plane = calibrate(markers);
-    return { plane, moved: false, seen: plane !== null };
+    return { plane, moved: false, agreed: plane?.markers.length ?? 0 };
   }
-  const known = markers.filter((m) => previous.markers.some((old) => old.id === m.id));
-  const judged = known.length ? known : markers;
-  const errors = judged.filter((m) => !agrees(previous, m, 3)).length;
+  const agreed = markers.filter((m) => agrees(previous, m, 3)).length;
   // Keep a fixed reference to catch gradual drift. Ignore isolated false detections.
-  if (errors > 0 && errors * 2 >= judged.length) return { plane: null, moved: true, seen: false };
+  if (markers.length > 0 && agreed * 2 <= markers.length) return { plane: null, moved: true, agreed: 0 };
   // A marker that was covered before sharpens the plane once.
-  const more = known.length < markers.length
-    ? calibrate([...previous.markers, ...markers.filter((m) => !known.includes(m))]) : null;
+  const fresh = markers.filter((m) => !previous.markers.some((old) => old.id === m.id));
+  const more = fresh.length ? calibrate([...previous.markers, ...fresh]) : null;
   const plane = more && more.markers.length > previous.markers.length ? more : previous;
-  return { plane, moved: false, seen: judged.length > 0 };
+  return { plane, moved: false, agreed };
 }
 
 export type Filter = { t: number; raw: Point; at: Point; velocity: Point };

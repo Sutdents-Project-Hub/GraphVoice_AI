@@ -213,7 +213,7 @@ const fakeCamera = (page: Page) => page.addInitScript(() => {
   canvas.width = 640;
   canvas.height = 360;
   const paint = canvas.getContext("2d")!;
-  setInterval(() => { paint.fillStyle = `rgb(${Date.now() % 255} 90 90)`; paint.fillRect(0, 0, 640, 360); }, 50);
+  setInterval(() => { if ((window as unknown as { frozen?: boolean }).frozen) return; paint.fillStyle = `rgb(${Date.now() % 255} 90 90)`; paint.fillRect(0, 0, 640, 360); }, 50);
   const tracks: MediaStreamTrack[] = [];
   Object.assign(window, { tracks });
   navigator.mediaDevices.getUserMedia = async () => {
@@ -240,6 +240,19 @@ test("手指模型載入失敗時關掉鏡頭，改用觸控", async ({ page }) 
   await page.getByRole("button", { name: "開始練習" }).click();
   await expect(page.getByRole("application")).toHaveAttribute("data-active", "true", { timeout: 15_000 });
   expect(await cameras(page)).toEqual(["ended"]);
+});
+
+test("鏡頭畫面停住時重開一次，還是不行就改用觸控", async ({ page }) => {
+  await fakeCamera(page);
+  await page.reload();
+  await page.getByRole("button", { name: "開始練習" }).click();
+  await expect(page.getByText("請把整張圖放進畫面")).toBeVisible({ timeout: 20_000 });
+  await page.evaluate(() => { Object.assign(window, { frozen: true }); });
+  await expect.poll(async () => (await spoken(page)).join(), { timeout: 8000 }).toContain("鏡頭畫面停住了，正在重開");
+  await expect.poll(() => cameras(page)).toEqual(["ended", "live"]);
+  await expect(page.getByRole("application")).toHaveAttribute("data-active", "true", { timeout: 15_000 });
+  expect((await spoken(page)).at(-1)).toContain("改用觸控");
+  expect(await cameras(page)).toEqual(["ended", "ended"]);
 });
 
 test("停止練習或離開頁面就關掉鏡頭", async ({ page }) => {

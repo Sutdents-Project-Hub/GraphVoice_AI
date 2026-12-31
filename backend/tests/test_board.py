@@ -45,9 +45,10 @@ def photo(
                 cv2.circle(rgb, tuple(vertices[46]), 16, (175, 135, 111), -1, cv2.LINE_AA)
     if finger is not None:
         # A finger pinning the red rope, pointing along it.
-        (start, end), (skin, reach, thick) = np.asarray(a, dtype=float), finger
+        (start, end), (skin, reach, thick, aside) = np.asarray(a, dtype=float), finger
         way = (end - start) / np.linalg.norm(end - start)
-        tip, knuckle = ((q + [42, 28]) * p for q in (end - 2 * way, end + reach * way))
+        shift = aside * np.array([-way[1], way[0]]) + [42, 28]
+        tip, knuckle = ((q + shift) * p for q in (end - 2 * way, end + reach * way))
         cv2.line(rgb, tuple(np.rint(tip).astype(int)), tuple(np.rint(knuckle).astype(int)), skin, thick * p, cv2.LINE_AA)
     if mirror:
         rgb = rgb[:, ::-1].copy()
@@ -114,8 +115,9 @@ def test_photo_to_lesson_with_projective_warp_and_four_markers():
     ({"a": ((10, 100), (200, 110)), "b": ((10, 20), (200, 80))}, "INTERSECTION_OUTSIDE"),
     ({"a": ((10, 110), (85, 80))}, "INTERSECTION_OUTSIDE"),
     # The red rope stops short of the crossing; the finger holding it must not extend it.
-    *(({"a": ((10, 110), (95, 76)), "finger": (skin, reach, thick)}, "INTERSECTION_OUTSIDE")
-      for skin in ((190, 140, 110), (205, 150, 120), (150, 95, 70)) for reach in (30, 60) for thick in (9, 14)),
+    *(({"a": ((10, 110), (95, 76)), "finger": (skin, reach, thick, aside)}, "INTERSECTION_OUTSIDE")
+      for skin in ((190, 140, 110), (205, 150, 120), (150, 95, 70)) for reach in (30, 60)
+      for thick in (9, 14) for aside in (-5, 0, 5)),
     ({"mirror": True}, "IMAGE_MIRRORED"),
     ({"darkness": 0.17}, "IMAGE_DARK"),
     ({"blur": 2.8}, "IMAGE_BLURRY"),

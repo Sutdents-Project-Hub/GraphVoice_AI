@@ -43,9 +43,14 @@ const TRACKER_SAY: Partial<Record<TrackerStatus, string>> = {
   tracking: "沿著凸線往右摸。聽到提示音，高音往上找，低音往下找。找到兩條線相交的地方，就按 Enter 鍵。",
   moved: "圖被移動了。手先離開，等一下再開始。",
 };
-const UNSEEN = "鏡頭還沒看到整張圖。請老師調整鏡頭，讓左右兩邊的黑色方塊都進到畫面，並關閉鏡像。";
-const UNSEEN_MS = 7000;
+// A learner cannot see that nothing is happening, so a step that takes too long is spoken again.
+const TRACKER_WAIT: Partial<Record<TrackerStatus, [number, string]>> = {
+  loading: [15000, "鏡頭還在準備。也可以按停止，改用觸控練習。"],
+  need_markers: [7000, "鏡頭還沒看到整張圖。請老師調整鏡頭，讓左右兩邊的黑色方塊都進到畫面，並關閉鏡像。"],
+  place_finger: [12000, "把食指放在左下角的圓圈上，停一下。一直找不到的話，可以按停止，改用觸控練習。"],
+};
 const RELOCK_MS = 1200;
+const PLAY_MS = 5000;
 const TICK_MS = 33;
 const QUIET_MS = 5000;
 const HUM_MS = 1200;
@@ -85,7 +90,7 @@ export default function Practice() {
   const live = useRef<LiveHandle>(null);
   /** Held here rather than read from the video, which is already gone when the page is left. */
   const camera = useRef<MediaStream | null>(null);
-  const unseen = useRef<number | undefined>(undefined);
+  const waiting = useRef<number | undefined>(undefined);
   const movedAt = useRef(0);
   const texture = useRef("");
   const told = useRef(new Set<TrackerStatus>());
@@ -103,12 +108,12 @@ export default function Practice() {
   const halt = useCallback(() => {
     run.current += 1;
     window.clearInterval(timer.current);
-    window.clearInterval(unseen.current);
+    window.clearInterval(waiting.current);
+    camera.current?.getTracks().forEach(track => track.stop());
+    camera.current = null;
     voice.current?.hum([]);
     hand.current?.dispose();
     hand.current = null;
-    camera.current?.getTracks().forEach(track => track.stop());
-    camera.current = null;
     if (video.current) video.current.srcObject = null;
   }, []);
 
@@ -185,33 +190,53 @@ export default function Practice() {
 
   const follow = useCallback((status: TrackerStatus) => {
     setTracker(status);
-    window.clearInterval(unseen.current);
-    if (status === "need_markers") unseen.current = window.setInterval(() => speak(UNSEEN), UNSEEN_MS);
+    window.clearInterval(waiting.current);
+    const wait = TRACKER_WAIT[status];
+    if (wait) waiting.current = window.setInterval(() => speak(wait[1]), wait[0]);
     if (status === "moved") {
       told.current.clear();
       const token = run.current;
       window.setTimeout(() => { if (token === run.current) hand.current?.relock(); }, RELOCK_MS);
     }
     const line = TRACKER_SAY[status];
-    if (status === "finger_lost") told.current.delete("place_finger");
+    if (status === "finger_lost" || status === "need_markers") told.current.delete("place_finger");
     // Each step once per alignment, so a flickering status cannot talk over the coach.
-    if (!line || told.current.has(status)) return;
+    if (!line) return;
+    if (told.current.has(status)) {
+      if (status === "tracking" && told.current.delete("place_finger")) speak("找到手指了，繼續摸。");
+      return;
+    }
     told.current.add(status);
+    if (status === "tracking") told.current.delete("place_finger");
     speak(status === "tracking" ? `找到手指了。${texture.current}${line}` : line);
   }, [speak]);
 
-  async function openCamera(token: number, item: Lesson) {
+  async function openCamera(token: number, item: Lesson, retry = true) {
     setTracker("loading");
     told.current.clear();
+    // The coach must not score a position from before the interruption.
+    const lose = () => {
+      halt();
+      at.current = null;
+      coach.current?.step({ t: performance.now(), at: null });
+    };
     // Whatever goes wrong with the camera, the lesson goes on by touch.
     const fall = () => {
       if (token !== run.current) return;
-      halt();
-      at.current = null;
+      lose();
       setSource("pointer");
       speak(`鏡頭無法使用，改用觸控。${byTouch(item)}`);
       watch(item);
     };
+    // A camera that worked and then froze or was unplugged gets one more chance.
+    const again = () => {
+      if (token !== run.current) return;
+      if (!retry) return fall();
+      lose();
+      speak("鏡頭畫面停住了，正在重開。");
+      void openCamera(run.current, item, false);
+    };
+    if (!("requestVideoFrameCallback" in HTMLVideoElement.prototype)) return fall();
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: "environment" }, audio: false,
@@ -221,13 +246,15 @@ export default function Practice() {
         return;
       }
       camera.current = stream;
-      stream.getVideoTracks()[0].onended = fall;
+      stream.getVideoTracks()[0].onended = again;
       video.current.srcObject = stream;
-      const [create] = await Promise.all([loadTracker(), video.current.play()]);
+      // A frozen camera never starts playing.
+      const playing = Promise.race([video.current.play(), new Promise((_, reject) => window.setTimeout(reject, PLAY_MS))]);
+      const [create] = await Promise.all([loadTracker(), playing]);
       if (token !== run.current) return;
       const opened = await create({
         video: video.current, onReading: read, onFrame: frame => live.current?.draw(frame),
-        onStatus: status => { if (status === "error") fall(); else if (token === run.current) follow(status); },
+        onStatus: status => { if (status === "error") (hand.current ? again : fall)(); else if (token === run.current) follow(status); },
       });
       if (token !== run.current) return opened.dispose();
       hand.current = opened;
@@ -382,6 +409,7 @@ export default function Practice() {
                 {!name ? "一樣高" : question.includes("same") ? `${name}比較高` : name}
               </button>;
             })}
+            <button type="button" onClick={stop}><Icon name="stop" />停止</button>
           </Fragment> : practicing ? <Fragment key="practice">
             <button type="button" className={styles.primary} onClick={confirm}><Icon name="check" />我找到了</button>
             <button type="button" onClick={() => speak(caption)}><Icon name="play" />重聽</button>

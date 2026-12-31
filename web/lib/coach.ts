@@ -261,6 +261,13 @@ export function createCoach(lesson: Lesson, options: CoachOptions = {}) {
       if (solved || handed) return [];
       const dt = Math.max(0, Math.min(500, reading.t - now));
       now = reading.t;
+      // The student is answering; exploring now is expected. Give up if ignored, even with the hand away.
+      if (question && now - question.t > 20000) {
+        if (question.pending) settle(false);
+        question = null;
+        quietUntil = now + 3000;
+        return [{ t: now, kind: "say", choices: [], say: "這題先放著，繼續沿著線摸。", why: "學生沒有回答小題，不再等待。" }];
+      }
       if (!reading.at) {
         lost.since ??= now;
         still = null;
@@ -271,16 +278,7 @@ export function createCoach(lesson: Lesson, options: CoachOptions = {}) {
       lost = { since: null, said: false };
       const p = reading.at;
       track(p, now, reading.held ?? false);
-      if (question) {
-        // The student is answering; exploring now is expected. Give up quietly if ignored.
-        if (now - question.t > 20000) {
-          if (question.pending) settle(false);
-          question = null;
-          quietUntil = now + 3000;
-          return [{ t: now, kind: "say", choices: [], say: "這題先放著，繼續沿著線摸。", why: "學生沒有回答小題，不再等待。" }];
-        }
-        return [];
-      }
+      if (question) return [];
       if (pending) {
         if (helped(pending, p, dt, now)) settle(true);
         else if (now >= pending.until) {
@@ -336,7 +334,7 @@ export function createCoach(lesson: Lesson, options: CoachOptions = {}) {
       const middle = (pick: (p: SheetPoint) => number) =>
         rows.map(row => pick(row.p)).sort((a, b) => a - b)[Math.floor(rows.length / 2)];
       const p = rows.length ? { x: middle(v => v.x), y: middle(v => v.y) } : null;
-      if (!p || lost.since !== null || rows.length < 3 || now - rows.at(-1)!.t > 300 || rows.some(row => gap(row.p, p) > 6)) {
+      if (!p || lost.since !== null || rows.length < 3 || now - rows.at(-1)!.t > 150 || rows.some(row => gap(row.p, p) > 6)) {
         return [{ t: now, kind: "say", say: "手指停穩後，再按確認。", why: "位置還在移動或看不到手指，不判斷對錯。" }];
       }
       if (gap(p, goal) <= tolerance) {

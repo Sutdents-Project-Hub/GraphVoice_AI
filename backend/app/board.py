@@ -33,7 +33,7 @@ MARKER_CENTERS_MM = (
 )
 MARKER_DICTIONARY = cv2.aruco.DICT_4X4_50
 MIN_MARKERS = 4
-MAX_ROPE_WIDTH_MM = 7.0
+MAX_ROPE_WIDTH_MM = 7.7
 MAX_REPROJECTION_MM = 1.5
 PIXELS_PER_MM = 3
 MIN_BRIGHTNESS = 55
@@ -238,20 +238,16 @@ def _color_masks(plot: Points) -> tuple[Points, Points]:
         sample = seeds[::max(1, len(seeds) // 1500)]
         dx, dy, cx, cy = cv2.fitLine(sample, cv2.DIST_HUBER, 0, 0.01, 0.01).ravel()
         rows, cols = np.ogrid[:color.shape[0], :color.shape[1]]
-        across = (rows - cy) * dx - (cols - cx) * dy
-        along = np.floor(((cols - cx) * dx + (rows - cy) * dy) / PIXELS_PER_MM).astype(int)
-        along -= along.min()
-        tinted = color & (saturation >= 66)
+        tinted = (color & (saturation >= 66)).astype(np.uint8)
         # Skin and wood are red too. A finger along the rope would stretch it and invent a crossing,
-        # so leave out every stretch where the colour is wider than a rope.
-        near = np.abs(across) <= MAX_ROPE_WIDTH_MM * PIXELS_PER_MM
-        width = np.bincount(along[tinted & near], minlength=along.max() + 1) / PIXELS_PER_MM**2
-        # Three more millimetres on either side take the rounded fingertip along.
-        bare = np.convolve(width > MAX_ROPE_WIDTH_MM, np.ones(7), "same") < 0.5
-        strong &= bare[along]
+        # so leave out everything a disc wider than a rope fits into, and a few millimetres around it.
+        disc, rim = (cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (size, size))
+                     for size in (round(MAX_ROPE_WIDTH_MM * PIXELS_PER_MM), 6 * PIXELS_PER_MM + 1))
+        bare = cv2.dilate(cv2.morphologyEx(tinted, cv2.MORPH_OPEN, disc), rim) == 0
+        strong &= bare
         # Recover faded rope pixels in a narrow strip around the high-chroma evidence.
-        strip = np.abs(across) <= 4 * PIXELS_PER_MM
-        weak = (tinted & strip & bare[along]).astype(np.uint8)
+        strip = np.abs((rows - cy) * dx - (cols - cx) * dy) <= 4 * PIXELS_PER_MM
+        weak = (tinted.astype(bool) & strip & bare).astype(np.uint8)
         return cv2.morphologyEx(weak | strong, cv2.MORPH_OPEN, kernel)
 
     return clean(red, 115), clean(blue, 90)

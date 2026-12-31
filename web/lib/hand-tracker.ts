@@ -37,6 +37,8 @@ type Selection = {
   bias: SheetPoint;
   /** A hand that appeared after a gap and still has to prove it is the same one. */
   back: { hand: Hand; since: number } | null;
+  /** Frames since then in which this hand was not found. */
+  missed: number;
 };
 
 // The raised ring printed at START in backend/app/tactile.py.
@@ -53,10 +55,14 @@ function offset(rest: SheetPoint[]): SheetPoint {
 // How long a locked finger may vanish and still resume near where it was. A busy computer can
 // stall for half a second, which must not send the learner back to the start.
 export const hold = 6000;
+/** Longest gap between two frames that still counts as one unbroken look, for slow computers. */
+const slow = 1000;
 /** After a gap, a hand must stay this long before its position is used again. */
 export const settle = 300;
 /** With no marker in view for this long, nothing shows that the sheet has not been moved. */
 export const blind = 2000;
+/** A visible page that gets no new frame for this long has a frozen camera. */
+const frozen = 4000;
 
 // The same hand comes back pointing much the same way and just as large. A helper reaching in
 // from the side does not.
@@ -71,32 +77,53 @@ function alike(a: Hand, b: Hand): boolean {
 // Both points are in mm. Do not transfer a lock to a distant or ambiguous second hand.
 export function selectHand(previous: Selection | null, hands: Hand[], t: number): Selection | null {
   const nearStart = (h: Hand) => distance(h.tip, start) <= 20;
-  if (previous && t - previous.seen <= (previous.locked ? hold : timeout)) {
+  if (previous && t - previous.seen <= (previous.locked ? hold : slow)) {
     const within = (from: Hand, limit: number) =>
       hands.filter((h) => distance(h.tip, from.tip) <= limit && distance(h.palm, from.palm) <= limit);
-    if (t - previous.seen > timeout) {
+    // A slow computer also leaves long gaps, but then no frame in between lacked the hand.
+    if (t - previous.seen > (previous.missed ? timeout : slow)) {
       // After a real gap the learner may have moved on, so a hand that is alone gets more room.
-      const found = previous.back && within(previous.back.hand, 35).length === 1
-        ? within(previous.back.hand, 35)
-        : within(previous.hand, hands.length === 1 ? 90 : 35);
-      if (found.length !== 1 || !alike(found[0], previous.hand)) return { ...previous, back: null };
-      const since = previous.back && within(previous.back.hand, 35).length === 1 ? previous.back.since : t;
+      // Checked afresh in every frame, so the learner's own hand wins as soon as it is back.
+      const found = within(previous.hand, hands.length === 1 ? 90 : 35);
+      if (found.length !== 1 || !alike(found[0], previous.hand)) return { ...previous, back: null, missed: previous.missed + 1 };
+      const same = previous.back && distance(found[0].tip, previous.back.hand.tip) <= 35;
+      const since = same ? previous.back!.since : t;
       if (t - since < settle) return { ...previous, back: { hand: found[0], since } };
-      return { ...previous, hand: found[0], seen: t, back: null };
+      return { ...previous, hand: found[0], seen: t, back: null, missed: 0 };
     }
-    const nearby = within(previous.hand, Math.min(35, 9 + (t - previous.seen) * 0.35));
-    if (nearby.length !== 1) return previous.locked ? previous : null;
+    const nearby = within(previous.hand, Math.min(35, 9 + (t - previous.seen) * 0.35))
+      .filter((h) => t - previous.seen <= timeout || alike(h, previous.hand));
+    if (nearby.length !== 1) return previous.locked ? { ...previous, missed: previous.missed + 1 } : null;
     const hand = nearby[0];
     if (!previous.locked && !nearStart(hand)) return null;
-    if (previous.locked) return { ...previous, hand, seen: t, back: null };
+    if (previous.locked) return { ...previous, hand, seen: t, back: null, missed: 0 };
     const rest = [...previous.rest, hand.tip];
     const locked = t - previous.since >= 1000;
-    return { hand, since: previous.since, seen: t, locked, rest, bias: locked ? offset(rest) : previous.bias, back: null };
+    return { hand, since: previous.since, seen: t, locked, rest, bias: locked ? offset(rest) : previous.bias, back: null, missed: 0 };
   }
   const candidates = hands.filter(nearStart);
   if (candidates.length !== 1) return null;
   const [hand] = candidates;
-  return { hand, since: t, seen: t, locked: false, rest: [hand.tip], bias: { x: 0, y: 0 }, back: null };
+  return { hand, since: t, seen: t, locked: false, rest: [hand.tip], bias: { x: 0, y: 0 }, back: null, missed: 0 };
+}
+
+/** Smooths and brightens a dark frame. In dim rooms it is mostly the grain that hides the hand. */
+export function brighten({ data, width }: Pick<ImageData, "data" | "width">): Uint8ClampedArray<ArrayBuffer> | null {
+  const greens: number[] = [];
+  for (let i = 1; i < data.length; i += 4 * 97) greens.push(data[i]);
+  // The paper is the brightest large thing in view.
+  const paper = greens.sort((a, b) => a - b)[Math.floor(greens.length * 0.95)];
+  const gain = Math.min(3.5, 210 / Math.max(1, paper));
+  if (gain < 1.3) return null;
+  const out = new Uint8ClampedArray(data.length).fill(255);
+  const row = 4 * width;
+  for (let i = row + 4; i < data.length - row - 4; i++) {
+    if (i % 4 === 3) continue;
+    const near = data[i - 4] + data[i + 4] + data[i - row] + data[i + row];
+    const corner = data[i - row - 4] + data[i - row + 4] + data[i + row - 4] + data[i + row + 4];
+    out[i] = ((4 * data[i] + 2 * near + corner) / 16) * gain;
+  }
+  return out;
 }
 
 async function loadModel() {
@@ -133,7 +160,8 @@ export async function createHandTracker(o: Options) {
   let checked = 0,
     size = "";
   let request = 0,
-    watchdog = 0;
+    watchdog = 0,
+    alarm = 0;
   let status: TrackerStatus = "loading";
   function report(next: TrackerStatus) {
     if (status !== next) {
@@ -148,6 +176,7 @@ export async function createHandTracker(o: Options) {
   }
   function stop() {
     running = false;
+    window.clearTimeout(alarm);
     video.cancelVideoFrameCallback(request);
     reset();
   }
@@ -158,9 +187,19 @@ export async function createHandTracker(o: Options) {
     report("finger_lost");
     o.onFrame?.({ tip: null, at: null, markers: [], toImage: plane?.toImage ?? null });
   }
+  // Browsers also pause frames for a hidden tab, which is no fault of the camera.
+  function guard() {
+    window.clearTimeout(alarm);
+    alarm = window.setTimeout(() => {
+      if (document.hidden) return guard();
+      stop();
+      report("error");
+    }, frozen);
+  }
   function tick() {
     if (!running) return;
     request = video.requestVideoFrameCallback(tick);
+    guard();
     const t = performance.now();
     try {
       const w = video.videoWidth,
@@ -173,7 +212,8 @@ export async function createHandTracker(o: Options) {
         canvas.height = height;
       }
       context.drawImage(video, 0, 0, width, height);
-      const markers = detectMarkers(context.getImageData(0, 0, width, height));
+      const frame = context.getImageData(0, 0, width, height);
+      const markers = detectMarkers(frame);
       for (const marker of markers) {
         for (const p of marker.corners) {
           p.x *= w / width;
@@ -188,7 +228,8 @@ export async function createHandTracker(o: Options) {
       if (!moved) {
         const next = updatePlane(plane, markers);
         ({ plane, moved } = next);
-        if (next.seen) checked = t;
+        // Once in doubt, one marker is not enough: the sheet may have turned around it.
+        if (next.agreed >= (t - checked <= blind ? 1 : 3)) checked = t;
       }
       let tip: SheetPoint | null = null;
       const trusted = plane !== null && t - checked <= blind;
@@ -199,7 +240,8 @@ export async function createHandTracker(o: Options) {
         report(moved ? "moved" : "need_markers");
       } else {
         const { toSheet, toImage } = plane;
-        const { landmarks } = model.detectForVideo(video, t);
+        const bright = brighten(frame);
+        const { landmarks } = model.detectForVideo(bright ? new ImageData(bright, width, height) : video, t);
         const hands = landmarks.map((points) => {
           const point = (i: number) => toSheet({ x: points[i].x * w, y: points[i].y * h });
           return { tip: point(8), palm: point(9) };
@@ -222,7 +264,7 @@ export async function createHandTracker(o: Options) {
         }
       }
       o.onReading({ t, at: filter?.at ?? null, held: filter !== null && filter.t !== t });
-      o.onFrame?.({ tip, at: filter?.at ?? null, markers: markers.map((m) => m.id), toImage: plane?.toImage ?? null });
+      o.onFrame?.({ tip, at: filter?.at ?? null, markers: markers.map((m) => m.id), toImage: trusted ? plane!.toImage : null });
     } catch {
       stop();
       report("error");
@@ -234,6 +276,7 @@ export async function createHandTracker(o: Options) {
       if (running || disposed) return;
       running = true;
       report("need_markers");
+      guard();
       request = video.requestVideoFrameCallback(tick);
     },
     stop,

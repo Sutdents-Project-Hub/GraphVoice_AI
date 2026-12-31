@@ -51,7 +51,7 @@ describe("教練", () => {
     expect(p.coach.confirm()[1]).toMatchObject({ kind: "ask" });
     p.log.length = 0;
     p.hold(on(0, 1), 21000);
-    expect(p.log[0]).toMatchObject({ kind: "say", say: expect.stringContaining("先放著") });
+    expect(p.log[0]).toMatchObject({ kind: "say", choices: [], say: expect.stringContaining("先放著") });
     expect(p.coach.answer("a")).toEqual([]);
   });
 
@@ -142,6 +142,15 @@ describe("教練", () => {
     expect(p.coach.confirm()[0].say).toContain("停穩");
   });
 
+  it("把手移開也會放棄小題", () => {
+    const p = player(createCoach(lesson, { policy: "fixed" }));
+    for (let i = 0; i < 2; i++) { p.hold(on(0, 1), 1000); p.coach.confirm(); }
+    p.log.length = 0;
+    p.hold(null, 24000);
+    expect(p.log.some(event => event.choices?.length === 0)).toBe(true);
+    expect(p.coach.answer("a")).toEqual([]);
+  });
+
   it("只用新量到的位置計分，重複的舊位置不算", () => {
     const at = on(0, 3);
     const run = (held: (i: number) => boolean) => {
@@ -152,6 +161,7 @@ describe("教練", () => {
     expect(run(() => false).kind).toBe("correct");
     expect(run(i => i % 3 === 1).kind).toBe("correct");
     expect(run(i => i > 8).say).toContain("停穩");
+    expect(run(i => i > 10).say).toContain("停穩");
     expect(run(i => i !== 6).say).toContain("停穩");
   });
 
