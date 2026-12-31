@@ -18,6 +18,7 @@
 | 原因代碼 | 條件 |
 | --- | --- |
 | `MARKERS_INSUFFICIENT`、`MARKER_GEOMETRY` | 標記不足或位置校準失敗 |
+| `IMAGE_MIRRORED` | 照片左右相反，例如前鏡頭鏡像 |
 | `LINE_MISSING`、`LINE_SHORT` | 繩子不可辨識、缺口過大或可見線段過短 |
 | `LINE_CURVED`、`LINE_VERTICAL` | 繩子偏離直線或接近垂直 |
 | `INTERSECTION_UNSTABLE` | 近乎平行或端點擾動下交點不穩 |
@@ -47,3 +48,5 @@ python -m scripts.board_eval final
 | 少一條繩 | 20／20 拒答，皆為 `LINE_MISSING`。 |
 | 標記不足 | 20／20 拒答，皆為 `MARKERS_INSUFFICIENT`。 |
 | 180 張單張處理延遲 | 中位數 26.878 ms，第 95 百分位 32.949 ms，最長 42.437 ms。macOS arm64、Python 3.13.3、OpenCV 5.1.0，單程序。 |
+
+封存之後，跨家審查（Claude）發現手指沿著紅繩壓住時，膚色會被當成繩子的延長，讓原本該拒答的照片出題。現在顏色寬度超過 7 mm 的區段一律不算繩子。測試涵蓋三種膚色、兩種粗細、兩種長度，共 12 種組合，全部拒答。修正後開發組 72 張仍為 39／40 張端點在 5 mm 內、32 張應拒答零誤放。上表的封存結果是修正前的版本，沒有重跑。
