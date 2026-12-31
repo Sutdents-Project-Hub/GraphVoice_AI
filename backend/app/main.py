@@ -16,7 +16,7 @@ from pydantic import Field
 from starlette.datastructures import Headers, MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from . import desktop_voice
+from . import board, desktop_voice
 from .evaluation_summary import EvaluationSummary, load_summary
 from .examples import EXAMPLES, example_png, examples
 from .exploration import trace_points
@@ -40,6 +40,7 @@ from .schemas import (
     Transcript,
 )
 from .session_openai import OpenAISessions, SessionProvider
+from .touch import TouchReading, read_graph
 from .vision import MAX_IMAGE_BYTES, ImageError, normalize, parse
 
 HOSTS = ["127.0.0.1", "localhost", "[::1]", "testserver"]
@@ -166,6 +167,8 @@ class RequestBoundary:
 
         limit = {
             "/v1/scenes": MAX_IMAGE_BYTES + 65_536,
+            "/v1/touch/read": MAX_IMAGE_BYTES + 65_536,
+            "/v1/touch/board": MAX_IMAGE_BYTES + 65_536,
             "/v1/transcriptions": MAX_AUDIO_BYTES + 65_536,
         }.get(scope["path"], 32_768)
         await limited_body(self.app, scope, receive, uncached, request_id, limit)
@@ -375,6 +378,41 @@ def create_scene(
         return SceneResponse(scene=parsed.scene, request_id=request.state.request_id)
     finally:
         vision_slots.release()
+
+
+@app.post("/v1/touch/read", response_model_exclude_none=True)
+def read_touch(
+    request: Request,
+    response: Response,
+    x_graphvoice_session: session_header,
+    image: Annotated[UploadFile, File()],
+    x_graphvoice_use_provider: model_header = False,
+    x_graphvoice_openai_config: config_header = None,
+) -> TouchReading:
+    if not vision_slots.acquire(blocking=False):
+        raise HTTPException(429, "CAPACITY")
+    try:
+        normalized = normalize(image.file.read(MAX_IMAGE_BYTES + 1))
+        selected = _select_provider(
+            request, x_graphvoice_session, x_graphvoice_openai_config, x_graphvoice_use_provider
+        )
+        if not (selected and selected.capabilities().vision_provider):
+            return read_graph(normalized, x_graphvoice_session)
+        outcome = "completed"
+        try:
+            return read_graph(normalized, x_graphvoice_session, selected.locate, selected.model)
+        except ProviderUnavailable:
+            outcome = "failed"
+            return read_graph(normalized, x_graphvoice_session)
+        finally:
+            _session_feedback(response, selected, x_graphvoice_openai_config, outcome)
+    except ImageError as error:
+        raise HTTPException(error.status, error.code) from None
+    finally:
+        vision_slots.release()
+
+
+app.include_router(board.router)
 
 
 @app.get("/v1/scenes/{scene_id}")

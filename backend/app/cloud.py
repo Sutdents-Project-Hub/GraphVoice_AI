@@ -9,7 +9,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import Response
 from pydantic import Field, SecretStr
 
-from . import main
+from . import board, main
 from .exploration import trace_points
 from .main import session_header
 from .math_engine import QualityError
@@ -27,6 +27,7 @@ from .schemas import (
     TracePoint,
     Transcript,
 )
+from .touch import TouchReading, read_graph
 from .vision import ImageError, Parsed, normalize, parse
 from .web_security import MAX_BODY, MAX_TOKEN, WebBoundary, WebSecurity
 
@@ -124,6 +125,21 @@ def create_scene(
         raise HTTPException(error.status, error.code) from None
     finally:
         main.vision_slots.release()
+
+
+@app.post("/api/v1/touch/read", response_model_exclude_none=True)
+def read_touch(x_graphvoice_session: session_header, image: Annotated[UploadFile, File()]) -> TouchReading:
+    if not main.vision_slots.acquire(blocking=False):
+        raise HTTPException(429, "CAPACITY")
+    try:
+        return read_graph(normalize(image.file.read(MAX_BODY)), x_graphvoice_session)
+    except ImageError as error:
+        raise HTTPException(error.status, error.code) from None
+    finally:
+        main.vision_slots.release()
+
+
+app.include_router(board.router, prefix="/api")
 
 
 @app.post("/api/v1/scenes/{scene_id}")

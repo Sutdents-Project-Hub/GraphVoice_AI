@@ -156,6 +156,8 @@ class WebBoundary:
         limit = {
             "/api/unlock": 2048,
             "/api/v1/scenes": MAX_BODY,
+            "/api/v1/touch/read": MAX_BODY,
+            "/api/v1/touch/board": MAX_BODY,
             "/api/v1/transcriptions": 1_025_536,
         }.get(scope["path"], MAX_TOKEN * 2 + 32_768)
         await limited_body(self.app, scope, receive, uncached, request_id, limit)

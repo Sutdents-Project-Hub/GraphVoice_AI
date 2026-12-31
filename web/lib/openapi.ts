@@ -141,6 +141,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/touch/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Read Touch */
+        post: operations["read_touch_v1_touch_read_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/touch/board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Board */
+        post: operations["create_board_v1_touch_board_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/scenes/{scene_id}": {
         parameters: {
             query?: never;
@@ -300,8 +334,22 @@ export interface components {
              */
             error_px: number;
         };
+        /** AxisRange */
+        AxisRange: {
+            /** Min */
+            min: number;
+            /** Max */
+            max: number;
+            /** Tick */
+            tick: number;
+        };
         /** Body_create_scene_v1_scenes_post */
         Body_create_scene_v1_scenes_post: {
+            /** Image */
+            image: string;
+        };
+        /** Body_read_touch_v1_touch_read_post */
+        Body_read_touch_v1_touch_read_post: {
             /** Image */
             image: string;
         };
@@ -541,6 +589,19 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** Goal */
+        Goal: {
+            /**
+             * Kind
+             * @default intersection
+             * @constant
+             */
+            kind: "intersection";
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -578,6 +639,39 @@ export interface components {
             needs_clarification: boolean;
             /** Clarification Question */
             clarification_question?: string | null;
+        };
+        /** Lesson */
+        Lesson: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            x: components["schemas"]["AxisRange"];
+            y: components["schemas"]["AxisRange"];
+            /** Lines */
+            lines: [
+                components["schemas"]["LessonLine"],
+                components["schemas"]["LessonLine"]
+            ];
+            goal: components["schemas"]["Goal"];
+        };
+        /** LessonLine */
+        LessonLine: {
+            /**
+             * Id
+             * @enum {string}
+             */
+            id: "a" | "b";
+            /** Name */
+            name: string;
+            /** M */
+            m: number;
+            /** B */
+            b: number;
+            /** From */
+            from: number;
+            /** To */
+            to: number;
         };
         /** ManualLine */
         ManualLine: {
@@ -925,6 +1019,29 @@ export interface components {
             /** Evidence Id */
             evidence_id: string;
         };
+        /** TouchProblem */
+        TouchProblem: {
+            /** Code */
+            code: string;
+            /** Message */
+            message: string;
+            box?: components["schemas"]["Box"] | null;
+        };
+        /** TouchReading */
+        TouchReading: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ready" | "needs_teacher";
+            /** Source */
+            source?: ("local" | "reader") | null;
+            lesson?: components["schemas"]["Lesson"] | null;
+            /** Sheet Svg */
+            sheet_svg?: string | null;
+            /** Problems */
+            problems?: components["schemas"]["TouchProblem"][];
+        };
         /** TracePoint */
         TracePoint: {
             /** X */
@@ -1221,6 +1338,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_touch_v1_touch_read_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-GraphVoice-Session": string;
+                "X-GraphVoice-Use-Provider"?: boolean;
+                "X-GraphVoice-OpenAI-Config"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_read_touch_v1_touch_read_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TouchReading"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_board_v1_touch_board_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    image: string;
+                    /** @description AxisRange JSON object */
+                    x_axis: string;
+                    /** @description AxisRange JSON object */
+                    y_axis: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
         };
