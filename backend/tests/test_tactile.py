@@ -1,0 +1,62 @@
+import re
+from pathlib import Path
+from uuid import uuid4
+
+import cv2
+import numpy as np
+import pytest
+
+from app import tactile
+from app.examples import example_png
+from app.math_engine import QualityError
+from app.vision import normalize, parse
+
+CONTRACT = Path(__file__).resolve().parents[2] / "web" / "lib" / "lesson.ts"
+
+
+def lesson_of(name: str) -> tactile.Lesson:
+    return tactile.lesson_from_scene(parse(normalize(example_png(name)), "交點 3,2.png", uuid4()).scene)
+
+
+def test_layout_matches_the_web_contract():
+    source = CONTRACT.read_text().partition("as const")[0]
+    numbers = [float(n) for n in re.findall(r"(?<![\w])\d+(?:\.\d+)?", source.partition("export const SHEET")[2].replace("DICT_4X4_50", ""))]
+    comment = [0.0]  # "id 0 is top-left" in the comment
+    assert numbers == [*tactile.PAGE, *tactile.PLOT, *comment, tactile.MARKER, *(v for at in tactile.MARKERS for v in at)]
+
+
+@pytest.mark.parametrize("name", ["crossing", "offset", "ascending", "fractional"])
+def test_sheet_can_be_located_and_measured(name):
+    lesson = lesson_of(name)
+    dpi = 200
+    page = cv2.imdecode(np.frombuffer(tactile.sheet_png(lesson, dpi), np.uint8), cv2.IMREAD_COLOR)
+    detector = cv2.aruco.ArucoDetector(cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_50))
+    corners, ids, _ = detector.detectMarkers(page)
+    found = {int(i): c[0].mean(axis=0) * 25.4 / dpi for i, c in zip(ids.ravel(), corners, strict=True)}
+    assert sorted(found) == list(range(8))
+    assert max(np.hypot(*(found[i] - np.array(tactile.MARKERS[i]))) for i in found) < 0.3
+    solid = lesson.lines[0]
+    dark = page.max(axis=2) < 90
+    for x in np.linspace(solid.start, solid.end, 11)[1:-1]:
+        sx, sy = tactile.to_sheet(lesson, x, solid.m * x + solid.b)
+        column = dark[:, round(sx / 25.4 * dpi - 0.5)]
+        rows = np.flatnonzero(column[round((sy - 3) / 25.4 * dpi) : round((sy + 3) / 25.4 * dpi)])
+        if len(rows) < 25:  # skip places where the dashed line overlaps
+            assert abs((rows.mean() + round((sy - 3) / 25.4 * dpi) + 0.5) * 25.4 / dpi - sy) < 0.3
+
+
+def test_student_sheet_never_contains_the_answer():
+    lesson = lesson_of("crossing")
+    svg = tactile.sheet_svg(lesson)
+    assert "老師核對用" not in svg and "交點" not in svg and "#c02020" not in svg
+    texts = re.findall(r"<text[^>]*>([^<]*)", svg)
+    ticks = [tactile._label(v) for axis in (lesson.x, lesson.y) for v in tactile._ticks(axis)]
+    assert texts == ticks
+    assert "老師核對用" in tactile.sheet_svg(lesson, answer_key=True)
+    assert set(lesson.model_dump(by_alias=True)["lines"][0]) == {"id", "name", "m", "b", "from", "to"}
+
+
+@pytest.mark.parametrize("name", ["missing-ticks", "wrong-tick"])
+def test_unverified_graphs_are_refused(name):
+    with pytest.raises(QualityError):
+        lesson_of(name)
