@@ -130,7 +130,7 @@ def _ticks(axis: AxisRange) -> list[float]:
     return [axis.min + i * axis.tick for i in range(round((axis.max - axis.min) / axis.tick) + 1)]
 
 
-def _marks(lesson: Lesson, answer_key: bool) -> list[Mark]:
+def _marks(lesson: Lesson, answer_key: bool, blank: bool = False) -> list[Mark]:
     left, top, width, height = PLOT
     bottom = top + height
     marks = [Mark("line", (left, top, left, bottom), 1.2), Mark("line", (left, bottom, left + width, bottom), 1.2)]
@@ -154,7 +154,7 @@ def _marks(lesson: Lesson, answer_key: bool) -> list[Mark]:
             raise QualityError("SHEET_LABEL_TOO_LONG")
         marks += [Mark("line", (left - 2.5, y, left, y), 1.0), Mark("text", (32, y + (8 if value > lesson.y.min else -5)), 5, FLAT, text=text)]
         marks += _braille_marks(text, start, y)
-    for line in lesson.lines:
+    for line in () if blank else lesson.lines:
         p = to_sheet(lesson, line.start, line.m * line.start + line.b)
         q = to_sheet(lesson, line.end, line.m * line.end + line.b)
         marks.append(Mark("line", (*p, *q), 2.0, dash=line.id == "b"))
@@ -177,9 +177,10 @@ def _dashes(points: tuple[float, ...], on: float = 7, gap: float = 3.5) -> list[
     return parts
 
 
-def sheet_svg(lesson: Lesson, *, answer_key: bool = False) -> str:
+def sheet_svg(lesson: Lesson, *, answer_key: bool = False, blank: bool = False) -> str:
+    """`blank` keeps the axes and markers only, for laying two ropes on top (see board.py)."""
     rows = []
-    for mark in _marks(lesson, answer_key):
+    for mark in _marks(lesson, answer_key and not blank, blank):
         p = [f"{value:.3f}" for value in mark.points]
         if mark.kind == "line":
             for part in _dashes(mark.points) if mark.dash else [mark.points]:
@@ -195,7 +196,7 @@ def sheet_svg(lesson: Lesson, *, answer_key: bool = False) -> str:
             rows.append(f'<text x="{p[0]}" y="{p[1]}" font-size="{mark.size}" fill="{mark.color}">{escape(mark.text)}</text>')
     return ('<svg xmlns="http://www.w3.org/2000/svg" width="297mm" height="210mm" viewBox="0 0 297 210" '
             'text-anchor="middle" font-family="Arial, sans-serif" font-weight="700" shape-rendering="geometricPrecision">'
-            f'<title>{escape(lesson.title)}</title><rect width="297" height="210" fill="#ffffff"/>{"".join(rows)}</svg>')
+            f'<title>{"繩子圖板" if blank else escape(lesson.title)}</title><rect width="297" height="210" fill="#ffffff"/>{"".join(rows)}</svg>')
 
 
 def sheet_png(lesson: Lesson, dpi: int = 150) -> bytes:

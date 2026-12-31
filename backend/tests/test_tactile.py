@@ -60,3 +60,20 @@ def test_student_sheet_never_contains_the_answer():
 def test_unverified_graphs_are_refused(name):
     with pytest.raises(QualityError):
         lesson_of(name)
+
+
+def test_the_blank_board_has_axes_and_markers_but_no_lines():
+    lesson = tactile.Lesson.model_validate({
+        "id": "board", "title": "一條往上，一條往下",
+        "x": {"min": 0, "max": 6, "tick": 1}, "y": {"min": 0, "max": 4, "tick": 1},
+        "lines": [{"id": "a", "name": "線 A", "m": 0.5, "b": 0.5, "from": 0, "to": 6},
+                  {"id": "b", "name": "線 B", "m": -0.5, "b": 3.5, "from": 0, "to": 6}],
+        "goal": {"x": 3, "y": 2},
+    })
+    board = tactile.sheet_svg(lesson, blank=True)
+    assert 'stroke-width="2.0"' in tactile.sheet_svg(lesson)
+    assert 'stroke-width="2.0"' not in board
+    assert "一條往上" not in board
+    # The page links to this file, so it must match what the board reader expects.
+    printed = Path(__file__).resolve().parents[2] / "web/public/sheets/board.svg"
+    assert not printed.exists() or printed.read_text() == board
